@@ -74,6 +74,53 @@ did three things by context, hidden timings, and shots whose spread was luck.
 
 Not done: the stadium and scoreboard behind the far goal went with the old view.
 
+### Readable pressure in human play (2026-11-28)
+
+The next playtest still found the rush → steal → score loop too aggressive. This
+revision supersedes the older per-tick random tackle and 20-tick missed-slide
+recovery settings above **when playing**, keeping Watch's established physical
+sequence and random decisions for its pacing/balance comparisons.
+
+- Only the red presser closes; its partner keeps the existing cover role. Within
+  36 px it contains around 22 px from the ball, then plants in the existing
+  connected crouch. The approach takes 32/26/14 simulation ticks on
+  Casual/Normal/Expert, with its final 12 ticks visibly planted. Aim locks at the
+  plant. Moving away after that makes the slide miss rather than cancel or home
+  in. Passing or changing the carrier cancels an unfinished press.
+- Normal's chasing speed falls from 23 to 21 SUB/tick, below the human carrier's
+  22; Casual stays 20 and Expert stays 24. Charging still slows the human, so a
+  full-power shot needs space or a beaten defender.
+- A missed slide in human play costs either side 32 ticks down and a fresh
+  56-tick cooldown from landing: 24 ticks of standing recovery before another
+  slide. Downed players cannot collect loose balls in player-controlled games.
+- A completed blue pass grants 18/14/8 ticks of settling protection. The ball can
+  still be intercepted before the trap; an interception grants no protection.
+  Kicks, lost possession and restarts clear the window. Pressure can prepare
+  during settling, but cannot launch or connect until it expires.
+- After a red intercepts or collects a ball lost by blue, it takes a controlled
+  first touch at reduced speed for 36/28/12 ticks before shooting/passing. Human
+  input is never delayed by this timer. Casual reds do not auto-dodge; Normal's
+  chance is one in eight per perceived crouch, Expert/Watch retain one in two.
+- Pause freezes these timers; Watch/Play handoffs and kickoffs clear them.
+  No new OBJ allocations or sprite tiles are needed for the plant. Ball-arrival
+  ticks defer AI tactical replanning once to avoid combining it with a trap or
+  end-wall sweep; cached movement and human inputs continue normally.
+
+`node tools/futsal-pressure-audit.mjs [optional-ROM-path]` repeats standing,
+straight running, cuts, quick passing and charging across four seeds at all three
+paces. It reports first tackle timing, completed passes, goals and worst active
+frame cycles; it is a deterministic regression exercise, not a substitute for a
+person judging the feel. `node tools/futsal-balance.mjs 16` audits full Watch
+matches. Behaviour tests cover committed aim, missed-slide recovery, expiring
+receive protection, counterattack delay and Casual dodging.
+
+Readable-pressure validation: 214 tests pass. All 16 Watch audit matches finish,
+with wins 7–9, goals 62–61 and a worst active frame of 63,924 cycles. The 60
+human-input scenarios peak at 64,364 cycles, below 65,664. The close-pressure
+quick pass on Normal completes in all four scenarios, versus one of four on the
+pre-change ROM. These are scripted checks; player comfort and feel still need
+a hands-on playtest.
+
 ## What ends rallies (2026-11-26)
 
 Playtest: "the difficulty at this level is about what you'd expect for expert level but

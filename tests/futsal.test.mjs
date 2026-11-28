@@ -240,6 +240,73 @@ function humanSpace(pace=2){
  }
  e.idle(2);return e;
 }
+
+function simTicks(e,n){
+ const target=e.v('fs_sim_ticks','u16')+n;
+ e.until(e=>e.v('fs_sim_ticks','u16')>=target,n*2+10,'simulation ticks');return e;
+}
+
+test('Normal pressure contains first, plants visibly, and locks its slide aim before launch',()=>{
+ const e=humanSpace(1);setPlayer(e,2,80,153);e.write8(e.symbols.addr('fs_presser')+1,2);
+ simTicks(e,1);assert.equal(at(e,'fs_press_wait',2),26);
+ assert.equal(at(e,'fs_tackling',2),0);assert.equal(e.v('fs_owner'),0);
+ simTicks(e,14);assert.equal(at(e,'fs_press_wait',2),12);
+ assert.equal(at(e,'fs_tackling',2),0,'the plant is not an active hitbox');
+ const aim=e.read8(e.symbols.addr('fs_press_x')+4)|(e.read8(e.symbols.addr('fs_press_x')+5)<<8);
+ e.tap('START').idle(3);e.shot('futsal-pressure-plant');e.tap('START');
+ e.hold('RIGHT',12);
+ assert.equal(at(e,'fs_press_x',2,'i16'),aim,'plant does not track a late direction change');
+ e.until(e=>at(e,'fs_tackling',2)>0,8,'committed slide');
+ assert.equal(at(e,'fs_slide_vx',2,'i8'),0,'slide targets the old vertical lane');
+ e.hold('RIGHT',28);
+ assert.equal(e.v('fs_tackle_count','u16'),0,'moving off the planted aim beats the slide');
+ assert.ok(at(e,'fs_down',2)>0,'the missed defender has a recovery opening');
+});
+
+test('a missed slide has a full recovery and a standing cooldown before it can repeat',()=>{
+ const e=humanSpace();e.write8(e.symbols.addr('fs_tackling')+2,1);put(e,'fs_slide_hit',0);
+ e.idle();const down=at(e,'fs_down',2),cool=at(e,'fs_cooldown',2);
+ assert.ok(down>=30);assert.ok(cool>=down+23,'fresh cooldown begins on landing');
+ simTicks(e,down);assert.equal(at(e,'fs_down',2),0);
+ assert.ok(at(e,'fs_cooldown',2)>=23,'standing back up is not an instant second slide');
+});
+
+test('a completed pass gives the new human receiver a short trap window, not permanent immunity',()=>{
+ const e=humanSpace(1);e.tap('B');e.until(e=>e.v('fs_owner')===1,100,'completed pass');
+ assert.equal(e.v('fs_receive_grace'),14);
+ const x=at(e,'fs_pl_x',1,'i16')/16,y=at(e,'fs_pl_y',1,'i16')/16;
+ const slide=()=>{
+  setPlayer(e,2,x,y);e.write8(e.symbols.addr('fs_tackling')+2,10);e.write8(e.symbols.addr('fs_cooldown')+2,100);
+  e.write8(e.symbols.addr('fs_slide_vx')+2,0);e.write8(e.symbols.addr('fs_slide_vy')+2,0);
+ };
+ slide();simTicks(e,3);assert.equal(e.v('fs_tackle_count','u16'),0);assert.equal(e.v('fs_owner'),1);
+ put(e,'fs_receive_grace',1);slide();simTicks(e,1);
+ assert.equal(e.v('fs_tackle_count','u16'),1,'the same legal contact works when settling expires');
+});
+
+test('an intercepted delivery gets no receive shield and the red takes a touch before counterattacking',()=>{
+ const e=humanSpace(1);put(e,'fs_owner',255);put(e,'fs_receiver',1);put(e,'fs_last_kicker',0);put(e,'fs_pickup_lock',0);
+ setPlayer(e,0,16,50);setPlayer(e,1,140,50);setPlayer(e,2,80,190);setPlayer(e,3,120,140);
+ e.write8(e.symbols.addr('fs_think')+2,0); // release humanSpace's frozen defender
+ set16(e,'fs_ball_x',80*16);set16(e,'fs_ball_y',190*16);
+ simTicks(e,1);assert.equal(e.v('fs_owner'),2);assert.equal(e.v('fs_receive_grace'),0);
+ assert.equal(e.v('fs_counter_wait'),28);
+ const shots=e.v('fs_shot_count','u16'),passes=e.v('fs_pass_count','u16');
+ simTicks(e,20);assert.equal(e.v('fs_owner'),2);assert.ok(e.v('fs_counter_wait')>0);
+ assert.equal(e.v('fs_shot_count','u16'),shots);assert.equal(e.v('fs_pass_count','u16'),passes);
+ assert.ok(at(e,'fs_pl_y',2,'i16')>190*16,'a deliberate first touch, rather than a frozen carrier');
+ e.until(e=>e.v('fs_shot_count','u16')>shots||e.v('fs_pass_count','u16')>passes,55,'counterattack after the touch');
+});
+
+test('Casual carriers do not automatically dodge a human tackle',()=>{
+ for(const seed of [4242,2026,1234,9001]){
+  const e=startGame(0,seed);put(e,'fs_spectator',0);put(e,'fs_owner',2);put(e,'fs_ctrl',0);
+  setPlayer(e,0,80,180);setPlayer(e,1,140,210);setPlayer(e,2,80,164);setPlayer(e,3,140,40);
+  set16(e,'fs_ball_x',80*16);set16(e,'fs_ball_y',169*16);
+  e.write8(e.symbols.addr('fs_tackling'),18);e.write8(e.symbols.addr('fs_cooldown')+2,0);
+  simTicks(e,1);assert.equal(e.v('fs_dodges','u16'),0);assert.equal(at(e,'fs_dodge',2),0);
+ }
+});
 test('movement accelerates, carries momentum through a cut, and brakes to rest',()=>{
  const e=humanSpace();
  e.hold('RIGHT');const initial=at(e,'fs_vx',0,'i8');

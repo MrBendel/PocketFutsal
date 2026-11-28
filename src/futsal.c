@@ -57,6 +57,9 @@ int8_t fs_pending_dx,fs_pending_dy;
 uint16_t fs_dribble_touches;
 uint8_t fs_cooldown[4], fs_action[4], fs_burst[4], fs_held_ticks, fs_pickup_lock, fs_last_kicker;
 uint8_t fs_tackling[4];
+uint8_t fs_press_wait[4],fs_press_owner[4];
+int16_t fs_press_x[4],fs_press_y[4];
+uint8_t fs_receive_grace,fs_counter_wait;
 uint8_t fs_moving[4], fs_view[4], fs_flip[4], fs_pose[4];
 uint8_t fs_side[4];
 uint8_t fs_role[4]; // 0 chase, 1 carry, 2 support, 3 cover
@@ -80,24 +83,24 @@ uint16_t fs_switches;
 #define FS_YOU_CARRY 22    // yours: a red closes on you, but not in a moment
 // A kickoff waits for its kick: everyone holds their place, and the kicker, rooted at the
 // centre spot, can only play it back to the mate behind (A or B; the AI's after
-// FS_KICKOFF_AI ticks). Then play is on. Against you the reds aren't instant: a red in
-// range slides on 1 tick in FS_REACT (a beat to see it, pass or dodge).
-// A slide that misses leaves the slider on the floor FS_MISS_DOWN ticks.
+// FS_KICKOFF_AI ticks). Then play is on. In human play the reds contain, plant,
+// then slide at a committed spot. Watch retains its original seeded decisions.
 #define FS_KICKOFF_AI 30
-#define FS_REACT 7
-// The reds' skill by pace (Casual, Normal, Expert), when you play: how soon one in range
-// slides at you (1 tick in n+1), how fast they chase your carrier (you carry at 22),
-// how wide their shots go (Casual twice the spread, Normal half as much again), and how
-// long after a kickoff's kick before they may slide.
-static const uint8_t ai_react[3]={31,FS_REACT,3};
-static const uint8_t ai_chase[3]={20,23,24};
+// Timings are simulation ticks, so slower settings also give more real reading time.
+static const uint8_t ai_press[3]={32,26,14};
+static const uint8_t ai_chase[3]={20,21,24};
 static const uint8_t ai_grace[3]={60,40,30};
-#define FS_MISS_DOWN 20
+static const uint8_t ai_receive[3]={18,14,8};
+static const uint8_t ai_counter[3]={36,28,12};
+#define FS_PRESS_PLANT 12
+#define FS_PRESS_RANGE (36*16)
+#define FS_MISS_DOWN 32
+#define FS_MISS_COOL (FS_MISS_DOWN+24)
 uint8_t fs_kickoff_wait;   // 1 from a kickoff until its kick
 uint8_t fs_kick_grace;     // then ticks before the other side may slide (they close meanwhile)
 #define FS_KICK_GRACE 40
 uint8_t fs_slide_hit;      // a bit per player: its slide won the ball
-#define FS_TACKLE_COOL 40  // ticks before a slide again (65 before: a miss left the attack a second)
+#define FS_TACKLE_COOL 40  // successful slide; misses get a fresh cooldown on landing
 // Strikers' shooting: hold A to charge (slowed, open to a tackle), release to shoot.
 // The charge sets its pace (64 SUB a tick at none to 128 full, on fire) and, under
 // half, doubles its spread. Each completed pass in a row adds FS_CHAIN_BONUS to the
@@ -230,10 +233,12 @@ static void kickoff(uint8_t side) {
     fs_presser[0]=0;fs_presser[1]=2;
     fs_ctrl=0;fs_defending=side;fs_kickoff_wait=1;fs_kick_grace=0;fs_slide_hit=0;
     fs_shot_charge=fs_shot_power=fs_chain=0;fs_chain_team=side;
+    fs_receive_grace=fs_counter_wait=0;
     fs_cut_dir=0;fs_cut_window=fs_cut_count=fs_cut_cooldown=fs_stumble_timer=0;
     fs_stumble_player=NOBODY;
     for(uint8_t i=0;i<4;i++) {
         fs_tackling[i]=fs_cooldown[i]=fs_action[i]=fs_burst[i]=fs_moving[i]=fs_flip[i]=0;
+        fs_press_wait[i]=0;fs_press_owner[i]=NOBODY;
         fs_view[i]=team(i)?0:1;
         fs_side[i]=0;
         fs_aerial[i]=fs_air_hit[i]=fs_air_kind[i]=fs_down[i]=fs_dodge[i]=0;
@@ -283,6 +288,7 @@ static void kick(uint8_t i, int16_t tx, int16_t ty) {
     fs_power_trail=fs_trail_n=0;
     shadow_OAM[18].y=0;shadow_OAM[19].y=0;shadow_OAM[20].y=0;
     fs_owner=NOBODY; fs_last_kicker=i; fs_pickup_lock=10; fs_held_ticks=0; fs_action[i]=10;
+    fs_receive_grace=fs_counter_wait=0;
     fs_touch_timer=0;
     sfx_play(SFX_TOUCH);
 }
@@ -391,14 +397,16 @@ static void dodge(uint8_t i){
 static int8_t away(void){
     return fs_ball_x<80*16?1:fs_ball_x>80*16?-1:((rand()&1)?1:-1);
 }
-static void tackle(uint8_t i) {
+static void tackle_at(uint8_t i,int16_t tx,int16_t ty) {
     fs_tackling[i]=18;fs_action[i]=18;fs_cooldown[i]=FS_TACKLE_COOL;fs_burst[i]=10;
-    int16_t dx=fs_ball_x-fs_pl_x[i],dy=fs_ball_y-fs_pl_y[i];
+    fs_press_wait[i]=0;fs_press_owner[i]=NOBODY;
+    int16_t dx=tx-fs_pl_x[i],dy=ty-fs_pl_y[i];
     int8_t vx=dx<-4*16?-36:dx>4*16?36:0,vy=dy<-4*16?-36:dy>4*16?36:0;
     if(vx&&vy){vx=vx<0?-27:27;vy=vy<0?-27:27;}
     if(!vx&&!vy){vx=fs_dribble_x[i]*36;vy=fs_dribble_y[i]*36;}
     fs_slide_vx[i]=vx;fs_slide_vy[i]=vy;
 }
+static void tackle(uint8_t i) { tackle_at(i,fs_ball_x,fs_ball_y); }
 // Velocities fit a signed byte. Copy them once rather than repeatedly indexing
 // word arrays; this hot path runs for all four players every frame.
 #define EASE(v,t,a) do { if((v)<(t)){(v)+=(a);if((v)>(t))(v)=(t);}else if((v)>(t)){(v)-=(a);if((v)<(t))(v)=(t);} } while(0)
@@ -412,6 +420,7 @@ static void step_player(uint8_t i,int16_t tx,int16_t ty){
     vx=fs_vx[i];vy=fs_vy[i];want_x=want_y=0;
     slide=fs_tackling[i];burst=fs_burst[i];
     speed=fs_owner==i?(HUMAN(i)?FS_YOU_CARRY:FS_CARRY_SPEED):(fs_owner<2&&!fs_spectator&&(i&2)?ai_chase[fs_pace]:24);if(burst)speed=44;
+    if(fs_counter_wait&&fs_owner==i)speed=12;
     if(HUMAN(i)&&(fs_pass_charge||fs_shot_charge))speed=12;
     if(slide>14||(slide&&slide<=4))speed=8;
     if((dx>12||dx<-12)&&(dy>12||dy<-12))speed-=speed>>2;
@@ -427,7 +436,7 @@ static void step_player(uint8_t i,int16_t tx,int16_t ty){
     if(x<14*16){x=14*16;vx=0;}else if(x>146*16){x=146*16;vx=0;}
     if(y<8*16){y=8*16;vy=0;}else if(y>216*16){y=216*16;vy=0;}
     fs_pl_x[i]=x;fs_pl_y[i]=y;fs_vx[i]=vx;fs_vy[i]=vy;
-    if(slide>4&&slide<=14&&fs_owner!=NOBODY&&((fs_owner^i)&2)&&fs_ball_z<=6*16&&!fs_dodge[fs_owner]){
+    if(slide>4&&slide<=14&&fs_owner!=NOBODY&&((fs_owner^i)&2)&&fs_ball_z<=6*16&&!fs_dodge[fs_owner]&&!fs_receive_grace){
         // Contact is at the leading foot during the lunge, not on button press.
         // The ball at the leading foot, or the carrier's body in the slide's path.
         dx=fs_ball_x-x-vx*4;dy=fs_ball_y-y-vy*4;
@@ -438,6 +447,7 @@ static void step_player(uint8_t i,int16_t tx,int16_t ty){
             // Got there: the carrier goes down, the ball pops loose ahead of the slide.
             v=fs_owner;fs_down[v]=fs_action[v]=FS_DOWN;fs_vx[v]=fs_vy[v]=0;fs_tackling[v]=fs_aerial[v]=0;
             fs_owner=NOBODY;fs_held_ticks=0;fs_receiver=NOBODY;fs_last_kicker=v;fs_pickup_lock=FS_DOWN;
+            fs_receive_grace=fs_counter_wait=0;
             fs_ball_vx=fs_slide_vx[i]>>1;fs_ball_vy=fs_slide_vy[i]>>1;fs_ball_z=0;fs_ball_vz=10;fs_ball_fall=0;
             fs_tackle_count++;fs_slide_hit|=1<<i;sfx_play(SFX_TOUCH);
         }
@@ -475,12 +485,41 @@ static void crossover(int8_t dx){
     vx=fs_vx[defender];
     if((dx<0&&vx<6)||(dx>0&&vx>-6))return;
     fs_stumble_player=defender;fs_stumble_timer=22;
+    fs_press_wait[defender]=0;fs_press_owner[defender]=NOBODY;
     fs_action[defender]=34;fs_burst[defender]=0;
     fs_cut_cooldown=90;fs_ankle_count++;
     sfx_play(SFX_PARRY);
 }
+// Only the red presser in human play uses this readable approach. Its mate
+// continues covering an outlet. Aim locks at the plant, before the slide starts.
+static uint8_t readable_press(uint8_t i){
+    static int16_t dx,dy,tx,ty;
+    if(fs_spectator||!(i&2))return 0;
+    if(fs_owner>=2||fs_presser[1]!=i||fs_cooldown[i]||fs_tackling[i]||fs_kick_grace||fs_ball_z>6*16||
+       ((fs_press_owner[i]!=fs_owner||!fs_press_wait[i]||fs_press_wait[i]>FS_PRESS_PLANT)&&distance(i,fs_ball_x,fs_ball_y)>=FS_PRESS_RANGE)){
+        fs_press_wait[i]=0;fs_press_owner[i]=NOBODY;return 0;
+    }
+    fs_role[i]=0;
+    if(fs_press_owner[i]!=fs_owner||!fs_press_wait[i]){
+        fs_press_owner[i]=fs_owner;fs_press_wait[i]=ai_press[fs_pace];
+    }else if(fs_press_wait[i]>1)fs_press_wait[i]--;
+    if(fs_press_wait[i]==FS_PRESS_PLANT){fs_press_x[i]=fs_ball_x;fs_press_y[i]=fs_ball_y;}
+    if(fs_press_wait[i]<=FS_PRESS_PLANT){
+        if(fs_press_wait[i]==1&&!fs_receive_grace){tackle_at(i,fs_press_x[i],fs_press_y[i]);step_player(i,fs_pl_x[i],fs_pl_y[i]);}
+        else step_player(i,fs_pl_x[i],fs_pl_y[i]);
+        return 1;
+    }
+    dx=fs_pl_x[i]-fs_ball_x;dy=fs_pl_y[i]-fs_ball_y;
+    tx=fs_ball_x;ty=fs_ball_y;
+    if(ab(dx)>ab(dy))tx+=dx<0?-22*16:22*16;
+    else ty+=dy<0?-22*16:22*16;
+    step_player(i,tx,ty);return 1;
+}
 static void ai(uint8_t i){
     if(fs_stumble_timer&&i==fs_stumble_player){step_player(i,fs_pl_x[i],fs_pl_y[i]);return;}
+    if(fs_counter_wait&&fs_owner==i){
+        fs_role[i]=1;step_player(i,fs_pl_x[i],fs_pl_y[i]+(team(i)?32:-32));return;
+    }
     // The carrier's shot or pass, decided last tick: struck now, on a tick of its own
     // (a decision and a launch together ran past the frame budget). No one else thinks.
     if(fs_ai_act&&fs_ai_who==i){
@@ -496,19 +535,22 @@ think:
 
     static uint8_t mate,own,side,mark,presser,defender;
     static int16_t goal,tx,ty,pressure,mate_space,d,forward;
-    // An AI carrier sees a slide coming (in its crouch, near) and dodges it, half the time.
+    // Casual reds do not auto-dodge; Normal rarely does. Expert and Watch
+    // retain the old chance. One look per crouch prevents repeated dice rolls.
     if(fs_owner==i&&!fs_cooldown[i]){
         mate=(i&2)^2;
         if((fs_tackling[mate]>14&&distance(mate,fs_ball_x,fs_ball_y)<FS_TACKLE_RANGE+6*16)||
            (fs_tackling[mate+1]>14&&distance(mate+1,fs_ball_x,fs_ball_y)<FS_TACKLE_RANGE+6*16)){
             fs_cooldown[i]=8;  // (a look either way, not every tick)
-            if(rand()&1)dodge(i);
+            if(fs_spectator||!(i&2)||fs_pace==2){if(rand()&1)dodge(i);}
+            else if(fs_pace==1&&!(rand()&7))dodge(i);
         }
     }
-    // The presser goes in as soon as the carrier's in range, between its decisions
-    // too (they come every 8 ticks or so: a carrier runs 11 px between them).
+    if(!fs_spectator&&(i&2)&&readable_press(i))return;
+    // Instant decisions remain for Watch and the blue AI teammate, never a red
+    // defender in human play. Both red tackle paths must use readable_press.
     if(fs_owner!=NOBODY&&team(fs_owner)!=team(i)&&fs_presser[team(i)]==i&&!fs_cooldown[i]&&!fs_tackling[i]&&!fs_kick_grace
-       &&fs_ball_z<=6*16&&distance(i,fs_ball_x,fs_ball_y)<FS_TACKLE_RANGE&&(!HUMAN(fs_owner)||!(rand()&ai_react[fs_pace]))){tackle(i);step_player(i,fs_ball_x,fs_ball_y);return;}
+       &&(fs_spectator||!(i&2))&&fs_ball_z<=6*16&&distance(i,fs_ball_x,fs_ball_y)<FS_TACKLE_RANGE){tackle(i);step_player(i,fs_ball_x,fs_ball_y);return;}
     if(fs_think[i]||fs_kicked||fs_thought){if(fs_think[i])fs_think[i]--;step_player(i,fs_ai_tx[i],fs_ai_ty[i]);return;}
     fs_thought=1;
     fs_think[i]=7;
@@ -586,7 +628,7 @@ think:
             tx=fs_ball_x+fs_ball_vx*6;ty=fs_ball_y+fs_ball_vy*6;
             if(tx<16*16)tx=16*16;else if(tx>144*16)tx=144*16;
             if(ty<12*16)ty=12*16;else if(ty>212*16)ty=212*16;
-            if(fs_owner!=NOBODY&&!fs_cooldown[i]&&!fs_kick_grace&&!HUMAN(fs_owner)&&fs_ball_z<=6*16&&distance(i,fs_ball_x,fs_ball_y)<16*16)tackle(i);
+            if(fs_owner!=NOBODY&&!fs_cooldown[i]&&!fs_kick_grace&&(fs_spectator||!(i&2))&&!HUMAN(fs_owner)&&fs_ball_z<=6*16&&distance(i,fs_ball_x,fs_ball_y)<16*16)tackle(i);
         }
     }
     fs_ai_tx[i]=tx;fs_ai_ty[i]=ty;
@@ -652,16 +694,22 @@ static void ball_update(void) {
     for(k=0;k<4;k++) {
         i=(k+(fs_sim_ticks&3))&3;
         if(fs_pickup_lock && fs_last_kicker==i) continue;
-        if(fs_action[i]>10||fs_aerial[i]) continue;
+        if(fs_action[i]>10||fs_aerial[i]||(!fs_spectator&&fs_down[i])) continue;
         // Reject the far axis first and compute shot reach once, not four
         // times. This is the same Manhattan contact test without stack calls.
         gap=fs_pl_y[i]-fs_ball_y;if(gap<0)gap=-gap;
         if((uint16_t)gap>=reach)continue;
         dx=fs_pl_x[i]-fs_ball_x;if(dx<0)dx=-dx;
         if((uint16_t)(gap+dx)<reach) {
-            if(fs_receiver==i){fs_completed_passes++;if(fs_chain<FS_CHAIN_MAX)fs_chain++;}
+            fs_receive_grace=fs_counter_wait=0;
+            if(fs_receiver==i){
+                fs_completed_passes++;if(fs_chain<FS_CHAIN_MAX)fs_chain++;
+                if(!fs_spectator&&i<2)fs_receive_grace=ai_receive[fs_pace];
+            }
+            if(!fs_spectator&&(i&2)&&fs_last_kicker<2)fs_counter_wait=ai_counter[fs_pace];
             if(fs_is_shot&&team(i)!=team(fs_last_kicker))fs_blocks++;
             fs_owner=i;fs_held_ticks=0;fs_receiver=NOBODY;fs_touch_timer=0;fs_lob=0;
+            fs_press_wait[i]=0;fs_press_owner[i]=NOBODY;
             // A trap kills the delivery's speed without moving its position.
             fs_ball_vx=fs_ball_vy=0;fs_ball_vz=0;fs_ball_z=0;break;
         }
@@ -720,7 +768,12 @@ void futsal_update(void) BANKED {
     // physics/AI/actor frame. Match time and player momentum stay frozen here.
     if(fs_hud_pending) { fs_hud_pending=0; hud(); return; }
     if(fs_redraw_only) { fs_redraw_only=0; futsal_draw(); return; }  // the goal's reset drawn alone
-    if(joy_pressed&J_SELECT) { fs_spectator=!fs_spectator;fs_pass_charge=fs_pending_kick=fs_return_call=fs_cut_count=fs_cut_window=fs_input_pending=0;fs_cut_dir=0;hud();return; }
+    if(joy_pressed&J_SELECT) {
+        fs_spectator=!fs_spectator;fs_pass_charge=fs_pending_kick=fs_return_call=fs_cut_count=fs_cut_window=fs_input_pending=0;fs_cut_dir=0;
+        fs_receive_grace=fs_counter_wait=0;
+        for(i=0;i<4;i++){fs_press_wait[i]=0;fs_press_owner[i]=NOBODY;}
+        hud();return;
+    }
     if(fs_frame_timer){
         futsal_goals_step();
         futsal_goals_draw(fs_cam_y);
@@ -748,7 +801,13 @@ void futsal_update(void) BANKED {
         if(!(fs_pace_phase&fs_pace_mask))return;
     }
     fs_sim_ticks++;
-    fs_kicked=fs_thought=0;
+    if(fs_receive_grace)fs_receive_grace--;
+    if(fs_counter_wait)fs_counter_wait--;
+    fs_kicked=0;
+    // Arrival can combine a trap/end-wall sweep with four actor updates.
+    // Defer tactical replanning one tick; cached movement and human input run
+    // normally, as on an AI shot's separate launch tick.
+    fs_thought=fs_flight_left==1;
     if(fs_stumble_timer)fs_stumble_timer--;
     if(fs_cut_cooldown)fs_cut_cooldown--;
     if(fs_cut_window)fs_cut_window--;else fs_cut_count=0;
@@ -784,7 +843,10 @@ void futsal_update(void) BANKED {
         fs_moving[i]=0;
         if(fs_tackling[i]&&!--fs_tackling[i]){
             // Missed: down on the floor a moment (a won slide gets straight up).
-            if(!(fs_slide_hit&(1<<i)))fs_down[i]=fs_action[i]=FS_MISS_DOWN;
+            if(!(fs_slide_hit&(1<<i))){
+                fs_down[i]=fs_action[i]=fs_spectator?20:FS_MISS_DOWN;
+                if(!fs_spectator)fs_cooldown[i]=FS_MISS_COOL;
+            }
             fs_slide_hit&=~(1<<i);
         }
         if(fs_cooldown[i]) fs_cooldown[i]--; if(fs_action[i]) fs_action[i]--; if(fs_burst[i]) fs_burst[i]--; if(fs_dodge[i]) fs_dodge[i]--;

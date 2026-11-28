@@ -23,11 +23,18 @@ plays your side with your buttons, to watch how fair the match is.
 Futsal defaults to **Casual: 75%** of the original match speed. **Normal: 87.5%**
 is the middle setting; **Expert: 100%** preserves the original pace. This scales
 players, the ball, action windows and animations together, giving more time to
-read passes and react. When you play, the setting is also the reds' skill: on Casual
-a red in range waits longest before sliding at you (1 tick in 32 against 1 in 8 on
-Normal and 1 in 4 on Expert), chases your carrier slower than you run (20 to your 22;
-23 and 24 on the others), shoots twice as wide (Normal half as much again, Expert
-true), and gives you a second after a kickoff's kick (40 and 30 ticks on the others). Quick A/B taps
+read passes and react. When you play, the setting is also the reds' skill: the
+presser contains before planting visibly and sliding at the spot it committed to.
+The approach lasts 32 / 26 / 14 simulation ticks on Casual / Normal / Expert;
+the last 12 ticks are the planted crouch. Casual and Normal chasers run at 20 and
+21 to your carrier's 22; Expert stays at 24. A missed slide leaves 32 ticks down,
+then another 24 before a new tackle. Completed blue passes get a short settling
+window (18 / 14 / 8 ticks); interceptions get none. A red winning possession
+takes a deliberate touch before shooting or passing (36 / 28 / 12 ticks).
+Casual reds never auto-dodge a tackle; Normal does so rarely, Expert retains its
+old chance. Casual shots spread twice as wide (Normal half as much again, Expert
+true), with kickoff protection of 60 / 40 / 30 ticks. Watch mode retains its old
+recovery and seeded tactical rules. Quick A/B taps
 and their aim are buffered across held simulation frames; pause stays immediate.
 
 Futsal is an arcade prototype: two outfield players per team, no goalkeepers

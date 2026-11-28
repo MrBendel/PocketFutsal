@@ -15,6 +15,7 @@ extern uint8_t fs_cam_target,fs_ball_oam,fs_trail_n,fs_trail_i,fs_trail_x[16],fs
 extern uint8_t fs_view[4],fs_flip[4],fs_side[4],fs_pose[4],fs_moving[4],fs_action[4],fs_tackling[4];
 extern uint8_t fs_stumble_timer,fs_stumble_player,fs_down[4],fs_dodge[4],fs_shot_charge,fs_ctrl;
 extern uint8_t fs_air_kind[4],fs_goal_refresh;
+extern uint8_t fs_press_wait[4];
 static void place(uint8_t n, int16_t x, int16_t y) {
     if (x < 0 || x > 168 || y < 0 || y > 152) move_sprite(n,0,0);
     else move_sprite(n,(uint8_t)x,(uint8_t)y);
@@ -62,6 +63,9 @@ void futsal_draw(void) BANKED {
             if((fs_down[i]?fs_down[i]:fs_stumble_timer)>8)gfx_actor(n,28+i*24+(fs_view[i]<<3),0,x,sy,i,fs_flip[i]);
             else gfx_side(n,i,0,x,(uint8_t)sy,fs_flip[i]);
             continue;
+        }
+        if(fs_press_wait[i]&&fs_press_wait[i]<=12){
+            gfx_actor(n,28+i*24+(fs_view[i]<<3),0,x,sy,i,fs_flip[i]);continue;
         }
         if(HUMAN(i)&&(fs_pass_charge>4||fs_shot_charge>4)){
             pal=(fs_pass_charge>=12||fs_shot_charge>=FS_CHARGE_MAX)&&(fs_sim_ticks&4)?SPR_PAL_POWER:0;
