@@ -127,8 +127,12 @@ static const int8_t control_meet[8] = { 6, 4, 2, 0, -1, -2, -3, -4 }; // + FIRE_
 // inside them a strike can be aimed, the sharpest angle it takes, and how true across
 // it flies (quarters: none at the middle, where a strike lands short of its aim, ~10%,
 // a curve more; all of it at the top, landing within a few px of the line).
-static const uint8_t control_aim_in[8] = { 28, 24, 20, 16, 13, 9, 6, 3 };  // AIM_IN at the middle
-static const uint8_t control_wide[8] = { 4, 4, 4, 4, 5, 6, 7, 8 };          // fc_wide: 4 at the middle
+// (2026-11-29, playtest: "on the right and aiming right, I can't hit to the line, it
+// goes almost straight": it was aimed 16 px inside at the middle, from where you
+// stood, at most half its length across. Now LEFT and RIGHT aim at the line, 8 px
+// inside at the middle, as much as three quarters of its length across.)
+static const uint8_t control_aim_in[8] = { 20, 16, 12, 8, 6, 4, 2, 1 };
+static const uint8_t control_wide[8] = { 5, 5, 6, 6, 7, 8, 9, 10 };  // fc_wide, eighths: 6 at the middle
 // Power (2026-11-28, after measuring Mario Tennis: its drives cross in about 66 frames
 // on Easy, ours 54): how fast a player's drives, headers and serves go, in 64ths up or
 // down (rally heat on top). The difficulty (fn_pace, the title's Futnet option) moves
@@ -649,17 +653,17 @@ static void aim_point(uint8_t i) {
         d = other_y(i, d);
         aim_land = d < COURT_FAR + AIM_IN ? COURT_FAR + AIM_IN : d > COURT_NEAR - AIM_IN ? COURT_NEAR - AIM_IN : d;
     }
-    // A direction from where you are: as far across as a strike goes (half as far as
-    // down the court) to the left or right; neither held, half that, away from the
-    // other player (straight ahead is where they stand); kept in the court.
-    int16_t x0 = PX(pl_x[i]), wide = (int16_t)(((uint16_t)abs16(aim_land - PX(pl_y[i])) * pl_wide[i]) >> 3);
-    if (aim == 1 && i == SIDE_YOU) {
-        wide >>= 1;
-        aim = PX(pl_x[SIDE_CPU]) < x0 ? 2 : 0;
-    }
+    // LEFT or RIGHT: at that sideline (Control's way in off it), as sharp as the strike
+    // angles (fc_launch_vel: Control's eighths of its length across, at most); neither
+    // held, a quarter of its length across from where you are (as it was), away from
+    // the other player (straight ahead is where they stand); kept in the court.
+    int16_t x0 = PX(pl_x[i]), wide = abs16(aim_land - PX(pl_y[i])) >> 2;
+    uint8_t held = aim != 1;
+    if (aim == 1 && i == SIDE_YOU) aim = PX(pl_x[SIDE_CPU]) < x0 ? 2 : 0;
     if (phase != PHASE_RALLY) serve_aim(i, aim);
     else {
-        x0 = aim == 0 ? x0 - wide : aim == 2 ? x0 + wide : x0;
+        if (held) x0 = aim == 0 ? COURT_X0 : aim == 2 ? COURT_X1 : x0;
+        else x0 = aim == 0 ? x0 - wide : aim == 2 ? x0 + wide : x0;
         aim_tx = x0 < COURT_X0 + in ? COURT_X0 + in : x0 > COURT_X1 - in ? COURT_X1 - in : x0;
     }
 }

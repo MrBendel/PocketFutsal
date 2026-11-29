@@ -103,7 +103,7 @@ function driveLeft(control, x) {
 
 test('Control takes your aim to the line: at 8, from mid-court, a drive lands on it', () => {
   const mid = driveLeft(4, 80), top = driveLeft(8, 80);
-  assert.ok(mid - 8 >= 16, `Control 4: well inside the sideline (${mid - 8} px)`);
+  assert.ok(mid - 8 >= 8 && mid > top + 4, `Control 4: inside the sideline (${mid - 8} px), further in than Control 8`);
   assert.ok(top - 8 >= 0 && top - 8 <= 6, `Control 8: on the line, or nearly (${top - 8} px)`);
 });
 
