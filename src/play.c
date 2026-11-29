@@ -349,10 +349,10 @@ uint8_t you_roll;       // frames left for the other button to make a lob or a d
 // struck it last). Queued earlier, while your own shot was still going over, you
 // keep running (playtest 2026-11-26: queued straight after a kick you were stuck
 // where you stood while the CPU lobbed it to the far side); the next press plants you.
-// And only powering up locks you: a press or two is a kick, and you run on to meet
-// it; from half a meter (CHARGE_MAX / 2, where you start flashing: fc_charge_pal)
-// the d-pad only aims (playtest 2026-11-26: "it should only lock if you're flashing /
-// powering up. Just pressing a or b should kick").
+// A press is a kick: planted for its swing. Powering up (the second press on) locks
+// you, the d-pad only aiming (playtest 2026-11-26: "it should only lock if you're
+// powering up"; 2026-11-29: from the second press, not half a meter, or mashing
+// you ran on past the spot). Out of reach as it comes, you slide for it.
 uint8_t you_planted;
 // A press is a kick, now (playtest 2026-11-26: "make it kick on press and only do
 // power ups on repeated presses ... closer to the Mario Tennis model"): you swing for
@@ -440,9 +440,10 @@ static void draw(void) {
     // Your strike queued: a marker where it's aimed to land.
     // (Every other frame, and not a strike's: it's another aim_point; nor mid-move,
     // sliding: it stays where it was, the aim locked. The slide's frames were the
-    // match's busiest.)
+    // match's busiest. Nor a press's, A or B: readying's a busy frame, a ball coming;
+    // with the marker one went 68.6k. It shows a frame or two on.)
     if (pl_shot[SIDE_YOU] && !goal_timer && (phase == PHASE_RALLY || server == SIDE_YOU)) {
-        if ((frame_count & 1) || (uint8_t)frame_count == flight_frame || pl_move_timer[SIDE_YOU]) return;
+        if ((frame_count & 1) || (uint8_t)frame_count == flight_frame || (joy_pressed & (J_A | J_B)) || pl_move_timer[SIDE_YOU]) return;
         aim_point(SIDE_YOU);
         set_sprite_tile(OAM_AIM, S_AIM);
         set_sprite_prop(OAM_AIM, SPR_PAL_UI);
@@ -958,7 +959,20 @@ static void player_update(uint8_t i, int8_t dx, int8_t dy) {
     // (playtest: "powering up doesn't feel like it's locking correctly"; the other
     // button calls it off, so pressing early no longer leaves you stuck); the CPU
     // once the ball's over the net into its half. Serving: along the line only.
-    if ((pl_shot[i] && phase == PHASE_RALLY && (i == SIDE_YOU ? you_swing || (you_planted && pl_charge[i] >= CHARGE_MAX / 2) : in_half(i))) || (phase == PHASE_TOSS && server == i)) dx = dy = 0;
+    // You: from the kick's press, and from powering up (the second), not from half a
+    // meter (playtest 2026-11-29: run to the spot, mash to charge, and you'd run on
+    // 20 px past it in the four presses that took). Stopped quick, no skid on: a
+    // run's speed halved a frame (it slid on 8 px more).
+    if ((pl_shot[i] && phase == PHASE_RALLY && (i == SIDE_YOU ? you_swing || you_planted : in_half(i))) || (phase == PHASE_TOSS && server == i)) {
+        dx = dy = 0;
+        if (i == SIDE_YOU && !pl_auto[i]) {
+            // (Shifts, toward 0: a signed division is a call.)
+            int8_t v = pl_vx[i];
+            pl_vx[i] = v < 0 ? -(int8_t)((uint8_t)-v >> 1) : v >> 1;
+            v = pl_vy[i];
+            pl_vy[i] = v < 0 ? -(int8_t)((uint8_t)-v >> 1) : v >> 1;
+        }
+    }
     if (phase == PHASE_SERVE && server == i) dy = 0;  // before the toss: along the baseline (kept to its half, below)
     // The toss plants the server, stopped dead (skidding on, you ran 14 px past the line
     // the serve's kept to, and out from under the ball).
@@ -1274,8 +1288,10 @@ static void ball_update(void) {
     // A curve: pushed across, a sixteenth of a SUB at a time.
     fc_curve_step();
     int16_t x = ball_x + ball_vx, y = ball_y + ball_vy;
-    if ((PX(y) < HALFWAY) != (PX(ball_y) < HALFWAY)) {
-        if (ball_z < TO_SUB(NET_H) && PX(x) >= COURT_X0 - 6 && PX(x) <= COURT_X1 + 5) {
+    // (Compared in SUB, not by PX(): each PX() of a signed 16 bits is a loop of shifts,
+    // and these ran every frame: a busy one went 69k.)
+    if ((y < HALFWAY * SUB) != (ball_y < HALFWAY * SUB)) {
+        if (ball_z < NET_H * SUB && x >= (COURT_X0 - 6) * SUB && x < (COURT_X1 + 6) * SUB) {
             // Into the net: stopped, it drops back, dead.
             y = ball_y;
             ball_vy = -(ball_vy >> 2);
@@ -1287,7 +1303,7 @@ static void ball_update(void) {
             sfx_play(SFX_BOARD);
         } else {
             // Over: the other side's ball now, their two touches and one bounce.
-            holder = PX(y) < HALFWAY ? SIDE_CPU : SIDE_YOU;
+            holder = y < HALFWAY * SUB ? SIDE_CPU : SIDE_YOU;
             touches = ball_landings = 0;
             ball_serve = 0;
         }
@@ -1356,9 +1372,10 @@ static void ball_update(void) {
     // in a rally, it's gone past: the point, as if it had come down there. (It used to
     // hang at the edge as it fell, 16 px behind the baseline: a spike's high kick sat
     // there for the CPU to run back to, "catching it on rebound".)
-    if (PX(x) < OUT_X0 || PX(x) > OUT_X1 || PX(y) < OUT_Y0 || PX(y) > OUT_Y1) {
-        if (PX(x) < OUT_X0 || PX(x) > OUT_X1) x = ball_x, ball_vx = 0, ball_curve_t = 0;
-        if (PX(y) < OUT_Y0 || PX(y) > OUT_Y1) y = ball_y, ball_vy = 0;
+    uint8_t out_x = x < OUT_X0 * SUB || x >= (OUT_X1 + 1) * SUB, out_y = y < OUT_Y0 * SUB || y >= (OUT_Y1 + 1) * SUB;
+    if (out_x || out_y) {
+        if (out_x) x = ball_x, ball_vx = 0, ball_curve_t = 0;
+        if (out_y) y = ball_y, ball_vy = 0;
         if (phase == PHASE_RALLY && !goal_timer && !ball_netted) {
             if (ball_landings) point(holder ^ 1, POINT_BOUNCE);  // in, then past them
             else point(last_touch ^ 1, POINT_OUT);              // out on the full
