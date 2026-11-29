@@ -57,7 +57,7 @@
 #define POINT_OUT 2      // struck out of the court
 #define POINT_BOUNCE 3   // bounced twice (or died) in a half: the other side's point
 #define POINT_TOUCHES 4  // a third touch
-#define POINT_FAULT 5    // a serve that didn't go over
+#define POINT_FAULT 5    // a serve that didn't go over, or didn't come down in the box diagonally across
 
 // Strikes, readied before the ball arrives: A a power shot, straight where the
 // d-pad points; B a curve, bending in to the side the d-pad holds. A then B is a
@@ -92,7 +92,7 @@
 
 // The rally's phase.
 #define PHASE_SERVE 0  // the server has the ball at their feet
-#define PHASE_TOSS 1   // it's tossed up; struck on the way down
+#define PHASE_TOSS 1   // it's tossed up: kicked on the second press (at its peak: on fire)
 #define PHASE_RALLY 2
 
 // The seed for rand(): taken from frame_count when START is pressed on the title,
@@ -107,9 +107,16 @@ extern uint8_t last_scorer;   // the side that scored last (NOBODY before the fi
 extern uint8_t server;        // the side serving this point
 extern uint8_t phase;         // PHASE_*
 extern uint8_t serve_timer;   // counts down before the server may toss (READY)
+extern uint8_t serve_right;   // the server's right of the middle (on the screen): into the box left of it across
+extern uint8_t serve_box;     // a serve not down yet: it must come down in that box
+extern uint8_t serve_nice;    // the serve was kicked at the toss's peak: on fire
+extern uint8_t nice_timer;    // frames NICE! still shows (your serve on fire)
+extern uint8_t ball_ace;      // a serve kicked at the peak, untouched: only a full meter meets it clean
+#define NICE_FRAMES 60
 extern uint8_t goal_timer;    // a point's celebration counts down, then the serve
 extern uint8_t point_reason;  // POINT_*: how the last point was won
 extern uint8_t sets[2];       // sets won, by side
+extern uint8_t fn_pace;       // Futnet's difficulty, the CPU's Power: 0 Casual, 1 Normal, 2 Expert
 extern uint8_t match_sets;    // sets it takes to win the match: 1, or 2 (best of three)
 extern uint8_t holder;        // the side whose half the ball is in: its touches and bounces
 extern uint8_t touches;       // the holder's touches so far

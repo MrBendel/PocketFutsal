@@ -46,6 +46,9 @@ void ai_input(void) BANKED {
     }
     if (phase == PHASE_SERVE) {
         if (server == SIDE_YOU && !serve_timer && !((uint8_t)frame_count & 15)) press = J_A;
+    } else if (phase == PHASE_TOSS) {
+        // The kick: at the peak half the time (on fire), else as it falls back.
+        if (server == SIDE_YOU && ((ai_sp_t & 1) ? ball_vz <= 0 : ball_vz < 0 && ball_z < TO_SUB(20))) press = J_A;
     } else if (phase == PHASE_RALLY) {
         // The power slam coming: one press, timed by its distance over its speed.
         if (ball_special && last_touch == SIDE_CPU && !sp_try[SIDE_YOU]) {

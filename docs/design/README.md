@@ -175,7 +175,7 @@ the other side. Raising one stat costs another, through the physics where it can
 (a faster player coasts further and turns wider; a harder hit strays further; a
 bigger curve travels slower) and a shared budget of points.
 
-Each player's levels are `pl_speed_lv`, `pl_control_lv` (1-8, 4 the old fixed
+Each player's levels are `pl_speed_lv`, `pl_control_lv`, `pl_power_lv` (1-8, 4 the old fixed
 tuning; play.c, "the players' stats"), turned into numbers by tables as the match
 loads. So far:
 
@@ -188,6 +188,18 @@ loads. So far:
 | Control: aimed this far inside the sidelines (px) | 28 | 16 | 3 |
 | Control: the sharpest angle (across, eighths of the way down) | 4 | 4 | 8 |
 | Control: how true across it flies (quarters) | 0 | 0 | 4 |
+| Power: a drive's, header's or serve's pace (64ths, rally heat on top) | -18 | 0 | +16 |
+
+**Power and the difficulty** (2026-11-28). Measured against Mario Tennis (GBC, an
+exhibition on Easy): its drives cross in about 66 frames, hit to hit, nearly all deep;
+ours took 54, and its players reach about 70% of the court's width in a flight to our
+50%. Asked: "ball speed is one of those things that can scale with difficulty, it can be
+based on power". So Power is a player's pace, and Futnet's difficulty (`fn_pace`, on the
+title) moves the CPU's Power two levels: Casual's drives land in 54 frames on median,
+Normal's 46 (the old tuning), Expert's 42. Lobs, drop shots, curves (timed arcs and
+bends), slams and gold aren't scaled. The built-in AI against the CPU wins 29% on
+Casual, 24% Normal, 22% Expert (12 seeds): it reads every ball, so pace matters less
+to it than to a person.
 
 **Control to the lines** (2026-11-27, from the playtest: "the aim doesn't quite go
 edge to edge, and I think if you're a player that has maxed out control, you should
@@ -264,8 +276,8 @@ body; nohejbal in Czech, where it began in the 1920s). The goals and boards go; 
 court has lines, and a ball landing out is a fault. Sources:
 [UNIF, Futnet at a Glance](https://www.futnetworld.com/futnet.html),
 [Football tennis (Wikipedia)](https://en.wikipedia.org/wiki/Football_tennis). The full
-UNIF laws (serve, line calls, who serves) weren't read yet: where they're silent, our
-calls are marked *(ours)*.
+UNIF laws ([Laws of Futnet, 2017](https://www.futnetworld.com/attachments-download/&id=2&tk=4b141217f8db4d281c1d3ac2009143c4fc4a5885))
+give the serve; where they're silent, our calls are marked *(ours)*.
 
 | Futnet singles | PocketFutsal |
 |---|---|
@@ -276,7 +288,9 @@ calls are marked *(ours)*.
 | Faults: in the net, out of the court, touching the net, a third touch | Net, out, third touch (players can't reach the net) |
 | A ball off the net can't be played again | `ball_netted`: dead, the other side's point when it lands |
 | Sets to 11 by two, at most 15 (15-14); best of three sets | One set by default; LEFT/RIGHT on the title for the best of three |
-| Serve: not in the sources | *(ours)* toss and strike from your back line; it must go over; the side that lost the point serves |
+| Serve (5.1-5.7): the last point's winner serves, from behind the baseline, any part but the arms; the ball dropped from the hands (a volley) or set on the ground; 5 seconds; off the net and in is good; no second serve | The winner serves (the other side first in the next set); a toss and a volley, A or B again to kick |
+| Singles: each half split lengthwise into two service boxes; the serve goes diagonally, from the right with the server's own score even, the left with it odd | The same (`serve_right`, `serve_box`): in, but out of the box, is FAULT! |
+| *(ours)* | Kicked at the toss's peak: on fire, NICE!, and only a full meter meets it clean (`ball_ace`). The toss left alone drops: toss again, no fault |
 | A ball on a line: not in the sources | *(ours)* in, as in tennis |
 
 The two touches give the game its set-up-and-attack move: reached unready, your first
@@ -284,7 +298,7 @@ touch **controls** the ball up in front of you (not over the net); ready a strik
 it comes down, and with four presses your second touch is a **slam**, on fire.
 
 A banner along the bottom says how each point ended: NET!, OUT!, 2 BOUNCES!, 3 TOUCHES!, FAULT! (a serve
-that didn't go over), and SET TO ... at the end of a set.
+that didn't go over, or didn't come down in its box), and SET TO ... at the end of a set.
 
 ## v0.2 (2026-11-21): the tennis-style rebuild
 
@@ -675,7 +689,7 @@ slammed (the Captain Tsubasa feel).
   has the whole screen (`CAM_MAX` 24). The score's on a board in the court art, in the
   floor above the far end (YOU 03-09 CPU, SETS 1-0 on its top edge in a best of three),
   background tiles swapped through the vblank queue when it changes. Before each serve,
-  until the toss, a box in the bottom-right corner shows each player's face (the front
+  until the server may toss (it would cover them, serving from the right), a box in the bottom-right corner shows each player's face (the front
   view's head, on a card in their colors), name, sets and points, a > by the server. A
   point's call (NET! POINT YOU ...) and PAUSED are a one-row banner along the bottom.
   Sprites draw over both. The power meter's a gauge under your feet (16 px, a pixel
@@ -685,8 +699,21 @@ slammed (the Captain Tsubasa feel).
 - **Shot label** (2026-11-22, until the HUD row went on 2026-11-24, a debugging aid: "I'm hitting lobs when I mean curves"): the
   HUD says your shot where it says YOU: PWR, CRV, LOB or DRP while queued, then for a
   second what went (HDR and BIK go straight, SLM a slam, POP a pop-up, CTL a control).
-- **Serve**: the side that lost the point serves (you first). A or B tosses it up; it's
-  struck on the way down, aimed with LEFT / RIGHT, and must go over.
+- **Serve** (2026-11-28, the UNIF laws; playtest: "let the player move before they serve
+  and then two presses, one to throw the ball up and one to kick. If they kick near the
+  peak, they get a high fire serve and it shows NICE!"): the winner of the point serves
+  (you first; the other side first in the next set), from 8 px behind the baseline, on
+  the right with their own score even, the left with it odd, near the middle line. Before
+  the toss you walk along the line in that half of it. A or B tosses (30 px up, 36 frames
+  to the top); A or B again kicks it, a drive or a curve, harder the higher (a meter of 4
+  plus half its height). Within 4 SUB a frame of the top (about 11 frames) it's on fire,
+  NICE! shows in the middle of the screen (five 8x16 sprites, 35-39: the A+B hint's and
+  the free three), and until it's touched only a full meter meets it clean, and the CPU
+  is a quarter likelier to mishit it: of 16, it popped up 11 (3 before). It's aimed into
+  the box diagonally across, its middle, or toward a line the way held (Control's margin
+  and 4 px inside them; the CPU's 4 more), and flies true (a curve from back there fell
+  15-30 px short of its bend). Not kicked, the toss drops: toss again. The CPU tosses as
+  READY goes and kicks at the top 1 time in 8, 2 or 3 by the difficulty, else as it falls.
 - **CPU**: traces the ball's flight 12 frames a step (gravity and a bounce, not the curve,
   so curves fool it) to where it lands and meets it just after the bounce; it lets a
   ball that will land out go. It plants once it's in place with the ball within 96 px
@@ -731,7 +758,7 @@ goals. The keepers and the sideways view went in v0.2.
   line; in a rally 3.3% of frames went past ten (up to 20), and the power gauges were
   what the hardware dropped. Now each player's power gauge is drawn into the blank
   lower half of their own copy of the shadow's tiles (sprite tiles 140-147), not three
-  sprites of its own (37-39 are free): serves and tosses peak at 6 a line, rallies go
+  sprites of its own (37-39 were free; NICE! has them now): serves and tosses peak at 6 a line, rallies go
   past ten on 2.6% of frames. What was left was the slam zone: its 8 dots sat within
   16 lines of each other, ring and all ten a line by themselves (now three rings by
   palette, above: 0.24%). (Work RAM isn't tight: globals run on past 0xD000, 3.2 KB short of the stack.)

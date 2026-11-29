@@ -195,14 +195,15 @@ extracted on first build.
 You're blue, at the bottom; the CPU is red, at the top; a net between. Futnet singles:
 two touches a side and one bounce, anything but your hands. Get the ball over the net
 and in (a line is in); a second bounce on their side is your point. Into the net, out,
-or a third touch, and it's theirs. Sets are first to 11 by two (15 at most); LEFT/RIGHT on
-the title switch between one set and the best of three.
+or a third touch, and it's theirs. Sets are first to 11 by two (15 at most). LEFT/RIGHT on
+the title step through the difficulty (Casual, Normal, Expert: how hard the CPU hits, its
+Power) and one set or the best of three.
 
 | Button | What it does |
 |---|---|
-| D-pad | Run (eight ways) in your half. Ready (from the press), or serving: it only aims |
-| A | Ready a **power shot**, straight. Serving: toss the ball up |
-| B | Ready a **curve**, bending in to the side you hold |
+| D-pad | Run (eight ways) in your half. Ready (from the press), or with the ball tossed: it only aims. Before your toss: walk along the baseline |
+| A | Ready a **power shot**, straight. Serving: toss the ball up, then kick it (a drive); at the top of the toss it's on fire, **NICE!** |
+| B | Ready a **curve**, bending in to the side you hold. Serving: toss it, then kick it (a curve) |
 | A, B / B, A in a quick roll | A **lob** over them / a **drop shot** just past halfway: the second button within a moment (12 frames) of the first; it stays one till it's struck |
 | A flashing marker | A lob or pop-up coming to you: three tight rings round the spot, the light chasing in to it, quicker as it comes down (a drop shot: one small ring). Be there (queued, you're run there) and mash: with four presses you jump and bicycle-kick it, a **slam**, the fastest ball in the game (a lob floats down slowly to give you time). A for a red one (straight), B for blue (bending), both buttons for **gold** (faster; only a full meter meets it clean) |
 | Up at the net, mash | A ball of the CPU's coming over high (14 px up or more) while you're within 30 px of the net: four presses and you leap and bicycle-kick it down, a **smash**: at a slam's speed, steep and short, kicking up high off its bounce. Like gold, only a full meter meets it clean: the CPU fends it up for you to slam |
@@ -223,8 +224,13 @@ ready a strike as it comes down, and with half a meter your second touch is a **
 Planted out of reach, you **slide** for it: it pops up over the net, and you're on the
 floor a moment. A pop-up met in the air is a slam too, on fire, as is a full-meter strike;
 meeting a ball on fire takes three eighths of a meter, or it pops up off you (or knocks
-you down, if you slide to it or aren't ready). The side that lost the point serves: the ball is
-struck on the way down, and must go over.
+you down, if you slide to it or aren't ready). The side that won the point serves, as in
+real futnet: from behind the baseline, on the right with your own score even and the left
+with it odd, across into the box diagonally opposite (that half of the other half: in, but
+outside it, is a fault). Walk along the line, press A or B to toss, and again to kick:
+the higher, the harder, and right at the top a **NICE!** serve on fire that only a full
+meter meets clean (the CPU mostly pops it up). Leave the toss, and it drops for you to
+toss again. The other side serves first in the next set.
 
 ## Code structure
 
