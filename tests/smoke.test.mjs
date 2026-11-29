@@ -183,6 +183,18 @@ test('before the toss you walk along the baseline, kept to your half; the toss p
   assert.equal(x(), edge, 'planted: no skid on, and the d-pad only aims');
 });
 
+test('a curve bends the way you aim: a curve serve into the left box with RIGHT held bends right, with LEFT left, and lands in the box', () => {
+  for (const [dir, way] of [['RIGHT', 1], ['LEFT', -1]]) {
+    const emu = served(startGame());
+    emu.tap('A').idle(30);
+    emu.hold(dir + '+B', 1);
+    emu.until((e) => { e.hold(dir, 1); return e.v('ball_curve_t') > 0; }, 20, 'the curve');
+    assert.equal(Math.sign(emu.v('ball_curve', 'i8')), way, dir + ': it bends that way');
+    emu.until((e) => e.v('ball_landings') > 0 || e.v('goal_timer'), 160, 'it landing');
+    assert.equal(emu.v('goal_timer'), 0, dir + ': in the box, no fault');
+  }
+});
+
 test('the serve kicked at the toss\'s peak is on fire, and NICE! shows in the middle of the screen; a toss left alone drops, to toss again', () => {
   const emu = served(startGame()).tap('A');
   emu.until((e) => e.v('phase') === PHASE_SERVE, 120, 'the toss dropped');

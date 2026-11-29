@@ -221,6 +221,11 @@ uint8_t pl_aim[2];
 uint8_t pl_depth[2];  // 0 short, 1 as charged, 2 deep: UP / DOWN while queued (it sticks)
 uint8_t cpu_depth;
 int16_t aim_tx, aim_land;  // aim_point()'s answer: where it's aimed to land (court px)
+// And the way it's aimed (0 left, 1 straight, 2 right): a curve bends that way. (It
+// bent toward the half its spot was in: serving into the left box, every curve bent
+// left, RIGHT held or not; playtest 2026-11-29, "the curve doesn't curve the way I'm
+// aiming, it goes left more than right".)
+uint8_t aim_way;
 int8_t pl_slide_vx[2], pl_slide_vy[2];
 int16_t cpu_tx, cpu_ty;
 int16_t meet_x[2], meet_y[2];  // where each side means to meet the ball (court px)
@@ -660,6 +665,7 @@ static void aim_point(uint8_t i) {
     int16_t x0 = PX(pl_x[i]), wide = abs16(aim_land - PX(pl_y[i])) >> 2;
     uint8_t held = aim != 1;
     if (aim == 1 && i == SIDE_YOU) aim = PX(pl_x[SIDE_CPU]) < x0 ? 2 : 0;
+    aim_way = aim;
     if (phase != PHASE_RALLY) serve_aim(i, aim);
     else {
         if (held) x0 = aim == 0 ? COURT_X0 : aim == 2 ? COURT_X1 : x0;
@@ -689,7 +695,7 @@ static void strike(uint8_t i, uint8_t move) {
     ball_smash = 0;
     uint8_t was_pop = ball_pop, was_lob = ball_lob;
     aim_point(i);
-    uint8_t aim = i == SIDE_YOU ? (aim_tx < CENTER_X ? 0 : aim_tx > CENTER_X ? 2 : 1) : cpu_aim;
+    uint8_t aim = aim_way;
     uint8_t c = pl_charge[i], kind = pl_shot[i], frames = KICK_FRAMES;
     uint8_t scuff = c < SCUFF && phase == PHASE_RALLY;
     int16_t land = scuff ? other_y(i, -10) : aim_land;
