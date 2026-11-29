@@ -144,6 +144,56 @@ Validation: 218 tests pass. All 16 full Watch matches finish (wins 9–7, goals
 62–63) with a worst active frame of 63,528 cycles. The 60 human-input scenarios
 peak at 64,572, below the 65,664 limit.
 
+### Pass into a first-time finish prototype (2026-11-29)
+
+The next playtest found possession manageable but solo dribble-and-shoot still
+dominant. The approved focused prototype is draw a goal-side defender → pass to
+the wide outlet → hold A while the delivery travels → strike first-time through
+the new shooting angle. The focused test uses one active defender; the same
+mechanic is available in normal 2v2 play with all four players.
+
+- Quick passes give the intended receiver a 16 px trapping reach, while an
+  opponent needs to be within 8 px of the ball. These are physical interception
+  distances for both teams, not receiver invulnerability. Loose-ball and shot
+  blocking distances retain their existing rules.
+- Human quick passes assist the receiver's run toward the delivery target.
+  D-pad movement without A overrides it. Holding A prepares the finish and
+  re-enables assistance; left/right selects the shot corner while preparing.
+  Releasing A before reception cancels the prepared finish. A during an incoming
+  quick pass no longer starts a slide.
+- A prepared, successfully received quick pass queues a full-power strike on
+  the next simulation tick. That separate launch keeps contact, four actors and
+  ball-flight work within the frame budget. Preparation uses the existing
+  crouch/bright palette; the strike uses the existing impact burst, power trail
+  and a temporary bottom-window `VOLLEY!` alert. The text event buffers quick
+  follow-up A/B inputs. Normal passes do not pause play for a preparation label.
+- The mandatory opening kick back grants neither this automatic volley nor a
+  pass-chain bonus. Holding A across it can still begin ordinary shot charging
+  once received. Lobs retain their existing aerial controls; this prototype
+  establishes the ground-pass finish first.
+- The red presser contains goal-side, toward the route between the ball and
+  goal. Kickoff grace and slide cooldown stop tackles, while the defender can
+  still screen a direct shot. After a wide pass it must physically rotate
+  across. The second defender retains the existing cover role.
+
+Pass/shot launches now live in `src/futsal_attack.c` with their existing vector,
+arc, range/accuracy and ordinary charge calculations. That separate ROM bank
+creates room in the previously full 16 KB movement/AI bank. The new globals and
+entry points are in `src/futsal_attack.h`.
+
+`node tools/futsal-volley-audit.mjs [optional-ROM-path]` compares direct snatched
+shots with tap-B/hold-A finishes against the same one-guard setup, across four
+seeds and all three paces. It reports goals, completed passes, prepared volleys
+and worst active frame cycles. This checks a useful attacking opening; whether
+the loop is satisfying still needs a person to play it.
+
+Validation: all 231 tests pass. In the focused fixture, pass/volley scored in
+12/12 cases versus 0/12 direct shots. Sixteen full Watch matches finished, with
+9–7 wins and 71–62 goals. Worst active frames: 60,672 cycles in the volley
+audit, 64,328 in Watch matches, and 64,324 across 60 human-input scenarios;
+all stay below the 65,664-cycle budget. These are controlled checks, not proof
+that the full match loop is fun.
+
 ## What ends rallies (2026-11-26)
 
 Playtest: "the difficulty at this level is about what you'd expect for expert level but

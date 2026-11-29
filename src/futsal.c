@@ -7,6 +7,7 @@
 #include "gfx.h"
 #include "game.h"
 #include "futsal.h"
+#include "futsal_attack.h"
 #include "sfx.h"
 #include "futsal_pitch.h"
 #include "sprites.h"
@@ -108,12 +109,10 @@ uint8_t fs_slide_hit;      // a bit per player: its slide won the ball
 // its path within 9 px takes it (5 px for a full one). A and B together, with the
 // ball: a dodge, a burst no tackle can stop for FS_DODGE ticks.
 #define FS_GUARD_RANGE (80*16)  // the carrier this near our goal line: the cover guards the goal
-#define FS_CHAIN_MAX 2
-#define FS_CHAIN_BONUS 8
 #define FS_DODGE 14
 #define FS_DODGE_COOL 60
 uint8_t fs_shot_charge;   // yours, held: 1..FS_CHARGE_MAX
-uint8_t fs_shot_power;    // the next shot's charge (set before shoot())
+uint8_t fs_shot_power;    // the next shot's charge (set before futsal_shoot())
 uint8_t fs_shot_speed;    // its pace
 uint8_t fs_chain,fs_chain_team;  // completed passes in a row, and whose
 uint8_t fs_dodge[4];
@@ -208,6 +207,7 @@ static void hud(void) {
     if (fs_paused) win_text_queued(7,0,"PAUSED");
     else if (fs_goal_timer) win_text_queued(6,0,"GOAL!");
     else if (fs_frame_timer) win_text_queued(6,0,"FRAME!");
+    else if (fs_volley_flash) win_text_queued(6,0,"VOLLEY!");
 }
 static void kickoff(uint8_t side) {
     futsal_goals_reset();fs_goal_refresh=1;fs_ai_act=0;
@@ -234,6 +234,8 @@ static void kickoff(uint8_t side) {
     fs_ctrl=0;fs_defending=side;fs_kickoff_wait=1;fs_kick_grace=0;fs_slide_hit=0;
     fs_shot_charge=fs_shot_power=fs_chain=0;fs_chain_team=side;
     fs_receive_grace=fs_counter_wait=0;
+    fs_pass_combo=fs_pass_opening=fs_receive_assist=fs_volley_ready=fs_volley_flash=0;
+    fs_volley_pending=fs_volley_shooter=NOBODY;
     fs_cut_dir=0;fs_cut_window=fs_cut_count=fs_cut_cooldown=fs_stumble_timer=0;
     fs_stumble_player=NOBODY;
     for(uint8_t i=0;i<4;i++) {
@@ -247,96 +249,6 @@ static void kickoff(uint8_t side) {
         fs_think[i]=((i<<1)+fs_kickoff_phase)&7;
         fs_ai_tx[i]=fs_pl_x[i];fs_ai_ty[i]=fs_pl_y[i];
     }
-}
-// Futnet's launch model: a precise vector at a chosen court speed, then an arc
-// calculated from travel time. No direction table and no fixed-duration flight.
-// 4096 / a shot's speed (64, 66 .. 128): its flight, sum*16/speed, without a division.
-// 256 / t (t 1..40): a volley's start height over its flight, without a division.
-static const uint8_t air_rec[41]={0,255,128,85,64,51,43,37,32,28,26,23,21,20,18,17,16,15,14,13,13,12,12,11,11,10,10,9,9,9,9,8,8,8,8,7,7,7,7,7,6};
-static const uint8_t shot_inv[33]={64,62,60,59,57,55,54,53,51,50,49,48,47,46,45,44,43,42,41,40,39,39,38,37,37,36,35,35,34,34,33,33,32};
-static void kick(uint8_t i, int16_t tx, int16_t ty) {
-    static int16_t dx,dy,sum,t;
-    static uint8_t speed;
-    // Passes clamp their destinations before launch; shot targets are already
-    // on the court. Avoid three software clamp calls on busy shot frames.
-    dx=tx-fs_ball_x;dy=ty-fs_ball_y;
-    if(fs_lob){
-        fs_ball_vx=dx<0?-((-dx)>>6):dx>>6;
-        fs_ball_vy=dy<0?-((-dy)>>6):dy>>6;
-        t=64;fs_ball_z=0;fs_ball_vz=48;
-    }else{
-    dx=dx<0?-((-dx)>>4):dx>>4;dy=dy<0?-((-dy)>>4):dy>>4;
-    sum=ab(dx)+ab(dy);if(!sum)sum=1;
-    speed=fs_is_shot?fs_shot_speed:64;
-    // At full pace (one division, a shift's numerator), then scaled to this one's:
-    // an 8-bit multiply, not a 16-bit one and a second division.
-    fs_ball_vx=((uint16_t)ab(dx)<<7)/(uint16_t)sum;
-    if(speed!=128)fs_ball_vx=(int16_t)(((uint16_t)(uint8_t)fs_ball_vx*speed)>>7);
-    if(dx<0)fs_ball_vx=-fs_ball_vx;
-    fs_ball_vy=(dx||dy)?speed-ab(fs_ball_vx):0;if(dy<0)fs_ball_vy=-fs_ball_vy;
-    // Speeds are powers of two: distance / speed is a cheap shift. As in
-    // Futnet, long deliveries get more air time and short exchanges stay low.
-    t=fs_is_shot?(int16_t)(((uint16_t)sum*shot_inv[(speed-64)>>1]+128)>>8):(sum+2)>>2;
-    if(t<4)t=4; // Court bounds keep even the longest quick pass below 96.
-    fs_ball_vz=(3*(t+1))>>3;
-    if(fs_air_shot)fs_ball_vz-=t<=40?(int16_t)(((uint16_t)fs_ball_z*air_rec[t])>>8):fs_ball_z/t;else fs_ball_z=0;
-    }
-    fs_target_x=tx;fs_target_y=ty;fs_flight_left=t;fs_ball_fall=0;
-    fs_air_shot=0;
-    fs_kicked=1;
-    if(dx)fs_flip[i]=dx<0;if(dy)fs_view[i]=dy<0;
-    fs_power_trail=fs_trail_n=0;
-    shadow_OAM[18].y=0;shadow_OAM[19].y=0;shadow_OAM[20].y=0;
-    fs_owner=NOBODY; fs_last_kicker=i; fs_pickup_lock=10; fs_held_ticks=0; fs_action[i]=10;
-    fs_receive_grace=fs_counter_wait=0;
-    fs_touch_timer=0;
-    sfx_play(SFX_TOUCH);
-}
-static void pass(uint8_t i, int8_t dx, int8_t dy,uint8_t lob) {
-    static uint8_t mate;
-    static int16_t tx,ty;
-    mate=i^1;
-    fs_receiver=mate;fs_is_shot=0;fs_lob=lob;
-    // A direction sends the receiver into space; neutral leads their current run.
-    tx=fs_pl_x[mate];ty=fs_pl_y[mate];
-    if(dx||dy){tx+=dx*24*16;ty+=dy*24*16;}
-    // (Yours: a quarter of the lead. You take the receiver over as it goes, and the
-    // run you'd be led on was the AI's: stop, and a full lead sails past you.)
-    else if(HUMAN(i)){tx+=fs_vx[mate]*8;ty+=fs_vy[mate]*8;}
-    else {tx+=fs_vx[mate]*32;ty+=fs_vy[mate]*32;}
-    kick(i,clamp(tx,14*16,146*16),clamp(ty,16*16,208*16));
-    // React to the delivery immediately rather than following a stale support run.
-    fs_ai_tx[mate]=fs_target_x;fs_ai_ty[mate]=fs_target_y;
-    if(HUMAN(i)){fs_ctrl=mate;fs_switches++;}  // you play the receiver as it goes
-    fs_pass_count++;
-    if(lob)fs_lob_count++;
-}
-static void shoot(uint8_t i, int8_t aim) {
-    static int16_t x;
-    static uint8_t roll,power;
-    power=fs_shot_power+fs_chain*FS_CHAIN_BONUS;if(power>FS_CHARGE_MAX)power=FS_CHARGE_MAX;
-    fs_shot_speed=64+(power<<1);fs_shot_power=fs_chain=0;
-    fs_shot_range=team(i)?224-(fs_ball_y>>4):(fs_ball_y>>4);
-    x=80+aim*14;if(!aim)x=(rand()&1)?70:90;
-    roll=rand();
-    if(fs_shot_range>144){
-        // Full-court efforts are wild clearances, not goal-seeking lasers.
-        x=(roll&1)?128+(roll&7):32-(roll&7);fs_shot_error=x-80;
-    }else{
-        if(fs_shot_range>96){fs_shot_error=(roll&15)-(roll>>4);if(fs_shot_range>112)fs_shot_error+=fs_shot_error>>1;}
-        else if(fs_shot_range>48)fs_shot_error=(roll&7)-((roll>>3)&7);
-        else fs_shot_error=(roll&3)-((roll>>2)&3);
-        // Futsal has no keepers: what stops a shot is its aim. A snatched one sprays
-        // twice as wide, a part charge half as much again; only a full one is true.
-        if(power<FS_CHARGE_MAX/2)fs_shot_error<<=1;
-        else if(power<FS_CHARGE_MAX)fs_shot_error+=fs_shot_error>>1;
-        // (The reds against you, by pace: Casual twice as wide again, Normal half again.)
-        if((i&2)&&!fs_spectator&&fs_pace<2)fs_shot_error=fs_pace?fs_shot_error+(fs_shot_error>>1):fs_shot_error<<1;
-        x+=fs_shot_error;
-    }
-    fs_receiver=NOBODY;fs_is_shot=1;fs_lob=0;
-    kick(i,x*16,team(i)?224*16:0);fs_power_trail=power>=FS_CHARGE_MAX?48:0;fs_shot_count++;
-    futsal_fx_start(fs_ball_x,fs_ball_y,fs_ball_z,fs_aerial[i]!=0);
 }
 static uint8_t aerial_try(uint8_t i){
     if(!fs_zone_ready||fs_owner!=NOBODY||fs_aerial[i]||fs_tackling[i]||distance(i,fs_target_x,fs_target_y)>20*16)return 0;
@@ -356,7 +268,7 @@ static void aerial_update(uint8_t i){
         if(fs_receiver==i)fs_completed_passes++;
         // Met in the air: full near goal (64 px); from farther, a part charge (it sprays).
         fs_shot_power=(team(i)?224*16-fs_ball_y:fs_ball_y)<64*16?FS_CHARGE_MAX:FS_CHARGE_MAX/2;
-        shoot(i,HUMAN(i)?((joy&J_RIGHT)!=0)-((joy&J_LEFT)!=0):0);
+        futsal_shoot(i,HUMAN(i)?((joy&J_RIGHT)!=0)-((joy&J_LEFT)!=0):0);
         fs_aerial_count++;
         return;
     }
@@ -498,7 +410,7 @@ static void crossover(int8_t dx){
 // Only the red presser in human play uses this readable approach. Its mate
 // continues covering an outlet. Aim locks at the plant, before the slide starts.
 static uint8_t readable_press(uint8_t i){
-    static int16_t dx,dy,tx,ty;
+    static int16_t tx,ty;
     if(fs_spectator||!(i&2))return 0;
     if(fs_owner>=2||fs_presser[1]!=i||fs_cooldown[i]||fs_tackling[i]||fs_kick_grace||fs_ball_z>6*16||
        ((fs_press_owner[i]!=fs_owner||!fs_press_wait[i]||fs_press_wait[i]>FS_PRESS_PLANT)&&distance(i,fs_ball_x,fs_ball_y)>=FS_PRESS_RANGE)){
@@ -514,10 +426,10 @@ static uint8_t readable_press(uint8_t i){
         else step_player(i,fs_pl_x[i],fs_pl_y[i]);
         return 1;
     }
-    dx=fs_pl_x[i]-fs_ball_x;dy=fs_pl_y[i]-fs_ball_y;
-    tx=fs_ball_x;ty=fs_ball_y;
-    if(ab(dx)>ab(dy))tx+=dx<0?-22*16:22*16;
-    else ty+=dy<0?-22*16:22*16;
+    // Contain on the route to goal, leaving the wide passing outlet useful.
+    // This is a physical run, not a teleport when the carrier changes sides.
+    tx=fs_ball_x+QUARTER(80*16-fs_ball_x);ty=fs_ball_y-22*16;
+    if(ty<12*16)ty=12*16;
     step_player(i,tx,ty);return 1;
 }
 static void ai(uint8_t i){
@@ -529,7 +441,7 @@ static void ai(uint8_t i){
     // (a decision and a launch together ran past the frame budget). No one else thinks.
     if(fs_ai_act&&fs_ai_who==i){
         if(fs_owner!=i){fs_ai_act=0;goto think;}  // lost it meanwhile
-        if(fs_ai_act==1)shoot(i,fs_ai_aim);else pass(i,0,0,fs_ai_act==3);
+        if(fs_ai_act==1)futsal_shoot(i,fs_ai_aim);else futsal_pass(i,0,0,fs_ai_act==3);
         fs_ai_act=0;fs_thought=1;return;
     }
 think:
@@ -630,7 +542,11 @@ think:
                 ty=side?12*16+(fs_ball_y>>2):212*16-((224*16-fs_ball_y)>>2);
             }
         }else{
-            tx=fs_ball_x+fs_ball_vx*6;ty=fs_ball_y+fs_ball_vy*6;
+            if(!fs_spectator&&side&&fs_owner<2){
+                // Kickoff grace and tackle cooldown prevent slides, not sensible
+                // positioning. Keep screening a straight solo shooting lane.
+                tx=fs_ball_x+QUARTER(80*16-fs_ball_x);ty=fs_ball_y-22*16;
+            }else{tx=fs_ball_x+fs_ball_vx*6;ty=fs_ball_y+fs_ball_vy*6;}
             if(tx<16*16)tx=16*16;else if(tx>144*16)tx=144*16;
             if(ty<12*16)ty=12*16;else if(ty>212*16)ty=212*16;
             if(fs_owner!=NOBODY&&!fs_cooldown[i]&&!fs_kick_grace&&(fs_spectator||!(i&2))&&!HUMAN(fs_owner)&&fs_ball_z<=6*16&&distance(i,fs_ball_x,fs_ball_y)<16*16)tackle(i);
@@ -642,7 +558,7 @@ think:
     if(!fs_kicked)step_player(i,tx,ty);
 }
 static void ball_update(void) {
-    static uint8_t i,k,dribbling,reach;
+    static uint8_t i,k,dribbling,reach,contact_reach;
     static int16_t gap,dx,old_x,old_y,old_z;
     static uint8_t contact;
     static int8_t vx,vy;
@@ -695,24 +611,33 @@ static void ball_update(void) {
     if(fs_owner!=NOBODY){tackle_contacts();return;} // only a clean boot/ball contact takes it
     // Rotate pickup priority to avoid a permanent advantage to blue.
     // A shot still flying: blocked within 9 px, 5 for a full one; slowed, collected.
-    reach=fs_is_shot&&ab(fs_ball_vx)+ab(fs_ball_vy)>48?(fs_shot_speed>=112?6*16:11*16):14*16;
+    // Store inclusive maxima: 16px minus one subpixel fits in a byte. This
+    // preserves the strict reach comparisons without a word temp in this loop.
+    reach=fs_is_shot&&ab(fs_ball_vx)+ab(fs_ball_vy)>48?(fs_shot_speed>=112?6*16-1:11*16-1):14*16-1;
     for(k=0;k<4;k++) {
         i=(k+(fs_sim_ticks&3))&3;
         if(fs_pickup_lock && fs_last_kicker==i) continue;
         if(fs_action[i]>10||fs_aerial[i]||(!fs_spectator&&fs_down[i])) continue;
+        contact_reach=reach;
+        if(!fs_is_shot&&fs_receiver!=NOBODY){
+            if(i==fs_receiver)contact_reach=16*16-1;
+            else if(team(i)!=team(fs_receiver))contact_reach=8*16-1;
+        }
         // Reject the far axis first and compute shot reach once, not four
         // times. This is the same Manhattan contact test without stack calls.
         gap=fs_pl_y[i]-fs_ball_y;if(gap<0)gap=-gap;
-        if((uint16_t)gap>=reach)continue;
+        if((uint16_t)gap>contact_reach)continue;
         dx=fs_pl_x[i]-fs_ball_x;if(dx<0)dx=-dx;
-        if((uint16_t)(gap+dx)<reach) {
+        if((uint16_t)(gap+dx)<=contact_reach) {
             fs_receive_grace=fs_counter_wait=0;
             if(fs_receiver==i){
-                fs_completed_passes++;if(fs_chain<FS_CHAIN_MAX)fs_chain++;
+                fs_completed_passes++;if(!fs_pass_opening&&fs_chain<FS_CHAIN_MAX)fs_chain++;
                 if(!fs_spectator&&i<2)fs_receive_grace=ai_receive[fs_pace];
             }
             if(!fs_spectator&&(i&2)&&fs_last_kicker<2)fs_counter_wait=ai_counter[fs_pace];
             if(fs_is_shot&&team(i)!=team(fs_last_kicker))fs_blocks++;
+            if(fs_receive_assist||fs_pass_combo)futsal_receive(i);
+            fs_pass_opening=0;
             fs_owner=i;fs_held_ticks=0;fs_receiver=NOBODY;fs_touch_timer=0;fs_lob=0;
             fs_press_wait[i]=0;fs_press_owner[i]=NOBODY;
             // A trap kills the delivery's speed without moving its position.
@@ -758,6 +683,7 @@ void futsal_enter(void) BANKED {
     match_sets=1; winner=NOBODY; fs_paused=fs_goal_timer=fs_hud_pending=0;
     fs_sim_ticks=fs_pass_count=fs_shot_count=fs_tackle_count=fs_completed_passes=fs_dribble_touches=fs_ankle_count=0;
     fs_lob_count=fs_aerial_count=0;
+    fs_volley_count=0;
     if(fs_pace>2)fs_pace=0;
     fs_pace_mask=fs_pace?7:3;
     fs_pace_phase=fs_input_pending=0;
@@ -771,11 +697,16 @@ void futsal_update(void) BANKED {
     if(fs_paused) return;
     // Text VRAM writes get their own event frame instead of sharing a busy
     // physics/AI/actor frame. Match time and player momentum stay frozen here.
-    if(fs_hud_pending) { fs_hud_pending=0; hud(); return; }
+    if(fs_hud_pending) {
+        // A score/volley text event must not swallow a quick follow-up action.
+        if(!fs_spectator&&(joy_pressed&(J_A|J_B))){fs_input_pending|=joy_pressed&(J_A|J_B);fs_input_pad=joy;}
+        fs_hud_pending=0; hud(); return;
+    }
     if(fs_redraw_only) { fs_redraw_only=0; futsal_draw(); return; }  // the goal's reset drawn alone
     if(joy_pressed&J_SELECT) {
         fs_spectator=!fs_spectator;fs_pass_charge=fs_pending_kick=fs_return_call=fs_cut_count=fs_cut_window=fs_input_pending=0;fs_cut_dir=0;
         fs_receive_grace=fs_counter_wait=0;
+        fs_pass_combo=fs_pass_opening=fs_receive_assist=fs_volley_ready=fs_volley_flash=0;fs_volley_pending=NOBODY;
         for(i=0;i<4;i++){fs_press_wait[i]=0;fs_press_owner[i]=NOBODY;}
         hud();return;
     }
@@ -808,6 +739,7 @@ void futsal_update(void) BANKED {
     fs_sim_ticks++;
     if(fs_receive_grace)fs_receive_grace--;
     if(fs_counter_wait)fs_counter_wait--;
+    if(fs_volley_flash&&!--fs_volley_flash)fs_hud_pending=1;
     fs_kicked=0;
     // Arrival can combine a trap/end-wall sweep with four actor updates.
     // Defer tactical replanning one tick; cached movement and human input run
@@ -866,12 +798,31 @@ void futsal_update(void) BANKED {
             fs_pressed_pad=fs_input_pending?fs_input_pad:joy;
             fs_input_pending=0;
             if(fs_kickoff_wait){
-                if(fs_owner==i&&(fs_pressed&(J_A|J_B)))pass(i,0,0,0);
+                if(fs_owner==i&&(fs_pressed&(J_A|J_B)))futsal_pass(i,0,0,0);
                 if(!fs_kicked)step_player(i,fs_pl_x[i],fs_pl_y[i]);
                 continue;
             }
+            if(fs_volley_pending==i){
+                fs_volley_pending=NOBODY;
+                if(fs_owner==i){
+                    fs_shot_charge=fs_pending_kick=0;fs_shot_power=FS_CHARGE_MAX;
+                    futsal_shoot(i,fs_volley_aim);fs_volley_count++;fs_volley_flash=30;fs_volley_shooter=i;
+                    fs_hud_pending=1;fs_thought=1;continue;
+                }
+            }
             crossover(dx);
             pass_input(dx,dy);
+            if(fs_owner==NOBODY&&fs_receiver==i&&!fs_lob){
+                // Incoming A prepares a strike instead of an accidental slide.
+                // While preparing, left/right aims; otherwise movement overrides
+                // the assisted run and keeps full control with the player.
+                fs_volley_ready=fs_pass_combo&&(joy&J_A);
+                if(fs_volley_ready){fs_volley_aim=dx;fs_receive_assist=1;}
+                else if(dx||dy)fs_receive_assist=0;
+                if(fs_receive_assist)step_player(i,fs_target_x,fs_target_y);
+                else step_player(i,fs_pl_x[i]+dx*64,fs_pl_y[i]+dy*64);
+                continue;
+            }
             if(fs_owner==i) {
                 if((fs_pressed&(J_A|J_B))&&(joy&(J_A|J_B))==(J_A|J_B)){
                     // Both: a dodge, the pass or the shot called off.
@@ -891,7 +842,7 @@ void futsal_update(void) BANKED {
                     }
                 }
                 if(fs_pending_kick&&distance(i,fs_ball_x,fs_ball_y)<=12*16){
-                    if(fs_pending_kick==2)shoot(i,fs_pending_dx);else pass(i,fs_pending_dx,fs_pending_dy,fs_pending_kick==3);
+                    if(fs_pending_kick==2)futsal_shoot(i,fs_pending_dx);else futsal_pass(i,fs_pending_dx,fs_pending_dy,fs_pending_kick==3);
                     fs_pending_kick=0;
                 }
             }

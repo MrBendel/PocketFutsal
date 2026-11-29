@@ -6,6 +6,7 @@
 #include "gfx.h"
 #include "game.h"
 #include "futsal.h"
+#include "futsal_attack.h"
 #include "futsal_fx.h"
 #include "futsal_goals.h"
 #include "futsal_draw.h"
@@ -67,9 +68,9 @@ void futsal_draw(void) BANKED {
         if(fs_press_wait[i]&&fs_press_wait[i]<=12){
             gfx_actor(n,28+i*24+(fs_view[i]<<3),0,x,sy,i,fs_flip[i]);continue;
         }
-        if(HUMAN(i)&&(fs_pass_charge>4||fs_shot_charge>4)){
-            pal=(fs_pass_charge>=12||fs_shot_charge>=FS_CHARGE_MAX)&&(fs_sim_ticks&4)?SPR_PAL_POWER:0;
-            gfx_actor(n,28+(fs_view[i]<<3),0,x,sy,pal,fs_flip[i]);continue;
+        if(HUMAN(i)&&(fs_volley_ready||fs_pass_charge>4||fs_shot_charge>4)){
+            pal=(fs_volley_ready||fs_pass_charge>=12||fs_shot_charge>=FS_CHARGE_MAX)&&(fs_sim_ticks&4)?SPR_PAL_POWER:i;
+            gfx_actor(n,28+i*24+(fs_view[i]<<3),0,x,sy,pal,fs_flip[i]);continue;
         }
         if(fs_tackling[i]>4 && fs_tackling[i]<=14) {
             uint8_t base=20+i*24, flip=!fs_flip[i];

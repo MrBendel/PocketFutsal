@@ -246,6 +246,101 @@ function simTicks(e,n){
  e.until(e=>e.v('fs_sim_ticks','u16')>=target,n*2+10,'simulation ticks');return e;
 }
 
+test('tap B then hold A prepares an aimed first-time power finish at every pace',()=>{
+ for(const pace of [0,1,2]){
+  const e=humanSpace(pace);setPlayer(e,0,40,100);setPlayer(e,1,120,60);
+  set16(e,'fs_ball_x',40*16);set16(e,'fs_ball_y',95*16);
+  e.tap('B');assert.equal(e.v('fs_pass_combo'),1);assert.equal(e.v('fs_ctrl'),1);
+  for(let f=0;f<100&&!e.v('fs_volley_count','u16');f++)e.hold('LEFT+A');
+  assert.equal(e.v('fs_volley_count','u16'),1);assert.equal(e.v('fs_shot_count','u16'),1);
+  assert.equal(e.v('fs_completed_passes','u16'),1);assert.equal(e.v('fs_shot_speed'),128);
+  assert.equal(e.v('fs_target_x','i16'),(66+e.v('fs_shot_error','i8'))*16,'incoming D-pad aims instead of steering away');
+  assert.ok(e.v('fs_power_trail')>0);assert.ok(e.v('fs_fx_timer')>0);assert.ok(e.v('fs_volley_flash')>0);
+  assert.equal(at(e,'fs_tackling',1),0,'preparing an incoming strike never starts a slide');
+  if(pace===2){e.idle(4);e.shot('futsal-first-time-volley');}
+ }
+});
+
+test('letting A go before arrival traps normally; moving without A overrides receiver assistance',()=>{
+ const e=humanSpace();e.tap('B').hold('A',3).idle();
+ e.until(e=>e.v('fs_owner')===1,100,'ordinary reception');
+ assert.equal(e.v('fs_volley_count','u16'),0);assert.equal(e.v('fs_shot_count','u16'),0);
+ e.tap('A').idle(2);assert.equal(e.v('fs_shot_count','u16'),1);assert.ok(e.v('fs_shot_speed')<128);
+ const manual=humanSpace();manual.tap('B');const x=at(manual,'fs_pl_x',1,'i16');
+ manual.hold('RIGHT',4);assert.equal(manual.v('fs_receive_assist'),0);assert.ok(at(manual,'fs_pl_x',1,'i16')>x);
+});
+
+test('volley or score text cannot swallow the next quick shot or pass',()=>{
+ for(const button of ['A','B']){
+  const e=humanSpace();put(e,'fs_hud_pending',1);put(e,'fs_volley_flash',10);
+  e.tap(button).idle(2);
+  assert.equal(e.v(button==='A'?'fs_shot_count':'fs_pass_count','u16'),1,button+' survives the text event frame');
+ }
+});
+
+test('the cap character keeps his own crouch artwork while charging after a pass',()=>{
+ const e=humanSpace();put(e,'fs_owner',1);e.idle().hold('A',8);
+ assert.equal(e.v('fs_ctrl'),1);assert.ok(e.v('fs_shot_charge')>4);
+ let ownCrouch=false;for(let n=2;n<19;n++){
+  const tile=e.read8(0xfe02+n*4),pal=e.read8(0xfe03+n*4);
+  if((tile===52||tile===60)&&!(pal&8)&&(pal&7)===1)ownCrouch=true;
+ }
+ assert.ok(ownCrouch,'cap crouch tiles and palette, rather than the spiky character');
+});
+
+test('the opening kick back grants neither a pass-chain bonus nor an automatic power volley',()=>{
+ const e=startGame(2,4242,false);put(e,'fs_spectator',0);e.tap('B');
+ assert.equal(e.v('fs_pass_opening'),1);assert.equal(e.v('fs_pass_combo'),0);
+ for(let f=0;f<100&&e.v('fs_owner')!==1;f++)e.hold('A');
+ assert.equal(e.v('fs_owner'),1);assert.equal(e.v('fs_chain'),0);assert.equal(e.v('fs_volley_count','u16'),0);
+ assert.equal(e.v('fs_shot_count','u16'),0);e.idle(4);
+ assert.equal(e.v('fs_volley_count','u16'),0);assert.equal(e.v('fs_shot_count','u16'),1,'release still makes an ordinary shot');
+ assert.ok(e.v('fs_shot_speed')<128);
+});
+
+test('passes need a real interception lane; a defender outside eight pixels cannot magnetically collect one',()=>{
+ const e=humanSpace();put(e,'fs_owner',255);put(e,'fs_receiver',1);put(e,'fs_last_kicker',0);
+ put(e,'fs_is_shot',0);put(e,'fs_pickup_lock',0);setPlayer(e,0,20,180);setPlayer(e,1,130,60);setPlayer(e,2,80,111);
+ set16(e,'fs_ball_x',80*16);set16(e,'fs_ball_y',100*16);set16(e,'fs_ball_z',0);set16(e,'fs_ball_vz',0);
+ set16(e,'fs_ball_vx',0);set16(e,'fs_ball_vy',0);
+ for(const[n,v]of[['fs_ai_tx',80*16],['fs_ai_ty',111*16]])e.writeBytes(e.symbols.addr(n)+4,[v&255,v>>8]);
+ e.write8(e.symbols.addr('fs_cooldown')+2,200);e.idle();assert.equal(e.v('fs_owner'),255);
+ setPlayer(e,2,80,106);e.idle();assert.equal(e.v('fs_owner'),2,'standing in the actual lane still intercepts');
+});
+
+test('intercepting an armed pass cancels the prepared volley',()=>{
+ const e=humanSpace();put(e,'fs_owner',255);put(e,'fs_receiver',1);put(e,'fs_last_kicker',0);
+ put(e,'fs_pass_combo',1);put(e,'fs_receive_assist',1);put(e,'fs_pickup_lock',0);
+ setPlayer(e,0,20,180);setPlayer(e,1,130,60);setPlayer(e,2,80,100);
+ set16(e,'fs_ball_x',80*16);set16(e,'fs_ball_y',100*16);set16(e,'fs_ball_z',0);set16(e,'fs_ball_vz',0);
+ set16(e,'fs_ball_vx',0);set16(e,'fs_ball_vy',0);
+ for(const[n,v]of[['fs_ai_tx',80*16],['fs_ai_ty',100*16]])e.writeBytes(e.symbols.addr(n)+4,[v&255,v>>8]);
+ put(e,'fs_ctrl',1);e.hold('A',4);
+ assert.equal(e.v('fs_owner'),2);assert.equal(e.v('fs_volley_count','u16'),0);
+ assert.equal(e.v('fs_volley_pending'),255);assert.equal(e.v('fs_pass_combo'),0);
+});
+
+function oneGuardAttack(){
+ const e=humanSpace();setPlayer(e,0,48,70);setPlayer(e,1,112,40);setPlayer(e,2,56,43);setPlayer(e,3,145,210);
+ set16(e,'fs_ball_x',48*16);set16(e,'fs_ball_y',65*16);
+ for(const [i,x,y]of [[1,112,40],[3,145,210]]){
+  e.write8(e.symbols.addr('fs_think')+i,200);
+  for(const[n,v]of[['fs_ai_tx',x*16],['fs_ai_ty',y*16]])e.writeBytes(e.symbols.addr(n)+i*2,[v&255,v>>8]);
+ }
+ e.write8(e.symbols.addr('fs_think')+2,0);e.write8(e.symbols.addr('fs_cooldown')+2,0);
+ e.write8(e.symbols.addr('fs_cooldown')+3,200);e.write8(e.symbols.addr('fs_presser')+1,2);return e;
+}
+
+test('one goal-side defender contests the solo lane while a wide pass creates a first-time scoring window',()=>{
+ const solo=oneGuardAttack();solo.tap('A').idle(40);
+ assert.equal(at(solo,'score',0),0,'the direct snatched shot is contested');
+ assert.ok(solo.v('fs_blocks','u16')>0,'the guard physically blocks it');
+ const combo=oneGuardAttack();combo.tap('B');
+ for(let f=0;f<90&&!combo.v('fs_volley_count','u16');f++)combo.hold('A');
+ assert.equal(combo.v('fs_volley_count','u16'),1);combo.idle(35);
+ assert.equal(at(combo,'score',0),1,'switching the attacking lane beats the guard’s rotation');
+});
+
 test('Normal pressure contains first, plants visibly, and locks its slide aim before launch',()=>{
  const e=humanSpace(1);setPlayer(e,2,80,153);e.write8(e.symbols.addr('fs_presser')+1,2);
  simTicks(e,1);assert.equal(at(e,'fs_press_wait',2),26);

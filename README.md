@@ -87,12 +87,17 @@ everyone has moved; touching the carrier's body cannot take a shielded ball.
   full charge (two thirds of a second) is the fastest, on fire. Left/right aims at a
   corner. **Tap B** to pass, **hold B** for a lob; with the d-pad, into space that
   way. **A and B together**: a dodge, a burst no slide can stop.
+- During an incoming quick pass, **hold A** to prepare a first-time power volley.
+  The receiver helps run onto the delivery; left/right aims while A is held.
+  The shot fires automatically on reception, with a flash, trail and **VOLLEY!**
+  alert. Release A before arrival to trap normally. Moving without A overrides
+  the assisted run. The opening kickoff pass grants no volley or pass-chain bonus.
 - Without it: **A** slides in (it puts the carrier down and pops the ball loose; a
   miss leaves you on the floor a moment); **B** switches to the other blue.
 - A kickoff waits for its kick: you stand on the spot, and A or B plays it back to
   your mate. The reds hold their places until then, and don't slide for a moment
   after. The reds' kickoff, they play back the same way.
-- Each completed pass in a row adds charge to the next shot (two at most); the
+- Each completed pass in a row adds charge to the next shot (two at most, excluding the kickoff); the
   reds winning the ball ends the run.
 - No keepers: what stops a shot is its aim and the defence. A snatched shot sprays
   twice as wide, a part charge half as much again; a full one is true. A volley is
