@@ -38,6 +38,9 @@ static void set_obj(uint8_t p, const uint16_t *c) {
 #define FLOOR C(40, 56, 88)
 #define LINE C(240, 248, 240)
 static const uint16_t field[4] = {COURT, COURT_DARK, FLOOR, LINE};
+// The net's tile rows: the band behind it color 0, so a sprite behind the net, drawn
+// behind the background (play_draw.c), shows through all but the mesh and tape.
+static const uint16_t net[4] = {COURT_DARK, COURT, FLOOR, LINE};
 // The boards: blue face, navy top and shadow, a white stripe.
 static const uint16_t boards[4] = {FLOOR, C(64, 112, 200), C(24, 40, 96), LINE};
 // Sprites (color 0 is see-through): 1 skin, 2 jersey, 3 outline.
@@ -65,6 +68,7 @@ static const uint16_t face_cpu[4] = {CARD, SKIN, C(232, 64, 72), INK};
 void palettes_play(void) BANKED {
     set_bg(PLAY_PAL_FIELD, field);
     set_bg(PLAY_PAL_BOARD, boards);
+    set_bg(PLAY_PAL_NET, net);
     set_bg(BG_PAL_UI, hud);  // the window: the score box, a banner; the board
     set_bg(2, face_you);     // play_hud.h BG_PAL_FACE_YOU
     set_bg(3, face_cpu);     // BG_PAL_FACE_CPU

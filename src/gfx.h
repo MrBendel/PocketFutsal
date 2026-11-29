@@ -149,6 +149,7 @@ void palettes_title(void) BANKED;
 // Play: the field (grass and lines), the boards, the goal nets (tools/tile-art.mjs).
 #define PLAY_PAL_FIELD 0  // the court, its lines, the floor round it, the goals
 #define PLAY_PAL_BOARD 1  // the boards along the top and bottom
+#define PLAY_PAL_NET 4    // the net's tile rows: the field's, the band behind it color 0
 void palettes_play(void) BANKED;
 void palettes_futsal(void) BANKED;
 // Menus (game over): the title's colors.

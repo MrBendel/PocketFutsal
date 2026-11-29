@@ -50,7 +50,12 @@ export const PITCH_W = 20, PITCH_H = 21;
 const W = PITCH_W * 8, H = PITCH_H * 8;
 // Background palettes (src/gfx.h PLAY_PAL_*): the court (everything but the
 // boards), the boards along the top and bottom.
-const PAL_FIELD = 0, PAL_BOARD = 1;
+const PAL_FIELD = 0, PAL_BOARD = 1, PAL_NET = 4;
+// The net's two tile rows (map rows 64-79: it stands 70-79) have their own palette,
+// the band behind it as color 0 (src/palettes.c net): a sprite behind the net is
+// drawn behind the background there (play_draw.c), so the mesh and tape cover it
+// and the court seen through the mesh doesn't.
+const NET_TY0 = 8, NET_TY1 = 9;
 // Court palette colors: 0 the court, 1 its darker bands, 2 the floor round it
 // (and the net's mesh), 3 lines, the net's tape and posts.
 const C_COURT = 0, C_BAND = 1, C_FLOOR = 2, C_LINE = 3;
@@ -69,7 +74,9 @@ function drawCourt(futsal = false) {
   for (const [y, fy] of depthAt) {
     for (let x = 0; x < W; x++) {
       const fx = CX + ((x + 0.5 - CX) * 128) / projS(fy);
-      if (fx >= COURT_X0 && fx <= COURT_X1) px[y][x] = Math.floor(fy / 28) & 1 ? C_BAND : C_COURT;
+      // (The band behind the net from the top of its tile rows: all of them color 0.)
+      const band = (Math.floor(fy / 28) & 1) || (!futsal && y >= NET_TY0 * 8 && fy < HALF);
+      if (fx >= COURT_X0 && fx <= COURT_X1) px[y][x] = band ? C_BAND : C_COURT;
     }
   }
   // Lines: 2 px in the near half, 1 px in the far (as Mario Tennis draws them).
@@ -169,6 +176,10 @@ function buildPitch(futsal = false) {
         const sy = ty * 8, fy = Math.min(NEAR, Math.max(0, (sy - COURT_SY) * 2));
         pal = sy < 32 ? 1 : sy >= projY(NEAR) || tx * 8 + 7 < projX(COURT_X0, fy) || tx * 8 > projX(COURT_X1, fy) ? 3 : 0;
         if (ty >= 2 && ty < 4 && tx >= 16 && tx < 19) pal = 2;
+      }
+      if (!futsal && ty >= NET_TY0 && ty <= NET_TY1) {
+        pal = PAL_NET;  // the band and the court swapped: the band color 0
+        for (let y = 0; y < 8; y++) rows[y] = rows[y].replace(/[01]/g, (c) => (c === '0' ? '1' : '0'));
       }
       const key = rows.join('');  // the palette is an attribute: same pixels, same tile
       if (!keys.has(key)) {

@@ -1208,6 +1208,24 @@ test('screen: a power shot trail', () => {
   matchGolden(emu.idle(20), 'trail-power');
 });
 
+test('the net stands in front of what is behind it: a ball low in the far half, and the CPU at the net, go behind its mesh; a ball in front does not', () => {
+  const look = (by, bz, cy) => {
+    const emu = quietRally();
+    for (let k = 0; k < 30; k++) {
+      ballAt(emu, 60, by, bz);
+      placePlayer(emu, CPU, 80, cy);
+      emu.idle(1);
+    }
+    const prop = (n) => emu.read8(emu.symbols.addr('shadow_OAM') + 4 * n + 3);
+    return { hidden: emu.v('net_hidden'), ball: prop(emu.v('ball_oam')) & 0x80 };
+  };
+  const behind = look(104, 3, 40);
+  assert.ok(behind.ball, 'the ball behind the net: behind the background');
+  assert.equal(look(118, 4, 40).ball, 0, 'in front of the net: in front');
+  assert.equal(look(60, 3, 40).hidden, 0, 'far back, clear of the net: nothing behind it');
+  assert.ok(look(60, 3, 106).hidden >= 2, 'the CPU at the net: its legs behind the mesh');
+});
+
 test('screen: a curve trail', () => {
   const emu = quietRally();
   ballAt(emu, 80, 150, 0, 0, 30);

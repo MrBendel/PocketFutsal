@@ -224,6 +224,27 @@ static void zone_draw(int16_t rx, int16_t ry) {
 uint8_t draw_lie;
 int8_t draw_lift;
 
+// Behind the net: the net's a plane standing at halfway, and the screen's flat, so
+// anything in the far half drawn over it is behind it. A far-half sprite over the
+// net's rows is drawn behind the background (OAM priority): the mesh, the tape, the
+// posts and the line under it cover it. The net's tile rows (map rows 64-79) have
+// their own palette, the band behind the net color 0, and the court above them (55-63)
+// is color 0 too: a sprite whose top is there shows through all but the net. One
+// higher (the bands further back aren't color 0) stays in front: it's clear of the
+// net anyway (16 rows: its bottom above the tape at 70).
+#define NET_SPRITE_TOP (55 + 16)  // map row 55, as an OAM y plus the scroll
+#define NET_NEAR_D 84             // depth: a far player this near the net may reach it
+uint8_t net_hidden;  // the far-half sprites put behind the net this frame (for the tests)
+static void behind_net(uint8_t n, uint8_t count) {
+    for (; count; count--, n++) {
+        uint8_t y = shadow_OAM[n].y;
+        if (y && (uint8_t)(y + cam_y) >= NET_SPRITE_TOP) {
+            shadow_OAM[n].prop |= S_PRIORITY;
+            net_hidden++;
+        }
+    }
+}
+
 void play_draw(void) BANKED {
     // The camera: after the ball, a pixel or two a frame.
     int16_t by = PX(ball_y), bz = PX(ball_z);
@@ -297,6 +318,19 @@ void play_draw(void) BANKED {
     set_sprite_tile(OAM_SHADOW, S_SHADOW);
     set_sprite_prop(OAM_SHADOW, SPR_PAL_UI);
     place(OAM_SHADOW, sx, sy - 1);
+    // Behind the net (above): the ball and its shadow, and the CPU (always the far
+    // half), its body, a slide's two more, and its shadow.
+    net_hidden = 0;
+    shadow_OAM[OAM_PLAYER_SHADOW + 2].prop = shadow_OAM[OAM_PLAYER_SHADOW + 3].prop = SPR_PAL_UI;
+    if (by < HALFWAY) {
+        behind_net(OAM_BALL, 1);
+        behind_net(OAM_SHADOW, 1);
+    }
+    if (PX(pl_y[SIDE_CPU]) >= NET_NEAR_D) {
+        behind_net(ball_oam == 8 ? 4 : 5, 4);
+        behind_net(OAM_SLIDE_X + 2, 2);
+        behind_net(OAM_PLAYER_SHADOW + 2, 2);
+    }
     if (flight_frame != (uint8_t)frame_count) draw_trail(sx, sy + cam_y - bz);  // (a new flight's starts empty: not on its busy first frame)
     // A lob or a pop-up coming down to you, or a drop shot: a flashing marker where
     // to meet it (the slam spot; off a drop shot's bounce).
