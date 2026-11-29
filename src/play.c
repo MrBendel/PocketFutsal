@@ -960,6 +960,9 @@ static void player_update(uint8_t i, int8_t dx, int8_t dy) {
     // once the ball's over the net into its half. Serving: along the line only.
     if ((pl_shot[i] && phase == PHASE_RALLY && (i == SIDE_YOU ? you_swing || (you_planted && pl_charge[i] >= CHARGE_MAX / 2) : in_half(i))) || (phase == PHASE_TOSS && server == i)) dx = dy = 0;
     if (phase == PHASE_SERVE && server == i) dy = 0;  // before the toss: along the baseline (kept to its half, below)
+    // The toss plants the server, stopped dead (skidding on, you ran 14 px past the line
+    // the serve's kept to, and out from under the ball).
+    if (phase == PHASE_TOSS && server == i) pl_vx[i] = pl_vy[i] = 0;
     // Momentum: toward the speed held (or the auto-run's), through approach().
     int8_t speed = pl_top[i];
     int8_t tx = dx > 0 ? speed : dx < 0 ? -speed : 0;

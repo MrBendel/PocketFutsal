@@ -171,6 +171,18 @@ test('the match opens 0-0 on your serve, from behind the baseline on the right: 
   assert.ok(px(emu.v('ball_x', 'i16')) <= CENTER_X, 'in the box diagonally across');
 });
 
+test('before the toss you walk along the baseline, kept to your half; the toss plants you where you are', () => {
+  const emu = served(startGame());
+  const x = () => px(at(emu, 'pl_x', YOU, 'i16'));
+  emu.hold('RIGHT', 80);
+  const edge = x();
+  assert.ok(edge > CENTER_X + 40, `walked out to ${edge}`);
+  emu.tap('A');
+  assert.equal(emu.v('phase'), PHASE_TOSS);
+  emu.hold('LEFT', 20);
+  assert.equal(x(), edge, 'planted: no skid on, and the d-pad only aims');
+});
+
 test('the serve kicked at the toss\'s peak is on fire, and NICE! shows in the middle of the screen; a toss left alone drops, to toss again', () => {
   const emu = served(startGame()).tap('A');
   emu.until((e) => e.v('phase') === PHASE_SERVE, 120, 'the toss dropped');
