@@ -17,7 +17,7 @@ function afterYourKick() {
   return emu;
 }
 
-test('queued while your own shot is going over, you still run; powered up once it is coming, you are locked', () => {
+test('queued while your own shot is going over, you still run; powering up once it is coming plants you at once (not from half a meter)', () => {
   const emu = afterYourKick();
   emu.tap('A').tap('A');  // two presses: a power-up (one is a kick, at the air)
   assert.ok(at(emu, 'pl_shot', YOU), 'queued');
@@ -33,7 +33,7 @@ test('queued while your own shot is going over, you still run; powered up once i
   emu.hold('A', 2);
   x0 = at(emu, 'pl_x', YOU, 'i16');
   emu.hold('RIGHT', 8);
-  assert.ok(at(emu, 'pl_x', YOU, 'i16') > x0, 'one more tap, the ball coming: a kick, you still run');
+  assert.ok(at(emu, 'pl_x', YOU, 'i16') - x0 < 16 * 4, 'one more press, the ball coming: powering up, planted (stopped within a few px, no running on)');
   emu.idle(6);
   for (let k = 0; k < 2; k++) { emu.hold('A', 2); emu.idle(2); }
   assert.ok(at(emu, 'pl_charge', YOU) >= 16, 'half a meter: flashing');

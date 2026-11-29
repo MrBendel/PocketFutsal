@@ -219,7 +219,7 @@ test('a serve over the net and in, but not in the box diagonally across, is a fa
   assert.equal(at(emu, 'score', CPU), 1);
 });
 
-test('A queues a strike any time: it waits until the ball comes, a tap leaves you running, powered up the d-pad only aims, and it goes', () => {
+test('A queues a strike any time: it waits until the ball comes, powering up plants you and the d-pad only aims, and it goes', () => {
   const emu = quietRally();
   ballAt(emu, 80, 150, 0, 0, -40);
   emu.tap('A').tap('A');  // two presses: a power-up, not a kick
@@ -227,7 +227,7 @@ test('A queues a strike any time: it waits until the ball comes, a tap leaves yo
   const x0 = at(emu, 'pl_x', YOU, 'i16');
   emu.hold('RIGHT', 6);
   assert.equal(at(emu, 'pl_charge', YOU), 2 * YOU_TAP, 'the presses’ charge, no more');
-  assert.ok(at(emu, 'pl_x', YOU, 'i16') > x0, 'a tap is a kick: you still run');
+  assert.equal(at(emu, 'pl_x', YOU, 'i16'), x0, 'powering up (the second press): planted, the d-pad only aims');
   assert.equal(at(emu, 'pl_aim', YOU), 2, 'aimed right');
   placePlayer(emu, YOU, 80, 190);
   emu.write8(emu.symbols.addr('pl_vx') + YOU, 0);
