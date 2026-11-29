@@ -180,12 +180,15 @@ void fc_net_clear(void) {
     if (!vy || (ball_vy < 0 ? PX(ball_y) <= HALFWAY : PX(ball_y) >= HALFWAY)) return;
     int16_t dy = HALFWAY - PX(ball_y);
     uint16_t ady = dy < 0 ? (uint16_t)(-dy) : (uint16_t)dy;
-    uint16_t utn = (ady << 4) / (uint16_t)vy;
+    // (A frame on: the division rounds down, and it crosses on the frame after; on its
+    // way down, a deep drop shot's, that frame was over a pixel under.)
+    uint16_t utn = (ady << 4) / (uint16_t)vy + 1;
     uint8_t tn8 = utn < 6 ? 6 : utn > 160 ? 160 : (uint8_t)utn;
     int16_t d = (int16_t)(((uint16_t)tn8 * (uint8_t)(tn8 + 1)) >> 3);
     int16_t drop = d + (d << 1);
     if (ball_z + ball_vz * (int16_t)tn8 - drop >= TO_SUB(NET_H + 3)) return;
-    ball_vz = (TO_SUB(NET_H + 3) + drop - ball_z) / tn8;
+    // (Rounded up: rounded down, a slow one, a drop shot, lost up to 4 px by the net.)
+    ball_vz = (TO_SUB(NET_H + 3) + drop - ball_z + tn8 - 1) / tn8;
 }
 
 uint8_t fc_gold_speed = FC_GOLD_SPEED;  // a gold strike's speed (play.c's power slam sets it for a frame)
