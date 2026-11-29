@@ -82,7 +82,7 @@ uint8_t ball_oam;  // 0, 4 or 8: before, between or behind the players
 #define OAM_SHADOW 9
 #define OAM_SLAM 19   // where to meet a lob or a pop-up coming down (flashing): a ring,
 #define OAM_SLAM_R 28 // its right half
-// OAM_PLAYER_SHADOW 15, two a player (with the power gauge in them): play_hud.h. 31-34 the slide's two more a player (draw_slide); 37-39 free.
+// OAM_PLAYER_SHADOW 15, two a player (with the power gauge in them): play_hud.h. 31-34 the slide's two more a player (draw_slide); 35-39 the A+B hint and NICE! (play_hud.h).
 #define OAM_TRAIL 11  // 4: the ball's trail
 #define TRAIL_MAX 4
 

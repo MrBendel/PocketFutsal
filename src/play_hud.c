@@ -96,6 +96,29 @@ void hud_init(void) BANKED {
         set_sprite_prop(OAM_HINT + g, SPR_PAL_UI);
         move_sprite(OAM_HINT + g, 0, 0);
     }
+    // NICE!'s letters: 6 x 10, a pixel down, outlined, in 8x16 tiles.
+    static const uint8_t nice_g[5][10] = {
+        {0x33, 0x3B, 0x3B, 0x3F, 0x3F, 0x37, 0x37, 0x33, 0x33, 0x33},   // N
+        {0x3F, 0x3F, 0x0C, 0x0C, 0x0C, 0x0C, 0x0C, 0x0C, 0x3F, 0x3F},   // I
+        {0x1E, 0x3F, 0x33, 0x30, 0x30, 0x30, 0x30, 0x33, 0x3F, 0x1E},   // C
+        {0x3F, 0x3F, 0x30, 0x30, 0x3E, 0x3E, 0x30, 0x30, 0x3F, 0x3F},   // E
+        {0x0C, 0x0C, 0x0C, 0x0C, 0x0C, 0x0C, 0x0C, 0x00, 0x0C, 0x0C}};  // !
+    for (uint8_t g = 0; g < 5; g++) {
+        uint8_t l[12];
+        l[0] = l[11] = 0;
+        for (uint8_t r = 0; r < 10; r++) l[r + 1] = nice_g[g][r] << 1;
+        for (uint8_t k = 0; k < 32; k++) t[k] = 0;
+        for (uint8_t r = 0; r < 12; r++) {
+            uint8_t o = l[r] | (l[r] << 1) | (l[r] >> 1);
+            if (r) o |= l[r - 1];
+            if (r < 11) o |= l[r + 1];
+            o &= ~l[r];
+            t[r << 1] = l[r] | o;
+            t[(r << 1) + 1] = o;
+        }
+        set_sprite_data(S_NICE + (g << 1), 2, t);
+    }
+    nice_timer = 0;
     meter_seen = meter_show = glow_flash = ready_spark = hint_timer = hint_done = was_special = 0;
     glow_level = 0xFF;
     // The board, in the UI's palette.
@@ -134,7 +157,7 @@ static void box_player(uint8_t i, uint8_t y) {
 }
 
 void hud_draw(void) BANKED {
-    uint8_t mode = paused || goal_timer ? HUD_BANNER : phase == PHASE_SERVE ? HUD_BOX : HUD_NONE;
+    uint8_t mode = paused || goal_timer ? HUD_BANNER : phase == PHASE_SERVE && serve_timer ? HUD_BOX : HUD_NONE;
     board_update();
     if (mode == HUD_BOX && hud_mode == HUD_BOX) return;  // (the serve's note running out: as it was)
     if (hud_mode == HUD_BOX && mode != HUD_BOX) face_attrs(BG_PAL_UI, BG_PAL_UI);
@@ -248,12 +271,34 @@ static void meter_events(void) {
     }
 }
 
+// NICE!: in the middle of the screen, rising into place, then gone (the hint's
+// tiles back in its sprites). After meter_events, which moves the hint's sprites.
+static void nice_update(void) {
+    uint8_t n = nice_timer--;
+    if (!nice_timer) {
+        for (uint8_t g = 0; g < 5; g++) move_sprite(OAM_NICE + g, 0, 0);
+        for (uint8_t g = 0; g < 3; g++) set_sprite_tile(OAM_HINT + g, S_HINT + (g << 1));
+        return;
+    }
+    if (n == NICE_FRAMES) {
+        for (uint8_t g = 0; g < 5; g++) {
+            set_sprite_tile(OAM_NICE + g, S_NICE + (g << 1));
+            set_sprite_prop(OAM_NICE + g, SPR_PAL_UI);
+        }
+    }
+    uint8_t y = NICE_Y, x = NICE_X;
+    if (n > NICE_FRAMES - 8) y += n - (NICE_FRAMES - 8);
+    for (uint8_t g = 0; g < 5; g++, x += 8) move_sprite(OAM_NICE + g, x, y);
+}
+
 void hud_update(uint8_t busy) BANKED {
-    // The box goes once the serve's tossed (and comes back for the next: on the
-    // frame after, hud_pending, not on the serve's set-up, a full frame already).
-    if (!paused && !goal_timer && !hud_pending && (phase == PHASE_SERVE) != (hud_mode == HUD_BOX)) hud_draw();
+    // The box goes once the server may toss (it's over them, serving from the right,
+    // behind the baseline), and comes back for the next serve: on the frame after,
+    // hud_pending, not on the serve's set-up, a full frame already.
+    if (!paused && !goal_timer && !hud_pending && (phase == PHASE_SERVE && serve_timer) != (hud_mode == HUD_BOX)) hud_draw();
     if (paused) return;
     if (!busy) meter_events();  // (a strike's busy frame: its sound and pips a frame on)
+    if (nice_timer) nice_update();
     glow_update();
     // Your meter: four pips in your shadow (16 px, a 3 px pip and a gap each), shown a
     // moment when a strike adds to it (playtest: "we don't need the power meter to be

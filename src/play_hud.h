@@ -20,6 +20,13 @@
 #define S_HINT 154    // 6 tiles
 #define OAM_HINT 35   // 3
 #define HINT_FRAMES 120
+// NICE! in the middle of the screen, your serve kicked at the toss's peak: five 8x16
+// sprites (big letters, 6 x 10, outlined), in the hint's and the free slots after it
+// (the hint's only in a rally), tiles past the slides'.
+#define S_NICE 224    // 10 tiles
+#define OAM_NICE 35   // 5
+#define NICE_X 68     // the first letter's sprite x, y: 40 px wide, the screen's middle
+#define NICE_Y 82
 // Background palettes for the faces (palettes.c).
 #define BG_PAL_FACE_YOU 2
 #define BG_PAL_FACE_CPU 3

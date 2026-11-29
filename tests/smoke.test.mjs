@@ -5,7 +5,7 @@ import {
   assert, matchGolden, settle, bootToTitle, startGame, served, FRAME_LIMIT,
   TITLE, PLAY, GAME_OVER, YOU, CPU, SHOT_NONE, SHOT_POWER, SHOT_CURVE, SHOT_LOB, SHOT_DROP, SHOT_GOLD,
   CHARGE_MAX, TAP_CHARGE, TAP_MAX, YOU_TAP, MOVE_KICK, MOVE_VOLLEY, MOVE_HEADER, MOVE_BICYCLE, MOVE_SLIDE, MOVE_DOWN, MOVE_CONTROL,
-  PHASE_SERVE, PHASE_TOSS, PHASE_RALLY, HALFWAY, POINT_NET, POINT_OUT, POINT_BOUNCE, POINT_TOUCHES,
+  PHASE_SERVE, PHASE_TOSS, PHASE_RALLY, HALFWAY, POINT_NET, POINT_OUT, POINT_BOUNCE, POINT_TOUCHES, POINT_FAULT, COURT_NEAR, CENTER_X,
   px, at, set16, placeBall, placePlayer,
 } from './helpers.mjs';
 
@@ -138,26 +138,73 @@ test('START begins a match seeded by press timing', () => {
   assert.equal(play(10).v('game_seed', 'u16'), a.v('game_seed', 'u16'));
 });
 
-test('the match opens 0-0 on your serve: the d-pad aims it, A tosses it up and strikes it on the way down', () => {
+test('the match opens 0-0 on your serve, from behind the baseline on the right: you walk along it in that half, A tosses, A again kicks it across into the box', () => {
   const emu = startGame();
   assert.deepEqual([at(emu, 'score', YOU), at(emu, 'score', CPU)], [0, 0]);
   assert.equal(emu.v('phase'), PHASE_SERVE);
   assert.equal(emu.v('server'), YOU);
+  assert.equal(emu.v('serve_right'), 1, 'your score even: from the right');
   const y = at(emu, 'pl_y', YOU, 'i16'), x = at(emu, 'pl_x', YOU, 'i16');
+  assert.ok(px(y) > COURT_NEAR && px(x) > CENTER_X, `behind the baseline, right of the middle: ${px(x)}, ${px(y)}`);
+  assert.ok(px(at(emu, 'pl_x', CPU, 'i16')) < CENTER_X, 'the CPU across, in the box');
   emu.hold('A', 1).hold('UP+LEFT', 10);
   assert.equal(emu.v('phase'), PHASE_SERVE, 'not before READY goes');
-  assert.deepEqual([at(emu, 'pl_x', YOU, 'i16'), at(emu, 'pl_y', YOU, 'i16')], [x, y], 'the server stays put');
-  assert.ok(px(emu.v('ball_y', 'i16')) < px(y), 'the ball at your feet, in front');
+  assert.equal(at(emu, 'pl_y', YOU, 'i16'), y, 'along the line only');
+  assert.ok(at(emu, 'pl_x', YOU, 'i16') < x, 'walking left along it');
+  emu.hold('LEFT', 60);
+  assert.equal(px(at(emu, 'pl_x', YOU, 'i16')), CENTER_X + 8, 'kept to the right of the middle');
   served(emu).hold('LEFT+A', 1);
   assert.equal(emu.v('phase'), PHASE_TOSS);
-  emu.until((e) => e.v('phase') === PHASE_RALLY, 60, 'the strike');
+  emu.hold('LEFT', 12);
+  assert.equal(emu.v('phase'), PHASE_TOSS, 'up it goes, till you kick it');
+  emu.hold('LEFT+A', 1);
+  assert.equal(emu.v('phase'), PHASE_RALLY, 'the second press kicks it');
   assert.ok(emu.v('ball_vx', 'i16') < 0, 'aimed left');
   assert.equal(at(emu, 'pl_last_move', YOU), MOVE_KICK);
   assert.equal(emu.v('ball_serve'), 1);
   assert.ok(emu.v('ball_vy', 'i16') < 0, 'away up the court');
-  assert.equal(emu.v('ball_power'), 0, 'never a power serve');
+  assert.equal(emu.v('ball_power'), 0, 'on its way up: no fire');
+  assert.equal(emu.v('nice_timer'), 0);
   emu.until((e) => e.v('holder') === CPU, 120, 'over the net');
   assert.equal(emu.v('ball_serve'), 0);
+  emu.until((e) => e.v('ball_landings') > 0 || e.v('goal_timer'), 120, 'down');
+  assert.ok(px(emu.v('ball_x', 'i16')) <= CENTER_X, 'in the box diagonally across');
+});
+
+test('the serve kicked at the toss\'s peak is on fire, and NICE! shows in the middle of the screen; a toss left alone drops, to toss again', () => {
+  const emu = served(startGame()).tap('A');
+  emu.until((e) => e.v('phase') === PHASE_SERVE, 120, 'the toss dropped');
+  assert.equal(emu.v('ball_z', 'i16'), 0);
+  assert.equal(at(emu, 'score', CPU), 0, 'no fault');
+  emu.tap('A');
+  assert.equal(emu.v('phase'), PHASE_TOSS, 'tossed again');
+  emu.until((e) => e.v('ball_vz', 'i16') <= 1, 60, 'the peak');
+  emu.tap('A');
+  assert.equal(emu.v('phase'), PHASE_RALLY);
+  assert.equal(emu.v('ball_power'), 1, 'on fire');
+  assert.ok(emu.v('nice_timer') > 0, 'NICE!');
+  emu.idle(10);
+  const oam = (k) => [emu.read8(0xFE00 + k * 4), emu.read8(0xFE00 + k * 4 + 1), emu.read8(0xFE00 + k * 4 + 2)];
+  const letters = [35, 36, 37, 38, 39].map(oam);
+  assert.deepEqual(letters.map((l) => l[2]), [224, 226, 228, 230, 232], 'N I C E !');
+  assert.deepEqual(letters.map((l) => l[1]), [68, 76, 84, 92, 100], 'across the middle');
+  assert.ok(letters.every((l) => l[0] === 82), 'in the middle, risen into place');
+  emu.until((e) => e.v('nice_timer') === 0, 80, 'NICE! gone');
+  emu.idle(2);
+  assert.ok([35, 36, 37, 38, 39].every((k) => oam(k)[0] === 0), 'its sprites off the screen');
+  assert.deepEqual([35, 36, 37].map((k) => oam(k)[2]), [154, 156, 158], 'the A+B hint\'s tiles back');
+});
+
+test('a serve over the net and in, but not in the box diagonally across, is a fault', () => {
+  const emu = served(startGame());
+  emu.write8(emu.symbols.addr('cpu_idle'), 1);
+  emu.tap('A').idle(6).tap('A');
+  emu.until((e) => e.v('holder') === CPU, 120, 'over the net');
+  set16(emu, 'ball_x', 120 * 16);  // the wrong box: right of the middle
+  set16(emu, 'ball_vx', 0);
+  emu.until((e) => e.v('goal_timer'), 120, 'down');
+  assert.equal(emu.v('point_reason'), POINT_FAULT);
+  assert.equal(at(emu, 'score', CPU), 1);
 });
 
 test('A queues a strike any time: it waits until the ball comes, a tap leaves you running, powered up the d-pad only aims, and it goes', () => {
@@ -290,13 +337,12 @@ test('no HUD in a rally: the score box (faces, points) before each serve, a bann
   const gauge = (e) => e.read8(0x8000 + 141 * 16 + 2);  // your shadow's lower tile, the bar's outline row: its columns
   const win = (e) => (e.read8(0xFF40) & 0x20 ? e.read8(0xFF4A) : -1);  // the window's line, or -1: off
   const board = (e) => [0, 1, 3, 4].map((k) => e.read8(0x9800 + BOARD_ROW * 32 + BOARD_PTS + k) - 16);  // font: '0' is 16
-  const emu = served(startGame());
-  emu.idle(1);
+  const emu = startGame();
+  emu.idle(2);
   assert.equal(win(emu), 112, 'the box, four rows at the bottom, before the serve');
   assert.deepEqual(board(emu), [0, 0, 0, 0], 'the board: 00-00');
-  emu.tap('A');
-  emu.idle(2);
-  assert.equal(win(emu), -1, 'tossed: gone, the court has the whole screen');
+  served(emu).idle(2);
+  assert.equal(win(emu), -1, 'the server may toss: gone (it was over them), the court has the whole screen');
   const rally = quietRally();
   rally.idle(2);
   assert.equal(win(rally), -1, 'none in a rally');
@@ -861,15 +907,23 @@ test('out on the full is the striker\'s fault; in, then out, is the striker\'s p
   assert.equal(emu.v('point_reason'), POINT_BOUNCE);
 });
 
-test('a point: the side that lost it serves next', () => {
+test('a point: the side that won it serves next, from the right with its own score even, the left with it odd', () => {
   const emu = quietRally();
   pointTo(emu, YOU);
   assert.equal(at(emu, 'score', YOU), 1);
   assert.equal(emu.v('phase'), PHASE_SERVE);
+  assert.equal(emu.v('server'), YOU);
+  assert.equal(emu.v('serve_right'), 0, 'yours odd: from the left');
+  assert.ok(px(at(emu, 'pl_x', YOU, 'i16')) < CENTER_X);
+  pointTo(emu, CPU);
   assert.equal(emu.v('server'), CPU);
+  assert.equal(emu.v('serve_right'), 1, 'the CPU\'s odd: its left, the screen\'s right');
+  assert.ok(px(at(emu, 'pl_x', CPU, 'i16')) > CENTER_X && px(at(emu, 'pl_y', CPU, 'i16')) < 0, 'behind its baseline');
   emu.write8(emu.symbols.addr('cpu_idle'), 0);
   emu.until((e) => e.v('phase') === PHASE_RALLY, 200, 'the CPU serving');
   assert.ok(emu.v('ball_vy', 'i16') > 0, 'down the court at you');
+  emu.until((e) => e.v('ball_landings') > 0 || e.v('goal_timer'), 150, 'down');
+  assert.ok(px(emu.v('ball_x', 'i16')) <= CENTER_X, 'into your box diagonally across');
 });
 
 test('a set is first to 11 by two, 15 at most; one set is the match; START at full time goes back to the title', () => {
@@ -896,6 +950,7 @@ test('the best of three: a set won starts the next from 0-0', () => {
   assert.equal(emu.v('game_state'), PLAY);
   assert.deepEqual([at(emu, 'sets', YOU), at(emu, 'sets', CPU)], [1, 0]);
   assert.deepEqual([at(emu, 'score', YOU), at(emu, 'score', CPU)], [0, 0]);
+  assert.equal(emu.v('server'), CPU, 'the second set: the CPU serves first');
   emu.write8(emu.symbols.addr('score') + YOU, 10);
   pointTo(emu, YOU);
   settle(emu, GAME_OVER, 'full time');
@@ -903,7 +958,7 @@ test('the best of three: a set won starts the next from 0-0', () => {
 });
 
 test('the CPU plays: it returns your serve and can win a point', () => {
-  const emu = served(startGame()).tap('A');
+  const emu = served(startGame()).tap('A').idle(20).tap('A');
   emu.until((e) => at(e, 'pl_shots', CPU) > 0, 300, 'a CPU return');
   emu.until((e) => at(e, 'score', CPU) > 0, 3000, 'a CPU point');
 });
