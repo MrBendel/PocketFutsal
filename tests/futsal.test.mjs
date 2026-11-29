@@ -274,8 +274,11 @@ test('a missed slide has a full recovery and a standing cooldown before it can r
 test('a completed pass gives the new human receiver a short trap window, not permanent immunity',()=>{
  const e=humanSpace(1);e.tap('B');e.until(e=>e.v('fs_owner')===1,100,'completed pass');
  assert.equal(e.v('fs_receive_grace'),14);
- const x=at(e,'fs_pl_x',1,'i16')/16,y=at(e,'fs_pl_y',1,'i16')/16;
  const slide=()=>{
+  // A trap initially keeps the delivery's position; contact on the following
+  // tick must use the receiver's current dribbling foot, not that old position.
+  const x=at(e,'fs_pl_x',1,'i16')/16+at(e,'fs_dribble_x',1,'i8')*6;
+  const y=at(e,'fs_pl_y',1,'i16')/16+at(e,'fs_dribble_y',1,'i8')*5;
   setPlayer(e,2,x,y);e.write8(e.symbols.addr('fs_tackling')+2,10);e.write8(e.symbols.addr('fs_cooldown')+2,100);
   e.write8(e.symbols.addr('fs_slide_vx')+2,0);e.write8(e.symbols.addr('fs_slide_vy')+2,0);
  };
@@ -500,6 +503,48 @@ test('the ball stays at the carrier’s feet, the way they face; standing on it 
  e.write8(e.symbols.addr('fs_cooldown')+2,200);
  e.idle(4);
  assert.equal(e.v('fs_owner'),0,'only a tackle takes it');
+});
+
+function retreatingCarrier(order=0){
+ const e=humanSpace();setPlayer(e,0,80,160);setPlayer(e,2,68,160);
+ set16(e,'fs_sim_ticks',order);set16(e,'fs_ball_x',86*16);set16(e,'fs_ball_y',160*16);
+ e.write8(e.symbols.addr('fs_vx'),22);e.write8(e.symbols.addr('fs_dribble_x'),1);e.write8(e.symbols.addr('fs_dribble_y'),0);
+ e.write8(e.symbols.addr('fs_tackling')+2,10);e.write8(e.symbols.addr('fs_action')+2,18);
+ e.write8(e.symbols.addr('fs_cooldown')+2,200);e.write8(e.symbols.addr('fs_slide_vx')+2,36);e.write8(e.symbols.addr('fs_slide_vy')+2,0);
+ return e;
+}
+
+test('moving away from a nearby sliding defender keeps the ball until the boot actually reaches it, in either update order',()=>{
+ for(const order of [0,2]){
+  const e=retreatingCarrier(order);e.hold('RIGHT');
+  assert.equal(e.v('fs_owner'),0,'no early steal through the carrier or last tick’s ball');
+  assert.equal(e.v('fs_tackle_count','u16'),0);
+  assert.equal(e.v('fs_ball_x','i16'),at(e,'fs_pl_x',0,'i16')+6*16,'ball follows the completed movement');
+  e.hold('RIGHT',10);
+  assert.equal(e.v('fs_owner'),0,'retreating clears the remaining slide');
+ }
+});
+
+test('the same slide can win an exposed ball when its boot makes clean contact',()=>{
+ const e=retreatingCarrier();setPlayer(e,2,101,160);e.write8(e.symbols.addr('fs_slide_vx')+2,220); // -36
+ e.idle(2);assert.equal(e.v('fs_tackle_count','u16'),1);assert.equal(e.v('fs_owner'),255);
+ assert.ok(at(e,'fs_down',0)>0,'a genuine tackle still knocks the carrier down');
+});
+
+test('a slide touching the carrier’s body cannot steal a ball protected on the far side',()=>{
+ const e=retreatingCarrier();setPlayer(e,0,80,160);setPlayer(e,2,67,160);
+ e.idle();assert.equal(e.v('fs_owner'),0);assert.equal(e.v('fs_tackle_count','u16'),0);
+});
+
+test('movement and sharp turns do not fumble possession at any pace without a tackle',()=>{
+ for(const pace of [0,1,2]){
+  const e=humanSpace(pace);
+  for(const dir of ['RIGHT','LEFT','UP','DOWN','UP+RIGHT','DOWN+LEFT','UP+LEFT','DOWN+RIGHT','']){
+   for(const i of [2,3])e.write8(e.symbols.addr('fs_cooldown')+i,255);
+   dir?e.hold(dir,16):e.idle(16);
+   assert.equal(e.v('fs_owner'),0);assert.equal(e.v('fs_tackle_count','u16'),0);
+  }
+ }
 });
 test('tap B delivers quickly; holding B charges a much higher lob on release',()=>{
  const quick=humanSpace();quick.hold('B');assert.equal(quick.v('fs_pass_count','u16'),0);
@@ -827,10 +872,15 @@ test('Casual runs six simulation ticks per eight frames; Normal seven and Expert
 test('pace changes reading time while preserving seeded movement, passing and ball arcs',()=>{
  const results=[];
  for(const pace of [0,1,2]){
-  const e=startGame(pace);let frames=0;
-  while(e.v('fs_sim_ticks','u16')<160&&frames<240){e.idle();frames++;}
+  const e=startGame(pace);let frames=0,active=0;
+  while(e.v('fs_sim_ticks','u16')<160&&frames<600){
+   // Goal/restart presentation runs at 60Hz at every pace. Count only frames
+   // eligible to simulate when comparing the three simulation speed ratios.
+   if(!e.v('fs_goal_timer')&&!e.v('fs_frame_timer')&&!e.v('fs_hud_pending')&&!e.v('fs_redraw_only'))active++;
+   e.idle();frames++;
+  }
   assert.equal(e.v('fs_sim_ticks','u16'),160);
-  results.push({frames,state:{
+  results.push({frames:active,state:{
    positions:['fs_pl_x','fs_pl_y','fs_vx','fs_vy','fs_action'].map(n=>[0,1,2,3].map(i=>at(e,n,i,n==='fs_pl_x'||n==='fs_pl_y'?'i16':n==='fs_action'?'u8':'i8'))),
    ball:['fs_ball_x','fs_ball_y','fs_ball_z','fs_ball_vx','fs_ball_vy','fs_ball_vz'].map(n=>e.v(n,'i16')),
    owner:e.v('fs_owner'),passes:e.v('fs_pass_count','u16'),shots:e.v('fs_shot_count','u16')

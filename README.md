@@ -80,7 +80,8 @@ in a futsal match; START pauses.
 **Controls, Mario Strikers' way (2026-11-27).** You play whichever blue has the
 ball, or the one a pass is going to (the overhead marker); as the reds win it or it
 runs loose from you, the nearer blue. The ball stays at the carrier's feet: only a
-tackle, a pass or a shot moves it.
+tackle, a pass or a shot moves it. Tackles need clean foot-to-ball contact after
+everyone has moved; touching the carrier's body cannot take a shielded ball.
 - With the ball: **hold A** to charge a shot (you slow down while you do: a tackle
   can still get you), release to shoot. A tap is a snatched shot, slow and wide; a
   full charge (two thirds of a second) is the fastest, on fire. Left/right aims at a
@@ -95,8 +96,8 @@ tackle, a pass or a shot moves it.
   reds winning the ball ends the run.
 - No keepers: what stops a shot is its aim and the defence. A snatched shot sprays
   twice as wide, a part charge half as much again; a full one is true. A volley is
-  full only within 64 px of goal. With the ball you're slower than a defender (22
-  to 24; the AI's carriers 19), so they get back, and a red in range slides after a
+  full only within 64 px of goal. You carry at 22 SUB/tick (AI carriers 19), against
+  chasers at 20 / 21 / 24 on Casual / Normal / Expert. A red in range slides after a
   beat, not at once. A carrier near goal finds the last defender out a
   quarter of the way toward them, narrowing the angle; a shot short of full is
   blocked within 11 px of a player (6 for a full one).

@@ -24,7 +24,7 @@ did three things by context, hidden timings, and shots whose spread was luck.
   A pass of yours leads its receiver a quarter as far (you take them over as it goes:
   stopped, a full lead sailed 40 px past).
 - **The ball at the carrier's feet**: only a tackle, a pass or a shot moves it. A slide
-  that reaches the ball or the carrier puts them down (36 ticks) and pops it loose. The
+  whose extended foot reaches the ball puts the carrier down (36 ticks) and pops it loose. The
   AI presser goes in the tick the carrier's within 18 px (between its decisions too:
   before, 11 slides in three matches; after, 20 of 25 land).
 - **Strikers' buttons**: with the ball, A held charges a shot (slowed meanwhile), B a
@@ -114,12 +114,35 @@ person judging the feel. `node tools/futsal-balance.mjs 16` audits full Watch
 matches. Behaviour tests cover committed aim, missed-slide recovery, expiring
 receive protection, counterattack delay and Casual dodging.
 
-Readable-pressure validation: 214 tests pass. All 16 Watch audit matches finish,
+First-pass readable-pressure validation: 214 tests pass. All 16 Watch audit matches finish,
 with wins 7–9, goals 62–61 and a worst active frame of 63,924 cycles. The 60
 human-input scenarios peak at 64,364 cycles, below 65,664. The close-pressure
 quick pass on Normal completes in all four scenarios, versus one of four on the
 pre-change ROM. These are scripted checks; player comfort and feel still need
 a hands-on playtest.
+
+### Secure dribbling near a defender (2026-11-28)
+
+Playtest: moving away from a nearby defender made the ball suddenly disappear.
+Movement alone retained possession across 4,320 isolated frames at all three
+paces. The reproduced failure was a slide from behind: contact ran inside each
+actor's movement update, against the previous tick's ball and a partly updated
+carrier. Its broad contact box also fell back to tagging the carrier's body.
+
+Tackle contact now resolves once after all actors move and the owned ball has
+followed the carrier's current foot. Only the active sliding boot can win it,
+within four pixels on each axis. The old body-contact fallback is removed. The
+foot's offset represents the extended leg, not additional player movement.
+Contact cannot collect the popped ball in that same update. This is shared
+physics for both teams and all paces; it adds no new button or dribbling penalty.
+
+Regression cases cover retreating from the defender in both actor update
+orders, a body touch with the ball protected on the far side, clean contact that
+still wins an exposed ball, and ordinary movement/turning at every pace.
+
+Validation: 218 tests pass. All 16 full Watch matches finish (wins 9–7, goals
+62–63) with a worst active frame of 63,528 cycles. The 60 human-input scenarios
+peak at 64,572, below the 65,664 limit.
 
 ## What ends rallies (2026-11-26)
 

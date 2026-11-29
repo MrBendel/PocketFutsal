@@ -415,7 +415,7 @@ static void step_player(uint8_t i,int16_t tx,int16_t ty){
     // this four-times-per-frame path (no interrupts call the simulation).
     static int16_t x,y,dx,dy;
     static int8_t vx,vy,want_x,want_y,speed,side_delta;
-    static uint8_t slide,burst,ax,ay,mx,my,v;
+    static uint8_t slide,burst,ax,ay,mx,my;
     x=fs_pl_x[i];y=fs_pl_y[i];dx=tx-x;dy=ty-y;
     vx=fs_vx[i];vy=fs_vy[i];want_x=want_y=0;
     slide=fs_tackling[i];burst=fs_burst[i];
@@ -436,22 +436,6 @@ static void step_player(uint8_t i,int16_t tx,int16_t ty){
     if(x<14*16){x=14*16;vx=0;}else if(x>146*16){x=146*16;vx=0;}
     if(y<8*16){y=8*16;vy=0;}else if(y>216*16){y=216*16;vy=0;}
     fs_pl_x[i]=x;fs_pl_y[i]=y;fs_vx[i]=vx;fs_vy[i]=vy;
-    if(slide>4&&slide<=14&&fs_owner!=NOBODY&&((fs_owner^i)&2)&&fs_ball_z<=6*16&&!fs_dodge[fs_owner]&&!fs_receive_grace){
-        // Contact is at the leading foot during the lunge, not on button press.
-        // The ball at the leading foot, or the carrier's body in the slide's path.
-        dx=fs_ball_x-x-vx*4;dy=fs_ball_y-y-vy*4;
-        if(!(dx>=-7*16&&dx<=7*16&&dy>=-7*16&&dy<=7*16)){
-            v=fs_owner;dx=fs_pl_x[v]-x-vx*2;dy=fs_pl_y[v]-y-vy*2;
-        }
-        if(dx>=-7*16&&dx<=7*16&&dy>=-7*16&&dy<=7*16){
-            // Got there: the carrier goes down, the ball pops loose ahead of the slide.
-            v=fs_owner;fs_down[v]=fs_action[v]=FS_DOWN;fs_vx[v]=fs_vy[v]=0;fs_tackling[v]=fs_aerial[v]=0;
-            fs_owner=NOBODY;fs_held_ticks=0;fs_receiver=NOBODY;fs_last_kicker=v;fs_pickup_lock=FS_DOWN;
-            fs_receive_grace=fs_counter_wait=0;
-            fs_ball_vx=fs_slide_vx[i]>>1;fs_ball_vy=fs_slide_vy[i]>>1;fs_ball_z=0;fs_ball_vz=10;fs_ball_fall=0;
-            fs_tackle_count++;fs_slide_hit|=1<<i;sfx_play(SFX_TOUCH);
-        }
-    }
     fs_moving[i]=vx||vy;
     mx=vx<0?-vx:vx;my=vy<0?-vy:vy;
     // A little hysteresis avoids flickering views on nearly diagonal runs.
@@ -460,6 +444,27 @@ static void step_player(uint8_t i,int16_t tx,int16_t ty){
     if(vx<-3)fs_flip[i]=1;else if(vx>3)fs_flip[i]=0;
     if(vy<-3)fs_view[i]=1;else if(vy>3)fs_view[i]=0;
     if(vx||vy){fs_dribble_x[i]=vx<0?-1:vx>0?1:0;fs_dribble_y[i]=vy<0?-1:vy>0?1:0;}
+}
+// Resolve only after every actor has moved and the owned ball is at its current
+// foot. Testing during step_player used last tick's ball and a partly updated
+// carrier; a turn away could therefore be stolen from the side it had left.
+static void tackle_contacts(void){
+    static uint8_t i,v;
+    static int16_t dx,dy;
+    if(fs_receive_grace||fs_dodge[fs_owner])return;
+    for(i=0;i<4;i++){
+        if(fs_tackling[i]<=4||fs_tackling[i]>14||!((fs_owner^i)&2))continue;
+        // Four velocity ticks describe the extended boot's offset, not another
+        // advance of the player. Use a ball-sized contact box, with no body tag.
+        dx=fs_ball_x-fs_pl_x[i]-fs_slide_vx[i]*4;
+        dy=fs_ball_y-fs_pl_y[i]-fs_slide_vy[i]*4;
+        if(dx<-4*16||dx>4*16||dy<-4*16||dy>4*16)continue;
+        v=fs_owner;fs_down[v]=fs_action[v]=FS_DOWN;fs_vx[v]=fs_vy[v]=0;fs_tackling[v]=fs_aerial[v]=0;
+        fs_owner=NOBODY;fs_held_ticks=0;fs_receiver=NOBODY;fs_last_kicker=v;fs_pickup_lock=FS_DOWN;
+        fs_receive_grace=fs_counter_wait=0;
+        fs_ball_vx=fs_slide_vx[i]>>1;fs_ball_vy=fs_slide_vy[i]>>1;fs_ball_z=0;fs_ball_vz=10;fs_ball_fall=0;
+        fs_tackle_count++;fs_slide_hit|=1<<i;sfx_play(SFX_TOUCH);return;
+    }
 }
 // Two genuine lateral reversals within half a second sell a crossover.
 // Only the nearby presser, already leaning the wrong way, can be wrong-footed.
@@ -687,7 +692,7 @@ static void ball_update(void) {
     if(!dribbling&&!fs_ball_z&&(!fs_is_shot||!(fs_sim_ticks&3))) { if(fs_ball_vx) fs_ball_vx+=fs_ball_vx>0?-1:1; if(fs_ball_vy) fs_ball_vy+=fs_ball_vy>0?-1:1; }
     if(fs_pickup_lock) fs_pickup_lock--;
     if(fs_ball_z>8*16||fs_kicked)return;
-    if(fs_owner!=NOBODY)return;  // at someone's feet: only a tackle takes it
+    if(fs_owner!=NOBODY){tackle_contacts();return;} // only a clean boot/ball contact takes it
     // Rotate pickup priority to avoid a permanent advantage to blue.
     // A shot still flying: blocked within 9 px, 5 for a full one; slowed, collected.
     reach=fs_is_shot&&ab(fs_ball_vx)+ab(fs_ball_vy)>48?(fs_shot_speed>=112?6*16:11*16):14*16;
