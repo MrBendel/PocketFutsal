@@ -9,11 +9,6 @@ const read=id=>JSON.parse(fs.readFileSync(new URL(`../artwork/players/roster/${i
 const blank=()=>Array.from({length:24},()=>Array(16).fill('.'));
 const clone=p=>p.map(r=>[...r]);
 const shifted=(p,dy)=>{const out=blank();for(let y=0;y<24;y++) if(y+dy>=0&&y+dy<24)out[y+dy]=[...p[y]];return out;};
-function arms(p,raised=false) {
- const out=clone(p),top=raised?7:12;
- for(const x of [0,13]) for(let y=top;y<top+3;y++) for(let dx=0;dx<3;dx++) out[y][x+dx]=(y===top||dx===0||dx===2)?'3':'1';
- return out;
-}
 export function character(id) {
  const data=read(id),src=data.frames.map(f=>f.rows.map(r=>[...r]));
  const views=[0,4].map(base=>{
@@ -26,7 +21,10 @@ export function character(id) {
   const volley=clone(kick);
   // Lift the extended foot while keeping the planted leg and head readable.
   for(let y=16;y<23;y++) for(let x=11;x<16;x++) {if(kick[y][x]!=='.'){volley[y][x]='.';volley[y-3][x]=kick[y][x];}}
-  const header=arms(shifted(idle,-3),true);
+  // A hop, arms as they are: the raised fists (3x3 boxes stamped beside the head)
+  // floated, the real arms still down at the hips (playtest 2026-11-30: "the one
+  // sprite with the shoulders detached from the hands").
+  const header=shifted(idle,-3);
   // Retire the rotated kick. Mini games retain valid authored reaction
   // snapshots in their old ABI slots; full cycles live in the canonical library.
   const bicycle=blank(),win=reactions[id].win[3].rows.map(r=>[...r]),lose=reactions[id].loss[2].rows.map(r=>[...r]);
