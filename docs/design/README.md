@@ -14,8 +14,9 @@ get a slam ball. This might help progress long rallys." (src/play_rings.c)
 
 - As the other side's shot comes over, a ring is due for your return; once the match's
   trace says where you'll meet the ball, it's placed 12-27 px to one side of there
-  (away from the other player: an aimed return reaches it), at a drive's height (14-21
-  px) or one time in four a lob's (42), and drawn over the net.
+  (away from the other player: an aimed return reaches it): a 12 px ring on a post
+  standing on the net's tape, its middle 16 px up (a drive's height). (2026-11-30: a ring
+  alone, a way over the tape, read as on the far court; the lob's ring went with it.)
 - Your return through it as it crosses the net (within 10 px across, 8 up and down):
   a quarter of the meter; four, full, and A+B arms the power slam as before. One try a
   shot. Clean strikes no longer fill the meter; the serve has no ring. Futnet only.
