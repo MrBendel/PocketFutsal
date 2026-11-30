@@ -15,9 +15,6 @@
   "mg-machine-start": "4f34bca7",
   "mg-machine-firing": "1ca34c72",
   "mg-machine-return": "65335196",
-  "wall-live": "c0d5567e",
-  "wall-hit": "c31c96cd",
-  "wall-charge": "1237bec9",
   "juggle-play": "9c912ed0",
   "juggle-perfect": "ffb1ec73",
   "juggle-milestone": "36c658a5",
@@ -30,10 +27,12 @@
   "slalom-hit": "536eed1d",
   "slam-zone": "5802d92a",
   "power-meter": "54392ddc",
-  "rally-vs-live": "39ea55b1",
-  "rally-solo-live": "f29a423a",
   "juggle-vs-live": "0732a9da",
   "slalom-vs-live": "98751db3",
   "call-ace": "88aa6f4e",
-  "call-deuce": "01f15a95"
+  "call-deuce": "01f15a95",
+  "wall-live": "305ebbe3",
+  "rally-vs-live": "2405005b",
+  "wall-hit": "61a45f20",
+  "rally-solo-live": "8c9b7ef9"
 }

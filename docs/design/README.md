@@ -292,6 +292,16 @@ The RPG side: your player has four stats, raised by playing training mini games,
   1. **Ball Machine**: a machine shoots the ball; return it in bounds.
   2. **Target Wall**: only the part of the wall that lights up scores (after Mario
      Tennis on the Game Boy Advance).
+     Since 2026-11-29 it and **Wall Rally** run on the match itself (src/play_wall.c,
+     playtest: "wallball doesn't feel like it's using the same game engine as Futnet"):
+     the net is a wall, its red tin as high as the net (under it is the net, by the
+     match's rule), the near half the court, the camera still. Against the CPU (Wall
+     Rally, squash) nothing else changes: the CPU's half is drawn folded onto yours,
+     depth y at 224 - y, so a ball over the net comes back off the wall and the CPU
+     plays beside you, from behind; first to 5. Alone (Wall Rally solo, Target Wall),
+     the ball comes back off the wall at three quarters of its pace, the wall playing
+     the CPU's part; you serve every ball. Target Wall's six panels: drives and serves
+     meet the wall 13-26 px up (the bottom row), lobs 43 (the top).
   3. **Keepy-Uppy**: juggle a consecutive number of times.
   4. **Shootout**: score on the CPU, then keep its shots out: timing, and guessing the
      direction it will shoot. Low/high saves use the generated keeper cycle:

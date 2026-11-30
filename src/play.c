@@ -49,6 +49,7 @@
 #include "players.h"
 #include "play_draw.h"
 #include "play_ai.h"
+#include "play_wall.h"
 
 // Sprites: play_draw.c, but for the aim marker (drawn here, with aim_point).
 #define S_AIM 6     // the aim marker
@@ -463,7 +464,8 @@ static void draw(void) {
         aim_point(SIDE_YOU);
         set_sprite_tile(OAM_AIM, S_AIM);
         set_sprite_prop(OAM_AIM, SPR_PAL_UI);
-        place(OAM_AIM, proj_x(aim_tx, aim_land) + 4, (int16_t)proj_y[PROJ_I(aim_land)] - cam_y + 12);
+        int16_t al = play_mode && aim_land < HALFWAY ? (HALFWAY << 1) - aim_land : aim_land;  // at the wall: folded back
+        place(OAM_AIM, proj_x(aim_tx, al) + 4, (int16_t)proj_y[PROJ_I(al)] - cam_y + 12);
     } else move_sprite(OAM_AIM, 0, 0);
 }
 
@@ -1282,7 +1284,7 @@ static void point(uint8_t side, uint8_t reason) {
     point_reason = reason;
     goal_timer = GOAL_FRAMES;
     ball_power = 0;
-    if ((score[side] >= SET_POINTS && score[side] >= score[o] + 2) || score[side] >= SET_CAP) {
+    if (!play_mode && ((score[side] >= SET_POINTS && score[side] >= score[o] + 2) || score[side] >= SET_CAP)) {
         sets[side]++;
         set_won = 1;
     }
@@ -1305,6 +1307,7 @@ static void point(uint8_t side, uint8_t reason) {
     }
     sfx_play(SFX_GOAL);
     note(GOAL_FRAMES);
+    if (play_mode) wall_point(side);
 }
 
 static uint8_t in_court(int16_t px, int16_t py) {
@@ -1363,6 +1366,15 @@ static void ball_update(void) {
             burst(VFX_SPARK);
             sfx_play(SFX_BOARD);
         } else {
+            if (play_mode == PM_WALL && y < HALFWAY * SUB) {
+                // Alone at the wall: off it, back (the wall's shot now, as the CPU's).
+                wall_cross(x);
+                y = (HALFWAY * SUB << 1) - y;
+                ball_vy = (ball_vy >> 2) - ball_vy;  // back at three quarters of its pace
+                last_touch = SIDE_CPU;
+                pl_shots[SIDE_CPU]++;  // (the AI on your side reacts to it)
+                new_flight();
+            }
             // Over: the other side's ball now, their two touches and one bounce.
             holder = y < HALFWAY * SUB ? SIDE_CPU : SIDE_YOU;
             touches = ball_landings = 0;
@@ -1454,12 +1466,13 @@ void play_enter(void) BANKED {
     gfx_ball_init(20);
     gfx_player_shadow_init(OAM_PLAYER_SHADOW);
     gfx_player_shadow_init(OAM_PLAYER_SHADOW + 2);
-    banked_bkg_data(SCENE_TILES, PITCH_TILE_COUNT, pitch_tiles, BANK(pitch));
+    if (!play_mode) banked_bkg_data(SCENE_TILES, PITCH_TILE_COUNT, pitch_tiles, BANK(pitch));
     banked_sprite_data(0, SPRITES_TILE_COUNT, sprites_tiles, BANK(sprites));
     vfx_load();
     play_draw_load();
     banked_sprite_data_vbk1(0, PLAYERS_TILE_COUNT, players_tiles, BANK(players));
-    load_pitch();
+    if (play_mode) wall_load();
+    else load_pitch();
     hud_init();  // the score board in the court art, the faces, the gauges
     proj_init();
     initrand(game_seed);
@@ -1504,7 +1517,7 @@ void play_enter(void) BANKED {
 }
 
 void play_update(void) BANKED {
-    if (joy_pressed & J_START && !goal_timer) {
+    if (joy_pressed & J_START && !goal_timer && !play_mode) {
         paused = !paused;
         hud_draw();
         return;
@@ -1532,7 +1545,7 @@ void play_update(void) BANKED {
                 score[0] = score[1] = 0;
                 s = (sets[0] + sets[1]) & 1;  // a new set: the first serve goes the other way (you, then the CPU)
             }
-            serve_setup(s);  // the winner of the point serves
+            serve_setup(play_mode == PM_WALL ? SIDE_YOU : s);  // the winner of the point serves (alone at the wall, you)
         }
         draw();
         return;

@@ -358,3 +358,60 @@ export const FUTSAL_GOAL=[
  ['........','........','..3333..','.333333.','33333333','.333333.','..3333..','........'],
  Array(8).fill('........'),
 ];
+
+// ---------------------------------------------------------------------------
+// The wall court (the wall mini games, src/play_wall.c): the near half as the match
+// draws it; the net's line is the foot of a wall standing there, its face up to the
+// top of the map, the red tin at the bottom as high as the net (a ball under it is
+// "in the net": the match's rule, the tin's). Three by two panels on the face (TARGET
+// WALL lights them by palette; in WALL RALLY they're the wall's blocks). The far
+// half isn't drawn: the match goes on there, drawn folded onto the near half.
+// Palettes (src/gfx.h): the face PLAY_PAL_WALL 5 (0 face, 1 seams and rims, 2 tin,
+// 3 white lines), a lit panel PLAY_PAL_PANEL 7 (its face gold), the floor as the court's.
+const PAL_WALL = 5;
+export const WALL_PANEL_TY = [3, 6];          // the panels' tile rows: top (two), bottom (three, to the tin)
+export const WALL_PANEL_TX = [1, 7, 13];      // and columns (six each)
+function buildWallPitch() {
+  const px = drawCourt(false);
+  const hy = projY(HALF);  // 80: the wall's foot
+  for (let y = 0; y < hy; y++) {
+    for (let x = 0; x < W; x++) {
+      let c = 0;
+      if (y >= hy - NET_H) c = y <= hy - NET_H + 1 ? 3 : 2;             // the tin, its white top
+      else if (y % 12 === 5) c = 1;                                     // seams across
+      else if ((x + (Math.floor(y / 12) & 1) * 16) % 32 === 0) c = 1;  // and up, staggered
+      px[y][x] = c;
+    }
+  }
+  // The panels: a dark rim round each (a block's face inside, no seams).
+  for (const ty of WALL_PANEL_TY) {
+    for (const tx of WALL_PANEL_TX) {
+      const x0 = tx * 8, x1 = tx * 8 + 47, y0 = ty * 8, y1 = Math.min(ty * 8 + (ty === WALL_PANEL_TY[0] ? 15 : 23), hy - NET_H - 1);
+      for (let y = y0; y <= y1; y++) {
+        for (let x = x0; x <= x1; x++) {
+          const edge = y === y0 || y === y1 || x === x0 || x === x1;
+          px[y][x] = edge ? 1 : (y === y0 + 1 || x === x0 + 1) ? 3 : 0;  // lit from the top left
+        }
+      }
+    }
+  }
+  // The floor's line along the wall's foot.
+  for (let x = 0; x < W; x++) px[hy][x] = C_LINE;
+  const tiles = [], keys = new Map(), map = [], attrs = [];
+  for (let ty = 0; ty < PITCH_H; ty++) {
+    for (let tx = 0; tx < PITCH_W; tx++) {
+      const rows = [];
+      for (let y = 0; y < 8; y++) rows.push(px[ty * 8 + y].slice(tx * 8, tx * 8 + 8).join(''));
+      const pal = ty * 8 < hy ? PAL_WALL : ty * 8 >= BOARD_BOTTOM ? PAL_BOARD : PAL_FIELD;
+      const key = rows.join('');
+      if (!keys.has(key)) {
+        keys.set(key, tiles.length);
+        tiles.push(rows);
+      }
+      map.push(keys.get(key));
+      attrs.push(pal);
+    }
+  }
+  return { tiles, map, attrs, w: PITCH_W, h: PITCH_H };
+}
+export const WALL_PITCH = buildWallPitch();

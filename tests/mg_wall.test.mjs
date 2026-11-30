@@ -1,255 +1,109 @@
-// TARGET WALL (src/mg_wall.c): deterministic rules, streaks, stat scaling,
-// scripted run to MG_PH.RESULT, frame budget, and golden screens.
+// TARGET WALL (src/play_wall.c): the match, alone, its net a wall with six panels.
+// The ball comes back off the wall to you; the lit panel scores, hits in a row
+// more; a miss serves again; a 60 second clock.
 import { test } from 'node:test';
-import { assert, set16, matchGolden, FRAME_LIMIT } from './helpers.mjs';
-import { startMinigame, goLive, toResults, phaseSettled, MG, MG_PH, MG_RUN, STAT } from './mg_helpers.mjs';
+import { assert, matchGolden, FRAME_LIMIT, px, set16, at, placeBall, YOU, CPU, PHASE_SERVE, PHASE_RALLY } from './helpers.mjs';
+import { startMinigame, goLive, toResults, MG, MG_PH, MG_RUN } from './mg_helpers.mjs';
 
-const SUB = 16;
-const BALL_HELD = 0, BALL_OUT = 1, BALL_BACK = 2, BALL_DEAD = 3;
-const NO_PANEL = 0xff;
-const CHARGE_FULL = 64;
-const COL_X = [16, 80, 144];
-const ROW_Z = [43, 21];
+const PM_WALL = 2, NO_PANEL = 0xFF;
 
-/** Launch the ball straight into panel `p` (0..5) so it hits the wall on the next frame. */
-function hitPanel(e, p, { fire = 0 } = {}) {
-  const row = p >= 3 ? 1 : 0;
-  const col = p >= 3 ? p - 3 : p;
-  set16(e, 'mg_wall_bx', COL_X[col] * SUB);
-  set16(e, 'mg_wall_bd', 1 * SUB);
-  set16(e, 'mg_wall_bz', ROW_Z[row] * SUB);
-  set16(e, 'mg_wall_vx', 0);
-  set16(e, 'mg_wall_vd', -32);
-  set16(e, 'mg_wall_vz', 2);  // cancels GRAV=2 on the step
-  e.write8(e.symbols.addr('mg_wall_ball'), BALL_OUT);
-  e.write8(e.symbols.addr('mg_wall_fire'), fire);
-  e.idle(1);
+function readDetail(e) {
+  const base = e.symbols.addr('mg_detail');
+  let s = '';
+  for (let i = 0; i < 20 && e.read8(base + i); i++) s += String.fromCharCode(e.read8(base + i));
+  return s;
 }
 
-test('hitting the lit panel scores, increments streak, flashes, and lights a new panel', () => {
-  const e = startMinigame(MG.WALL, 4242);
+/** Live, mid-rally: your shot on its way to the wall from (x, 120), `z` px up, at the wall next frame or two. */
+function shotAt(e, x, z, vy = -40) {
+  e.write8(e.symbols.addr('phase'), PHASE_RALLY);
+  e.write8(e.symbols.addr('last_touch'), YOU);
+  placeBall(e, x, 115);
+  set16(e, 'ball_z', z * 16);
+  set16(e, 'ball_vx', 0);
+  set16(e, 'ball_vy', vy);
+  set16(e, 'ball_vz', 0);
+  e.idle(3);
+}
+
+test('TARGET WALL is the match at a wall: alone, the CPU not drawn, a panel lit', () => {
+  const e = startMinigame(MG.WALL);
+  assert.equal(e.v('play_mode'), PM_WALL);
+  assert.equal(e.v('cpu_idle'), 1, 'the CPU stands aside');
   goLive(e);
-  e.idle(12);
+  e.idle(10);
+  assert.equal(e.v('wall_lit'), 4, 'the middle of the bottom row first');
+  assert.equal(e.v('server'), YOU);
+  assert.equal(e.v('phase'), PHASE_SERVE, 'you serve');
   matchGolden(e, 'wall-live');
+});
 
-  const lit = e.v('mg_wall_lit');
-  assert.equal(lit, 4, 'opens with bottom-center panel lit');
-  assert.equal(e.v('mg_wall_points', 'u16'), 0);
-  assert.equal(e.v('mg_wall_mult'), 1);
-
-  hitPanel(e, lit);
-  assert.equal(e.v('mg_wall_hit_panel'), lit);
-  assert.equal(e.v('mg_wall_points', 'u16'), 1, 'scores 1x on first hit');
-  assert.equal(e.v('mg_wall_hits'), 1);
-  assert.equal(e.v('mg_wall_shots'), 1);
-  assert.equal(e.v('mg_wall_mult'), 2, 'streak multiplier rises to 2');
-  assert.equal(e.v('mg_wall_lit'), NO_PANEL, 'lit panel clears during flash');
-  assert.ok(e.v('mg_wall_flash') > 0, 'hit panel flashes');
-  assert.ok(e.v('mg_wall_pop') > 0 && e.v('mg_wall_pop_n') === 1, '+1 popup appears');
-  assert.equal(e.v('mg_wall_ball'), 0, 'ball goes through the open hole into the net');
-  assert.ok(e.v('mg_wall_wait') > 0, 'fresh pass queued after goal');
-
-  // Step a few frames into the flash so the green panel + rising +1 popup are visible.
+test('the lit panel scores (more in a row, a ball on fire one more), flashes, and another lights', () => {
+  const e = startMinigame(MG.WALL);
+  goLive(e);
   e.idle(4);
+  shotAt(e, 80, 16);  // the bottom row's middle: lit
+  assert.equal(e.v('wall_hit_panel'), 4);
+  assert.equal(e.v('wall_points', 'u16'), 1);
+  assert.equal(e.v('wall_hits'), 1);
+  assert.equal(e.v('wall_mult'), 2, 'two in a row scores two');
+  assert.equal(e.v('wall_lit'), NO_PANEL, 'flashing');
   matchGolden(e, 'wall-hit');
-
-  // After the flash ends, a different panel lights up.
-  e.until((em) => em.v('mg_wall_flash') === 0, 40, 'flash ends');
-  const next = e.v('mg_wall_lit');
-  assert.ok(next < 6 && next !== lit, `new lit panel (${next}) differs from old (${lit})`);
+  e.until((ee) => ee.v('wall_lit') !== NO_PANEL, 40, 'another lit');
+  assert.notEqual(e.v('wall_lit'), 4);
+  // Back off the wall: toward you at three quarters of its pace, the wall's shot.
+  assert.ok(e.v('ball_vy', 'i16') > 0 && e.v('ball_vy', 'i16') <= 30, `coming back (${e.v('ball_vy', 'i16')})`);
+  assert.equal(e.v('last_touch'), CPU);
+  assert.ok(px(e.v('ball_y', 'i16')) >= 112, 'in your half');
+  // The next lit one, on fire: the multiplier and one more.
+  const lit = e.v('wall_lit');
+  const x = [30, 80, 130][lit % 3], z = lit < 3 ? 45 : 16;
+  e.write8(e.symbols.addr('ball_power'), 1);
+  shotAt(e, x, z);
+  assert.equal(e.v('wall_hit_panel'), lit);
+  assert.equal(e.v('wall_points', 'u16'), 1 + 2 + 1);
+  assert.equal(e.v('wall_mult'), 3);
+  // Off the panels (the tin's over it, the panels under the bricks above): the run's over.
+  e.write8(e.symbols.addr('ball_power'), 0);
+  e.until((ee) => ee.v('wall_lit') !== NO_PANEL, 40, 'lit again');
+  shotAt(e, 80, 34);  // between the rows
+  assert.equal(e.v('wall_hit_panel'), NO_PANEL);
+  assert.equal(e.v('wall_mult'), 1, 'back to one');
+  assert.equal(e.v('wall_points', 'u16'), 4, 'nothing scored');
 });
 
-test('streaks cap at 4x, power shots add +1, and hitting an unlit panel resets the streak', () => {
-  const e = startMinigame(MG.WALL, 1234);
+test('under the tin is the net; a miss ends the run and you serve again', () => {
+  const e = startMinigame(MG.WALL);
   goLive(e);
-  e.idle(2);
+  e.idle(4);
+  e.write8(e.symbols.addr('wall_mult'), 3);
+  shotAt(e, 80, 4);
+  assert.equal(e.v('ball_netted'), 1, 'the tin');
+  e.until((ee) => ee.v('goal_timer'), 120, 'the point');
+  assert.equal(at(e, 'score', CPU), 1, 'a miss');
+  assert.equal(e.v('wall_mult'), 1);
+  e.until((ee) => !ee.v('goal_timer'), 140, 'the next ball');
+  assert.equal(e.v('phase'), PHASE_SERVE);
+  assert.equal(e.v('server'), YOU, 'you serve every ball');
+});
 
-  // Hit 4 lit panels in a row: 1 + 2 + 3 + 4 = 10 points, mult caps at 4.
-  for (let i = 0; i < 4; i++) {
-    const lit = e.v('mg_wall_lit');
-    hitPanel(e, lit);
-    e.until((em) => em.v('mg_wall_flash') === 0, 40, 'flash ends');
+test('the AI plays it (rebounds, hits), inside the frame budget; the clock ends it, to the results', () => {
+  const e = startMinigame(MG.WALL);
+  goLive(e);
+  e.write8(e.symbols.addr('you_ai'), 1);
+  let peak = 0;
+  for (let f = 0; f < 1500; f++) {
+    e.idle(1);
+    if (e.lastFrameCycles > peak) peak = e.lastFrameCycles;
   }
-  assert.equal(e.v('mg_wall_points', 'u16'), 10);
-  assert.equal(e.v('mg_wall_hits'), 4);
-  assert.equal(e.v('mg_wall_mult'), 4, 'multiplier caps at 4');
-
-  // A power shot on the lit panel scores mult + 1 = 5.
-  const lit = e.v('mg_wall_lit');
-  hitPanel(e, lit, { fire: 1 });
-  assert.equal(e.v('mg_wall_points', 'u16'), 15, 'power shot adds +1 bonus');
-  assert.equal(e.v('mg_wall_pop_n'), 5);
-  e.until((em) => em.v('mg_wall_flash') === 0, 40, 'flash ends');
-
-  // Hitting an unlit panel scores nothing and resets mult to 1.
-  const curLit = e.v('mg_wall_lit');
-  const unlit = (curLit + 1) % 6;
-  hitPanel(e, unlit);
-  assert.equal(e.v('mg_wall_hit_panel'), unlit);
-  assert.equal(e.v('mg_wall_points', 'u16'), 15, 'unlit panel scores 0');
-  assert.equal(e.v('mg_wall_hits'), 5, 'hits unchanged');
-  assert.equal(e.v('mg_wall_shots'), 6, 'shots still counted');
-  assert.equal(e.v('mg_wall_mult'), 1, 'multiplier resets to 1');
-});
-
-test('double bounce counts as a miss, resets streak, and feeds a new ball', () => {
-  const e = startMinigame(MG.WALL, 4242);
-  goLive(e);
-  e.write8(e.symbols.addr('mg_wall_mult'), 3);
-
-  // Wait for the fed ball to bounce twice without being struck.
-  e.until((em) => em.v('mg_wall_ball') === BALL_DEAD, 200, 'ball misses');
-  assert.equal(e.v('mg_wall_mult'), 1, 'miss resets streak');
-  assert.ok(e.v('mg_wall_miss') > 0, 'MISS banner appears');
-  assert.ok(e.v('mg_wall_wait') > 0, 'wait timer set before next feed');
-
-  // After the wait timer expires, a fresh ball is fed.
-  e.until((em) => em.v('mg_wall_ball') === BALL_BACK, 80, 'next ball fed');
-  assert.equal(e.v('mg_wall_bounces'), 0);
-});
-
-test('charging shows the aim reticle and strikes when the ball enters reach', () => {
-  const e = startMinigame(MG.WALL, 4242);
-  goLive(e);
-  e.idle(2);
-
-  // Place ball approaching from the wall, hold UP+LEFT+A to charge and aim top-left.
-  set16(e, 'mg_wall_px', 80 * SUB);
-  set16(e, 'mg_wall_pd', 88 * SUB);
-  set16(e, 'mg_wall_bx', 80 * SUB);
-  set16(e, 'mg_wall_bd', 20 * SUB);
-  set16(e, 'mg_wall_bz', 16 * SUB);
-  set16(e, 'mg_wall_vx', 0);
-  set16(e, 'mg_wall_vd', 20);
-  set16(e, 'mg_wall_vz', 14);
-  e.write8(e.symbols.addr('mg_wall_ball'), BALL_BACK);
-
-  e.hold('A', 35);
-  assert.equal(e.v('mg_wall_charging'), 1, 'holding A charges');
-  assert.equal(e.v('mg_wall_charge'), CHARGE_FULL, 'reaches full charge');
-  matchGolden(e, 'wall-charge');
-
-  // Keep holding UP+LEFT+A frame-by-frame until strike triggers.
-  for (let f = 0; f < 60 && e.v('mg_wall_ball') !== BALL_OUT; f++) e.hold('UP+LEFT+A', 1);
-  assert.equal(e.v('mg_wall_ball'), BALL_OUT, 'ball was struck toward the wall');
-  assert.equal(e.v('mg_wall_aim_col'), 0, 'aimed left column');
-  assert.equal(e.v('mg_wall_aim_row'), 0, 'aimed top row');
-  assert.equal(e.v('mg_wall_fire'), 1, 'full charge produces a power shot');
-});
-
-test('late in the clock an idle lit panel moves on, but never while a shot is in flight', () => {
-  const e = startMinigame(MG.WALL, 4242);
-  goLive(e);
-  e.idle(2);
-
-  const orig = e.v('mg_wall_lit');
-  // Set clock to 20s (limit = 120 + 80 = 200 frames) and lit_age just under limit.
-  e.write8(e.symbols.addr('mg_wall_time'), 20);
-  set16(e, 'mg_wall_lit_age', 199);
-  // With a shot in flight (BALL_OUT), the panel must NOT move.
-  e.write8(e.symbols.addr('mg_wall_ball'), BALL_OUT);
-  set16(e, 'mg_wall_bd', 60 * SUB);
-  set16(e, 'mg_wall_vd', -16);
-  e.idle(5);
-  assert.equal(e.v('mg_wall_lit'), orig, 'lit panel stays put while shot is in flight');
-
-  // Once the ball is not BALL_OUT, it moves to a new panel on the next frame.
-  e.write8(e.symbols.addr('mg_wall_ball'), BALL_BACK);
-  e.idle(1);
-  const moved = e.v('mg_wall_lit');
-  assert.ok(moved < 6 && moved !== orig, `lit panel moved from ${orig} to ${moved}`);
-});
-
-test('AIM narrows strike spread and POWER speeds up charging and power shots', () => {
-  // Low stats (level 1)
-  const low = startMinigame(MG.WALL, 4242);
-  goLive(low);
-  const errLow = low.v('mg_wall_err');
-  const rateLow = low.v('mg_wall_charge_rate');
-  assert.equal(errLow, 29, 'AIM lv 1 -> spread 29');
-  assert.equal(rateLow, 2, 'POWER lv 1 -> charge rate 2');
-
-  // High stats (AIM = 20, POWER = 20): finish once, set stats, restart into PLAY.
-  const high = startMinigame(MG.WALL, 4242);
-  goLive(high);
-  high.write8(high.symbols.addr('mg_wall_time'), 1);
-  high.write8(high.symbols.addr('mg_wall_tick'), 59);
-  toResults(high);
-  high.write8(high.symbols.addr('stat_lv') + STAT.AIM, 20);
-  high.write8(high.symbols.addr('stat_lv') + STAT.POWER, 20);
-  high.tap('A');
-  phaseSettled(high, MG_PH.PLAY, 200, 'restart');
-  goLive(high);
-
-  const errHigh = high.v('mg_wall_err');
-  const rateHigh = high.v('mg_wall_charge_rate');
-  assert.equal(errHigh, 10, 'AIM lv 20 -> spread 10');
-  assert.equal(rateHigh, 7, 'POWER lv 20 -> charge rate 7');
-  assert.ok(errHigh < errLow, 'higher AIM narrows spread');
-  assert.ok(rateHigh > rateLow, 'higher POWER increases charge rate');
-});
-
-test('a scripted run plays rallies, finishes on the clock, and reaches MG_PH.RESULT', () => {
-  const e = startMinigame(MG.WALL, 4242);
-  // Give the bot solid AIM so its aimed strikes reliably score.
-  goLive(e);
-  e.write8(e.symbols.addr('mg_wall_err'), 6);
-
-  let maxCycles = 0;
-  // Play ~600 frames (~10 seconds of real rallies), steering to the ball and aiming at mg_wall_lit.
-  for (let f = 0; f < 600 && e.v('mg_run') === MG_RUN.LIVE; f++) {
-    const px = e.v('mg_wall_px', 'i16') >> 4;
-    const pd = e.v('mg_wall_pd', 'i16') >> 4;
-    const bx = e.v('mg_wall_bx', 'i16') >> 4;
-    const bd = e.v('mg_wall_bd', 'i16') >> 4;
-    const ball = e.v('mg_wall_ball');
-    const lit = e.v('mg_wall_lit');
-
-    const btns = [];
-    const nearBall = ball === BALL_BACK && Math.abs(bx - px) <= 10 && bd >= pd - 12 && bd <= pd + 6;
-    if (nearBall && lit < 6) {
-      // Aim at the lit panel and strike!
-      const col = lit % 3;
-      const row = lit >= 3 ? 1 : 0;
-      if (col === 0) btns.push('LEFT');
-      else if (col === 2) btns.push('RIGHT');
-      if (row === 0) btns.push('UP');
-      btns.push('A');
-    } else if (ball === BALL_BACK) {
-      if (bx < px - 3) btns.push('LEFT');
-      else if (bx > px + 3) btns.push('RIGHT');
-      if (pd > 84) btns.push('UP');
-      else if (pd < 76) btns.push('DOWN');
-    } else {
-      if (px > 84) btns.push('LEFT');
-      else if (px < 76) btns.push('RIGHT');
-    }
-
-    if (btns.length) e.hold(btns, 1);
-    else e.idle(1);
-    if (e.lastFrameCycles > maxCycles) maxCycles = e.lastFrameCycles;
-  }
-
-  assert.ok(e.v('mg_wall_shots') >= 3, `bot struck at least 3 shots (got ${e.v('mg_wall_shots')})`);
-  assert.ok(e.v('mg_wall_hits') >= 2, `bot hit at least 2 lit panels (got ${e.v('mg_wall_hits')})`);
-  assert.ok(e.v('mg_wall_points', 'u16') >= 2, `bot scored points (got ${e.v('mg_wall_points', 'u16')})`);
-  assert.ok(maxCycles < FRAME_LIMIT, `busy rally stayed inside frame budget (${maxCycles} < ${FRAME_LIMIT})`);
-
-  // Fast-forward to the final second and let the clock naturally finish the game.
-  e.write8(e.symbols.addr('mg_wall_time'), 1);
-  e.write8(e.symbols.addr('mg_wall_tick'), 50);
-  e.until((em) => em.v('mg_run') === MG_RUN.OVER, 30, 'clock hits 0');
-  assert.equal(e.v('mg_score', 'u16'), e.v('mg_wall_points', 'u16'), 'mg_finish receives final points');
-
-  // Verify results screen and mg_detail string ("TARGETS X OF Y").
+  assert.ok(e.v('wall_shots') >= 8, `shots at the wall (${e.v('wall_shots')})`);
+  assert.ok(e.v('wall_hits') >= 1, `a lit panel hit (${e.v('wall_hits')})`);
+  assert.ok(peak < FRAME_LIMIT, `peak ${peak} < ${FRAME_LIMIT}`);
+  e.write8(e.symbols.addr('wall_time'), 1);
+  e.write8(e.symbols.addr('wall_tick'), 50);
+  e.until((ee) => ee.v('mg_run') === MG_RUN.OVER, 20, 'the clock');
+  assert.equal(e.v('mg_score', 'u16'), e.v('wall_points', 'u16'));
+  assert.match(readDetail(e), /^TARGETS \d+ OF \d+$/);
   toResults(e);
   assert.equal(e.v('mg_phase'), MG_PH.RESULT);
-  const detailAddr = e.symbols.addr('mg_detail');
-  let detail = '';
-  for (let i = 0; i < 20; i++) {
-    const ch = e.read8(detailAddr + i);
-    if (!ch) break;
-    detail += String.fromCharCode(ch);
-  }
-  assert.match(detail, /^TARGETS \d+ OF \d+$/, `unexpected mg_detail: "${detail}"`);
 });

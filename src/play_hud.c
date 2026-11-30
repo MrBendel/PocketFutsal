@@ -9,6 +9,7 @@
 #include "gfx.h"
 #include "game.h"
 #include "play_hud.h"
+#include "play_wall.h"
 #include "state.h"
 #include "portrait.h"
 #include <gb/cgb.h>
@@ -122,14 +123,16 @@ void hud_init(void) BANKED {
     nice_timer = 0;
     meter_seen = meter_show = glow_flash = ready_spark = hint_timer = hint_done = was_special = 0;
     glow_level = 0xFF;
-    // The board, in the UI's palette.
-    bkg_frame(BOARD_X, BOARD_Y, BOARD_W, 3);
-    bkg_text(BOARD_X + 1, BOARD_Y + 1, "YOU");
-    bkg_text(BOARD_X + 11, BOARD_Y + 1, "CPU");
-    if (match_sets > 1) bkg_text(BOARD_X + 3, BOARD_Y, "SETS");
-    VBK_REG = 1;
-    fill_bkg_rect(BOARD_X, BOARD_Y, BOARD_W, 3, BG_PAL_UI);
-    VBK_REG = 0;
+    // The board, in the UI's palette (not on the wall: the mini game's HUD row has the score).
+    if (!play_mode) {
+        bkg_frame(BOARD_X, BOARD_Y, BOARD_W, 3);
+        bkg_text(BOARD_X + 1, BOARD_Y + 1, "YOU");
+        bkg_text(BOARD_X + 11, BOARD_Y + 1, "CPU");
+        if (match_sets > 1) bkg_text(BOARD_X + 3, BOARD_Y, "SETS");
+        VBK_REG = 1;
+        fill_bkg_rect(BOARD_X, BOARD_Y, BOARD_W, 3, BG_PAL_UI);
+        VBK_REG = 0;
+    }
     for (uint8_t k = 0; k < 4; k++) board_shown[k] = 0xFF;
     hud_mode = 0xFF;
 }
@@ -159,6 +162,10 @@ static void box_player(uint8_t i, uint8_t y) {
 
 void hud_draw(void) BANKED {
     uint8_t mode = paused || goal_timer ? HUD_BANNER : phase == PHASE_SERVE && serve_timer ? HUD_BOX : HUD_NONE;
+    if (play_mode) {  // the wall games: the shell's window, its HUD row
+        hud_mode = mode;
+        return;
+    }
     board_update();
     if (mode == HUD_BOX && hud_mode == HUD_BOX) return;  // (the serve's note running out: as it was)
     if (hud_mode == HUD_BOX && mode != HUD_BOX) face_attrs(BG_PAL_UI, BG_PAL_UI);
