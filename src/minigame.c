@@ -10,6 +10,7 @@
 #include "sfx.h"
 #include "game.h"
 #include "minigame.h"
+#include "league.h"
 #include "progress.h"
 #include "sprites.h"
 #include "players.h"
@@ -227,7 +228,12 @@ static void card_update(void) {
         state_restart();
     } else if (joy_pressed & J_B) {
         sfx_play(SFX_TOUCH);
-        state_change(STATE_TRAINING);
+        if (world_return_mg) {
+            world_return_mg = 0;
+            state_change(STATE_WORLD);
+        } else {
+            state_change(STATE_TRAINING);
+        }
     }
 }
 
@@ -295,7 +301,14 @@ void minigame_update(void) BANKED {
         return;
     }
     if (mg_paused) {
-        if (joy_pressed & J_SELECT) state_change(STATE_TRAINING);
+        if (joy_pressed & J_SELECT) {
+            if (world_return_mg) {
+                world_return_mg = 0;
+                state_change(STATE_WORLD);
+            } else {
+                state_change(STATE_TRAINING);
+            }
+        }
         return;
     }
     mg_timer++;

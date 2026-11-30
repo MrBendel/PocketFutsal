@@ -103,6 +103,7 @@ void title_enter(void) BANKED {
     progress_load();
     league_active = 0;
     world_return_training = 0;
+    world_return_mg = 0;
     palettes_title();
     memcpy(&pal_base_obj[SPR_PAL_BALL << 2], ball_pal, sizeof(ball_pal));
     banked_sprite_data(0, SPRITES_TILE_COUNT, sprites_tiles, BANK(sprites));

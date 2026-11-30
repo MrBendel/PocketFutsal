@@ -28,8 +28,13 @@
 #define LE_CHAMPION 4
 #define LE_SEASON_END 5
 
-// Starting spawn inside the Clubhouse Lobby (tile coords * 8 px).
+// Interior room IDs (and future overworld).
 #define ROOM_CLUBHOUSE 0
+#define ROOM_LOCKER 1
+#define ROOM_GYM 2
+#define ROOM_TUNNEL 3
+#define ROOM_COUNT 4
+
 #define CLUBHOUSE_SPAWN_X 72
 #define CLUBHOUSE_SPAWN_Y 96
 #define DIR_DOWN 0
@@ -60,6 +65,7 @@ extern uint8_t league_kind;           // LEAGUE_FUTSAL or LEAGUE_FUTNET
 extern uint8_t league_last_event;     // LE_* shown on returning to STATE_WORLD
 extern uint8_t league_last_rank;      // 1..4 final rank when a season completes
 extern uint8_t world_return_training; // 1 when Training was entered from STATE_WORLD
+extern uint8_t world_return_mg;       // 1 when a Mini Game was launched from Training Gym room
 
 void league_reset_all(void) BANKED;
 void league_launch(uint8_t kind) BANKED;

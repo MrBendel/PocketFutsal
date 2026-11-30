@@ -44,6 +44,9 @@ import * as MG_SHOOTOUT from './art/mg_shootout.mjs';
 import * as MG_SLALOM from './art/mg_slalom.mjs';
 import { campusTiles, portraitTiles } from './world-art.mjs';
 import * as WORLD_CLUBHOUSE from './art/world_clubhouse.mjs';
+import * as WORLD_LOCKER from './art/world_locker.mjs';
+import * as WORLD_GYM from './art/world_gym.mjs';
+import * as WORLD_TUNNEL from './art/world_tunnel.mjs';
 const MINIGAME_ART = [
   ['machine', MG_MACHINE], ['juggle', MG_JUGGLE],
   ['shootout', MG_SHOOTOUT], ['slalom', MG_SLALOM],
@@ -109,6 +112,9 @@ export const ASSETS = [
   { name: 'campus_sprites', bank: true, ascii: campusTiles(), src: 'tools/world-art.mjs', deps: ['artwork/players/campus/v2/campus.json'] },
   { name: 'portraits32', bank: true, ascii: portraitTiles(), src: 'tools/world-art.mjs', deps: ['artwork/players/portraits/v2/portraits-32x33.json'] },
   { name: 'world_clubhouse_bg', bank: true, ascii: WORLD_CLUBHOUSE.BG.tiles, map: WORLD_CLUBHOUSE.BG, mapBase: 80, src: 'tools/art/world_clubhouse.mjs' },
+  { name: 'world_locker_bg', bank: true, ascii: WORLD_LOCKER.BG.tiles, map: WORLD_LOCKER.BG, mapBase: 80, src: 'tools/art/world_locker.mjs' },
+  { name: 'world_gym_bg', bank: true, ascii: WORLD_GYM.BG.tiles, map: WORLD_GYM.BG, mapBase: 80, src: 'tools/art/world_gym.mjs' },
+  { name: 'world_tunnel_bg', bank: true, ascii: WORLD_TUNNEL.BG.tiles, map: WORLD_TUNNEL.BG, mapBase: 80, src: 'tools/art/world_tunnel.mjs' },
 ];
 
 /** "player walk down", 4 -> ["player walk down (1).png", ..., "player walk down (4).png"] */

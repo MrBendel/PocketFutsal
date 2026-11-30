@@ -20,6 +20,7 @@ uint8_t league_kind;
 uint8_t league_last_event;
 uint8_t league_last_rank;
 uint8_t world_return_training;
+uint8_t world_return_mg;
 
 static const char *const div_names[DIV_COUNT] = {
     "DIV 3 LOCAL",
@@ -69,6 +70,7 @@ void league_reset_all(void) BANKED {
     league_last_event = LE_NONE;
     league_last_rank = 0;
     world_return_training = 0;
+    world_return_mg = 0;
 }
 
 void league_div_name(uint8_t div, char *buf) BANKED {

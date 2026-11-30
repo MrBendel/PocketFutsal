@@ -98,7 +98,7 @@ void progress_load(void) BANKED {
         if (leagues[k].division >= DIV_COUNT) leagues[k].division = DIV_3;
         if (leagues[k].matchday >= CLUB_COUNT - 1) leagues[k].matchday = 0;
     }
-    world_room = s.room;
+    world_room = s.room < ROOM_COUNT ? s.room : ROOM_CLUBHOUSE;
     world_px = s.px ? s.px : CLUBHOUSE_SPAWN_X;
     world_py = s.py ? s.py : CLUBHOUSE_SPAWN_Y;
     world_dir = s.dir < 4 ? s.dir : DIR_UP;
