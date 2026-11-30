@@ -68,6 +68,7 @@
 #define SHOT_LOB 3
 #define SHOT_DROP 4
 #define SHOT_GOLD 5  // both buttons, a slam coming: a gold slam
+#define SHOT_POP 6   // B on the other side's ball: a control touch, up in front of you
 // Readying a strike plants you until it goes, and you can only ready one with the
 // ball coming your way (or loose in your half). Your meter fills only as you press
 // (YOU_TAP each press, the first too) and stays till the strike or SELECT; the CPU's

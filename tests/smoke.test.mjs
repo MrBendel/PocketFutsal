@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import {
   assert, matchGolden, settle, bootToTitle, startGame, served, FRAME_LIMIT,
-  TITLE, PLAY, GAME_OVER, YOU, CPU, SHOT_NONE, SHOT_POWER, SHOT_CURVE, SHOT_LOB, SHOT_DROP, SHOT_GOLD,
+  TITLE, PLAY, GAME_OVER, YOU, CPU, SHOT_NONE, SHOT_POWER, SHOT_CURVE, SHOT_LOB, SHOT_DROP, SHOT_GOLD, SHOT_POP,
   CHARGE_MAX, TAP_CHARGE, TAP_MAX, YOU_TAP, MOVE_KICK, MOVE_VOLLEY, MOVE_HEADER, MOVE_BICYCLE, MOVE_SLIDE, MOVE_DOWN, MOVE_CONTROL,
   PHASE_SERVE, PHASE_TOSS, PHASE_RALLY, HALFWAY, POINT_NET, POINT_OUT, POINT_BOUNCE, POINT_TOUCHES, POINT_FAULT, COURT_NEAR, CENTER_X,
   px, at, set16, placeBall, placePlayer,
@@ -322,9 +322,35 @@ test('every strike arcs over the net', () => {
   }
 });
 
-test('B is a curve: set off wide, it bends in to the side you hold', () => {
+test('B on the CPU\'s ball pops it up in front of you, queued as it comes, you free to run to it; A then attacks', () => {
+  const emu = quietRally();
+  ballAt(emu, 100, 120, 10, 0, 24);  // coming, 20 px to your right
+  emu.tap('B');
+  assert.equal(at(emu, 'pl_shot', YOU), SHOT_POP, 'queued: a pop');
+  const x0 = at(emu, 'pl_x', YOU, 'i16');
+  emu.hold('RIGHT', 6);
+  assert.ok(at(emu, 'pl_x', YOU, 'i16') > x0, 'not planted: you run to it');
+  emu.hold('', 1);  // (let go)
+  emu.until((e) => e.v('last_touch') === YOU, 120, 'the pop');
+  assert.equal(at(emu, 'pl_last_move', YOU), MOVE_CONTROL, 'the control touch');
+  assert.equal(emu.v('ball_pop'), 1, 'up in front of you');
+  assert.equal(emu.v('holder'), YOU, 'still your side');
+  emu.until((e) => e.v('ball_vz', 'i16') < 0, 120, 'coming down');
+  for (let k = 0; k < 4; k++) emu.tap('A');
+  emu.until((e) => at(e, 'pl_shots', YOU) > 1 || e.v('goal_timer'), 120, 'the attack');
+  assert.equal(at(emu, 'pl_shots', YOU), 2, 'two touches');
+  assert.equal(emu.v('ball_power'), 1, 'charged off your own pop: a slam, on fire');
+  // A pop queued, A instead: an attack.
+  const e2 = quietRally();
+  ballAt(e2, 80, 150, 0, 0, 30);
+  e2.tap('B').tap('A');
+  assert.equal(at(e2, 'pl_shot', YOU), SHOT_POWER, 'changed your mind: A');
+});
+
+test('B is a curve (your second touch): set off wide, it bends in to the side you hold', () => {
   const emu = quietRally();
   ballAt(emu, 80, 150, 0, 0, 30);
+  emu.write8(emu.symbols.addr('last_touch'), YOU);  // your own ball: B is a curve (on the CPU's, a pop)
   emu.tap('B').tap('B');
   assert.equal(at(emu, 'pl_shot', YOU), SHOT_CURVE);
   emu.until((e) => { e.hold('RIGHT', 1); return at(e, 'pl_shots', YOU) > 0; }, 80, 'the strike');
@@ -340,6 +366,7 @@ test('a struck ball leaves a trail: red off A, blue off B, longer charged; it fa
   for (const [button, kind, pal] of [['A', 1, 3], ['B', 2, 4]]) {
     const emu = quietRally();
     ballAt(emu, 80, 150, 0, 0, 30);
+    emu.write8(emu.symbols.addr('last_touch'), YOU);  // your own ball: B is a curve (on the CPU's, a pop)
     emu.tap(button);
     for (let k = 0; k < 8; k++) emu.tap(button);
     emu.until((e) => at(e, 'pl_shots', YOU) > 0, 80, 'the strike');
@@ -403,6 +430,7 @@ test('no HUD in a rally: the score box (faces, points) before each serve, a bann
 
 test('a quick roll (A, B or B, A) is a lob or a drop shot, and it stays one; the other button later calls the strike off', () => {
   let emu = quietRally();
+  emu.write8(emu.symbols.addr('last_touch'), YOU);  // (B on your own ball: a curve)
   ballAt(emu, 80, 150, 0, 0, -40);  // going away: nothing to strike yet
   emu.tap('A').tap('B');
   assert.equal(at(emu, 'pl_shot', YOU), SHOT_LOB, 'A, B: a lob');
@@ -415,6 +443,7 @@ test('a quick roll (A, B or B, A) is a lob or a drop shot, and it stays one; the
   emu.tap('B');
   assert.equal(at(emu, 'pl_shot', YOU), SHOT_NONE, 'B later: called off');
   emu = quietRally();
+  emu.write8(emu.symbols.addr('last_touch'), YOU);  // (B on your own ball: a curve)
   ballAt(emu, 80, 150, 0, 0, -40);
   emu.tap('B').tap('A');
   assert.equal(at(emu, 'pl_shot', YOU), SHOT_DROP, 'B, A: a drop shot');
@@ -422,6 +451,7 @@ test('a quick roll (A, B or B, A) is a lob or a drop shot, and it stays one; the
   assert.equal(at(emu, 'pl_shot', YOU), SHOT_DROP, 'B again: still a drop shot');
   for (const [first, other] of [['A', 'B'], ['B', 'A']]) {
     emu = quietRally();
+    emu.write8(emu.symbols.addr('last_touch'), YOU);  // (B on your own ball: a curve)
     ballAt(emu, 80, 150, 0, 0, -40);
     emu.tap(first).tap(first).idle(20).tap(other);
     assert.equal(at(emu, 'pl_shot', YOU), SHOT_NONE, `${first} readied, ${other} later: called off`);
@@ -430,6 +460,7 @@ test('a quick roll (A, B or B, A) is a lob or a drop shot, and it stays one; the
     assert.equal(at(emu, 'pl_shot', YOU), first === 'A' ? 2 : 1, 'then it readies afresh');
   }
   emu = quietRally();
+  emu.write8(emu.symbols.addr('last_touch'), YOU);  // (B on your own ball: a curve)
   ballAt(emu, 80, 60, 0, 0, -10);  // far off in the CPU's half: nothing to strike yet
   emu.tap('A').tap('B').idle(40);
   ballAt(emu, 82, 184);  // in reach: struck now
@@ -572,6 +603,7 @@ test('a slam by the button: A red, B blue (bending), both gold (faster; only a f
     set16(emu, 'ball_vx', 4);
     emu.write8(emu.symbols.addr('ball_lob'), 1);
     standAtMeet(emu);  // the slam spot shows
+    if (first === 'B') emu.write8(emu.symbols.addr('last_touch'), YOU);  // (B: on your own ball, or it's a pop)
     emu.tap(first);
     if (second) emu.tap(second);
     const queued = at(emu, 'pl_shot', YOU);
@@ -679,9 +711,10 @@ test('a lob and a smash carry on back off their bounce: a lob over the CPU goes 
   assert.equal(at(over, 'pl_shots', CPU), 0, 'never reached');
 });
 
-test('B then A is a drop shot, just over the net and barely bouncing: unreached, your point', () => {
+test('B then A is a drop shot (your second touch), just over the net and barely bouncing: unreached, your point', () => {
   const emu = quietRally();
   ballAt(emu, 80, 150, 0, 0, 30);
+  emu.write8(emu.symbols.addr('last_touch'), YOU);  // your own ball: B is a curve (on the CPU's, a pop)
   emu.tap('B').tap('A');
   assert.equal(at(emu, 'pl_shot', YOU), SHOT_DROP);
   emu.until((e) => at(e, 'pl_shots', YOU) > 0, 80, 'the drop shot');
@@ -1253,6 +1286,7 @@ test('the net stands in front of what is behind it: a ball low in the far half, 
 test('screen: a curve trail', () => {
   const emu = quietRally();
   ballAt(emu, 80, 150, 0, 0, 30);
+  emu.write8(emu.symbols.addr('last_touch'), YOU);  // your own ball: B is a curve (on the CPU's, a pop)
   emu.tap('B');
   for (let k = 0; k < 8; k++) emu.tap('B');
   emu.until((e) => { e.hold('RIGHT', 1); return at(e, 'pl_shots', YOU) > 0; }, 80, 'the strike');

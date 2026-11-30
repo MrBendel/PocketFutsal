@@ -459,7 +459,7 @@ static void draw(void) {
     // sliding: it stays where it was, the aim locked. The slide's frames were the
     // match's busiest. Nor a press's, A or B: readying's a busy frame, a ball coming;
     // with the marker one went 68.6k. It shows a frame or two on.)
-    if (pl_shot[SIDE_YOU] && !goal_timer && (phase == PHASE_RALLY || server == SIDE_YOU)) {
+    if (pl_shot[SIDE_YOU] && pl_shot[SIDE_YOU] != SHOT_POP && !goal_timer && (phase == PHASE_RALLY || server == SIDE_YOU)) {
         if ((frame_count & 1) || (uint8_t)frame_count == flight_frame || (joy_pressed & (J_A | J_B)) || pl_move_timer[SIDE_YOU]) return;
         aim_point(SIDE_YOU);
         set_sprite_tile(OAM_AIM, S_AIM);
@@ -703,9 +703,10 @@ static void aim_true(uint8_t tru, int16_t t) {
 // A clean strike: the readied shot, shaped by the ball's height (move).
 static void control(uint8_t i);
 static void strike(uint8_t i, uint8_t move) {
-    if (play_mode == PM_JUGGLE) {  // keepy-uppy: up again in front of you
+    // B's pop (or keepy-uppy's every touch): the control touch, up in front of you.
+    if (pl_shot[i] == SHOT_POP || play_mode == PM_JUGGLE) {
         control(i);
-        mini_touch(move);
+        if (play_mode == PM_JUGGLE) mini_touch(move);
         return;
     }
     ball_smash = 0;
@@ -1580,6 +1581,11 @@ void play_update(void) BANKED {
         pl_charge[SIDE_YOU] = CHARGE_MAX;
         sfx_play(SFX_POWER);
     } else if (joy_pressed & (J_A | J_B)) {
+        // A pop queued: A attacks instead (a first press again); B again, nothing.
+        if (pl_shot[SIDE_YOU] == SHOT_POP) {
+            if (joy_pressed & J_A) pl_shot[SIDE_YOU] = 0;
+            else joy_pressed &= ~J_B;
+        }
         uint8_t b = !(joy_pressed & J_A);
         if (phase == PHASE_SERVE) {
             if (server == SIDE_YOU && !serve_timer) {
@@ -1615,6 +1621,12 @@ void play_update(void) BANKED {
                 unready(SIDE_YOU);
                 sfx_play(SFX_TOUCH);
             }
+        } else if (b && phase == PHASE_RALLY && last_touch != SIDE_YOU && !pl_move_timer[SIDE_YOU]) {
+            // B on the other side's ball: pop it up in front of you (playtest 2026-11-29:
+            // "the no but press return is not obvious and hard to pull off ... B pop the
+            // ball and A attack"). Queued till it comes, you free to run to it; a curve's
+            // B on your own pop coming down (the branch below, last_touch yours).
+            pl_shot[SIDE_YOU] = SHOT_POP;
         } else if (phase == PHASE_RALLY && !pl_move_timer[SIDE_YOU]) {
             ready(SIDE_YOU, b);  // the kick (or the first press of a power-up)
             you_first = b;
@@ -1626,7 +1638,7 @@ void play_update(void) BANKED {
             }
         }
     }
-    if (pl_shot[SIDE_YOU] && phase == PHASE_RALLY && (joy_pressed & (J_A | J_B)) && last_touch != SIDE_YOU)
+    if (pl_shot[SIDE_YOU] && pl_shot[SIDE_YOU] != SHOT_POP && phase == PHASE_RALLY && (joy_pressed & (J_A | J_B)) && last_touch != SIDE_YOU)
         you_planted = 1;
     // Queued (or serving), LEFT or RIGHT sets your aim, UP or DOWN how deep, and
     // they stick.

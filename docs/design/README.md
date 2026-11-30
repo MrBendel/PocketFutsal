@@ -5,6 +5,17 @@ Tennis: singles, top down, a net between the halves. The ball is always loose, e
 touch is a strike, and the skill is in reading where the ball goes and charging the
 right strike early. Proposals, not decisions: change freely.
 
+## B pops, A attacks (2026-11-29)
+
+Playtest: "the no but press return is not obvious and hard to pull off. I wonder how we
+can have B pop the ball and A attack." B on a ball from the other side (your first
+touch) now queues a pop (SHOT_POP): when it reaches you, the match's control touch puts
+it up in front of you; you aren't planted, so you run to it meanwhile, and there's no
+landing marker. A attacks as before (A after B changes your mind). B on your own pop
+coming down is the curve, so a curve is a second touch now (as are B-then-A drop shots
+and blue slams); A and B together is still a drop shot, and the serve's B still a curve.
+The free touch, letting it reach you with nothing readied, is still there.
+
 ## Character select (2026-11-29)
 
 FUTNET on the title goes to PLAYER SELECT (src/select.c): the four characters' 16x16

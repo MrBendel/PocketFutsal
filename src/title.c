@@ -88,7 +88,7 @@ static void draw_hint(void) {
          game_mode == MODE_CAREER ? "CLIMB LEAGUES & TRAIN!"
          : game_mode == MODE_TRAINING ? "6 DRILLS TO LEVEL UP"
                                       : game_mode ? "A: SHOOT/SLIDE  B: PASS"
-                                                  : "A: POWER  B: CURVE",
+                                                  : "A: ATTACK  B: POP / CURVE",
          title_hint_tile, TITLE_PAL_HINT);
 }
 
