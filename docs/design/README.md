@@ -312,7 +312,13 @@ The RPG side: your player has four stats, raised by playing training mini games,
      it; a point a touch, two a header; down (the first bounce) ends it. Its 1v1 is off for
      now: no bounces at all needs a CPU that plays volleys, which the match's doesn't.
   4. **Shootout**: score on the CPU, then keep its shots out: timing, and guessing the
-     direction it will shoot. Low/high saves use the generated keeper cycle:
+     direction it will shoot. Since 2026-11-29 on the futsal engine (src/futsal_mini.c,
+     FM_SHOOTOUT): your kick from the spot at the top goal is futsal's own shot (A held
+     charges, the d-pad aims), a red in goal committing to a guess as you strike (weighted
+     to where you've shot) and diving with futsal's slide; a save if it's within 9 px as
+     the ball crosses the line, so a full one in the corner beats it. Then its kick at the
+     bottom goal, you in goal: the d-pad and A dive. The keeper-dive art below was the
+     earlier version's: Low/high saves use the generated keeper cycle:
      ready, plant, push-off, reach, descent, landing and recovery. The leading hand
      meets the existing shot target; inputs and save deadlines retain their rules.
      Shooter and keeper use the generated win/loss reactions after each kick,

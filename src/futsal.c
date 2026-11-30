@@ -201,6 +201,7 @@ static uint16_t distance(uint8_t i,int16_t x,int16_t y) __naked {
     __endasm;
 }
 static void hud(void) {
+    if(fs_mode)return;  // a mini game: the shell's HUD row
     char line[] = "BLUE 0 - 0 RED  WATCH";
     line[5] += score[0]; line[9] += score[1];
     if (!fs_spectator) { line[15]='P'; line[16]='L'; line[17]='A'; line[18]='Y'; line[19]=' '; }
@@ -646,6 +647,9 @@ static void ball_update(void) {
         }
     }
 }
+// For the mini games (futsal_mini.c): a player's step toward (tx, ty), and the slide (a keeper's dive).
+void fs_step(uint8_t i,int16_t tx,int16_t ty) BANKED { step_player(i,tx,ty); }
+void fs_dive(uint8_t i,int16_t tx,int16_t ty) BANKED { tackle_at(i,tx,ty); }
 void futsal_enter(void) BANKED {
     uint8_t buf[FUTSAL_PITCH_MAP_W*8];  // eight rows at a time
     palettes_futsal();
@@ -715,6 +719,7 @@ void futsal_update(void) BANKED {
         futsal_goals_step();
         futsal_goals_draw(fs_cam_y);
         if(!fs_frame_timer){
+            if(fs_mode)return;  // a mini game sets the next ball up itself
             // The restart on a frame of its own; the goal's reset and the redraw follow.
             kickoff(fs_frame_goal^1);fs_hud_pending=fs_redraw_only=1;return;
         }
@@ -778,7 +783,7 @@ void futsal_update(void) BANKED {
     // contested touch now that the dribbled ball has its own position.
     for(k=0;k<4;k++) {
         i=k^(fs_sim_ticks&2);
-        if(fs_mode&&i)continue;  // a mini game (futsal_mini.c): you alone
+        if(fs_mode&&!(fs_show&(1<<i)))continue;  // a mini game (futsal_mini.c): only those in it
         fs_moving[i]=0;
         if(fs_tackling[i]&&!--fs_tackling[i]){
             // Missed: down on the floor a moment (a won slide gets straight up).
@@ -791,7 +796,7 @@ void futsal_update(void) BANKED {
         if(fs_cooldown[i]) fs_cooldown[i]--; if(fs_action[i]) fs_action[i]--; if(fs_burst[i]) fs_burst[i]--; if(fs_dodge[i]) fs_dodge[i]--;
         if(fs_aerial[i]){aerial_update(i);continue;}
         if(fs_down[i]){fs_down[i]--;step_player(i,fs_pl_x[i],fs_pl_y[i]);continue;}
-        if(i!=human) ai(i);
+        if(i!=human){if(fs_mode)fs_mini_ai(i);else ai(i);}
         else {
             dx=((joy&J_RIGHT)!=0)-((joy&J_LEFT)!=0);dy=((joy&J_DOWN)!=0)-((joy&J_UP)!=0);
             // A quick tap on a paced-out frame is delivered on the next

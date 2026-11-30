@@ -49,7 +49,7 @@ void futsal_draw(void) BANKED {
         static uint8_t i,n,tile,pal,pose,y,x;
         static int16_t sy;
         i=order[slot];n=(slot<<2)+2;if(n>=fs_ball_oam)n++;
-        if(fs_mode&&i){move_sprite(23+i,0,0);continue;}  // a mini game: you alone (its sprites the mini game's)
+        if(fs_mode&&!(fs_show&(1<<i))){move_sprite(23+i,0,0);continue;}  // a mini game: you alone (its sprites the mini game's)
         y=(uint16_t)fs_pl_y[i]>>4;x=(uint16_t)fs_pl_x[i]>>4;sy=fs_projection_y[y]-fs_cam_y;
         if(i==fs_ctrl){marker_x=x+4;marker_y=sy-18;}
         move_sprite(23+i,x+4,sy+12);

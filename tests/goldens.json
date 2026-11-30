@@ -12,9 +12,6 @@
   "menu-training": "6ed4de39",
   "training-hub": "945e8db4",
   "minigame-results": "4b3a4c05",
-  "shootout-aim": "159cf828",
-  "shootout-dive": "0ff53247",
-  "shootout-goal": "2855ddf2",
   "training-hub-scrolled": "0af74be9",
   "slam-zone": "5802d92a",
   "power-meter": "54392ddc",
@@ -34,5 +31,6 @@
   "world-gym": "714e5225",
   "world-tunnel": "55af3ecd",
   "juggle-play": "51b5e3cf",
-  "slalom-live": "d7852721"
+  "slalom-live": "d7852721",
+  "shootout-aim": "6aa647b4"
 }

@@ -39,7 +39,6 @@ import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { FUTSAL_PITCH, FUTSAL_ZONE, FUTSAL_GOAL, PITCH, WALL_PITCH, HUD_TILES, SPRITE_TILES, asciiTile } from './tile-art.mjs';
 import * as MG_MACHINE from './art/mg_machine.mjs';
-import * as MG_SHOOTOUT from './art/mg_shootout.mjs';
 import { campusTiles, portraitTiles } from './world-art.mjs';
 import * as WORLD_CLUBHOUSE from './art/world_clubhouse.mjs';
 import * as WORLD_LOCKER from './art/world_locker.mjs';
@@ -47,7 +46,6 @@ import * as WORLD_GYM from './art/world_gym.mjs';
 import * as WORLD_TUNNEL from './art/world_tunnel.mjs';
 const MINIGAME_ART = [
   ['machine', MG_MACHINE],
-  ['shootout', MG_SHOOTOUT],
 ];
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -89,8 +87,6 @@ export const ASSETS = [
   { name: 'ball_extra', bank: true, ascii: BALL_EXTRA, src: 'artwork/ball/v1/ball.json' },
   // The players' frames, both views (VRAM bank 1).
   { name: 'players', bank: true, ascii: fullTiles('spiky'), src: 'artwork/players/roster/spiky/player.json' },
-  {name:'shootout_keeper',bank:true,ascii:KEEPER_TILES,src:'tools/shootout-player-art.mjs',deps:['artwork/players/keeper-dive/study-v1/native-32x24.json']},
-  {name:'shootout_reactions',bank:true,ascii:SHOOTOUT_REACTIONS,src:'tools/shootout-player-art.mjs',deps:['tools/player-art.mjs','artwork/players/roster/reactions/study-v2/native-16x24.json']},
   ...CHARACTERS.map(id => ({ name: `futsal_${id}`, bank: true, ascii: basicTiles(id), src: `artwork/players/roster/${id}/player.json` })),
   ...CHARACTERS.map(id => ({ name: `action_${id}`, bank: true, ascii: actionTiles(id), src: `artwork/players/roster/${id}/player.json` })),
   {name:'futsal_reactions',bank:true,ascii:REACTION_TILES,src:'tools/reaction-art.mjs',deps:CHARACTERS.map(id=>`artwork/players/roster/${id}/player.json`)},

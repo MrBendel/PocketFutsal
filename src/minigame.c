@@ -14,9 +14,9 @@
 #include "progress.h"
 #include "sprites.h"
 #include "players.h"
-#include "scene_text.h"
 #include "play_mini.h"
 #include "futsal_mini.h"
+#include "scene_text.h"  // (after the rest: its static function's debug name, numbered by what's before it, clashed with another scene's)
 
 uint8_t mg_id, mg_vs, mg_phase, mg_run, mg_paused, mg_hud_dirty, mg_won, mg_new_best;
 uint16_t mg_timer, mg_score;
@@ -56,8 +56,8 @@ static const char *const brief[MG_COUNT][4] = {
      "HITS IN A ROW SCORE MORE!"},
     {"KEEP IT UP! A OR B AS IT COMES", "DOWN: A KICK, A VOLLEY OR A HEADER", "(2) BY ITS HEIGHT. D-PAD STEERS.",
      "IT TOUCHES DOWN, IT'S OVER!"},
-    {"FIVE PENALTIES EACH. SHOOTING:", "AIM WITH D-PAD, A FOR POWER.", "IN GOAL: READ THE CPU AND PRESS",
-     "D-PAD + A TO DIVE. TIMING!"},
+    {"FIVE PENALTIES EACH. SHOOTING:", "HOLD A, D-PAD AIMS, LET GO.", "IN GOAL: D-PAD + A DIVES",
+     "THAT WAY. READ THE KICKER!"},
     {"DRIBBLE THROUGH THE SIX GATES", "AND SCORE! CLIP A CONE AND YOU", "LOSE THE BALL. MISS A GATE: +2S.",
      "GOLD 6S  SILVER 8S  BRONZE 11S"},
     {"SQUASH! 1V1 TO 5, OR SOLO.", "PLAY FUTNET OFF THE WALL: TAKE", "TURNS, ONE BOUNCE EACH.",
@@ -113,8 +113,8 @@ static void game_enter(void) {
         case MG_JUGGLE:
         case MG_WALL:
         case MG_RALLY: mini_enter(); break;
-        case MG_SHOOTOUT: mg_shootout_enter(); break;
-        case MG_SLALOM: fs_mini_enter(); break;  // on the futsal engine (futsal_mini.c)
+        case MG_SHOOTOUT:  // on the futsal engine (futsal_mini.c)
+        case MG_SLALOM: fs_mini_enter(); break;
     }
 }
 static void game_update(void) {
@@ -123,7 +123,7 @@ static void game_update(void) {
         case MG_JUGGLE:
         case MG_WALL:
         case MG_RALLY: mini_update(); break;
-        case MG_SHOOTOUT: mg_shootout_update(); break;
+        case MG_SHOOTOUT:
         case MG_SLALOM: fs_mini_update(); break;
     }
 }
