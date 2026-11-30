@@ -150,7 +150,7 @@ void palettes_title(void) BANKED;
 #define PLAY_PAL_FIELD 0  // the court, its lines, the floor round it, the goals
 #define PLAY_PAL_BOARD 1  // the boards along the top and bottom
 #define PLAY_PAL_NET 4    // the net's tile rows: the field's, the band behind it color 0
-#define PLAY_PAL_WALL 5   // the wall mini games' wall (src/play_wall.c)
+#define PLAY_PAL_WALL 5   // the wall mini games' wall (src/play_mini.c)
 #define PLAY_PAL_PANEL 7  // and a lit panel on it
 void palettes_play(void) BANKED;
 void palettes_futsal(void) BANKED;

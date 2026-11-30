@@ -1,4 +1,4 @@
-// WALL RALLY (src/play_wall.c): the match at a wall. Against the CPU it's squash:
+// WALL RALLY (src/play_mini.c): the match at a wall. Against the CPU it's squash:
 // the match as it is, the CPU's half drawn folded onto yours (the CPU beside you,
 // facing the wall), first to 5. Alone, the ball comes back off the wall to you:
 // rebounds in a row, three misses.
@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { assert, matchGolden, FRAME_LIMIT, px, set16, at, placeBall, placePlayer, YOU, CPU, PHASE_RALLY } from './helpers.mjs';
 import { startMinigame, goLive, toResults, MG, MG_PH, MG_RUN } from './mg_helpers.mjs';
 
-const PM_SQUASH = 1, PM_WALL = 2;
+const PM_SQUASH = 2, PM_WALL = 3;
 const OAM_PLAYER_SHADOW = 15;
 
 function readDetail(e) {

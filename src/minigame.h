@@ -123,8 +123,6 @@ void mg_load_bg(const uint8_t *tiles, uint8_t n, const uint8_t *map, const uint8
 void mg_load_spr(const uint8_t *tiles, uint8_t n, uint8_t bank) BANKED;
 
 // --- the games ---
-void mg_machine_enter(void) BANKED;
-void mg_machine_update(void) BANKED;
 void mg_juggle_enter(void) BANKED;
 void mg_juggle_update(void) BANKED;
 void mg_shootout_enter(void) BANKED;

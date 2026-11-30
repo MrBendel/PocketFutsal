@@ -8,7 +8,7 @@
 #include "game.h"
 #include "futnet_core.h"
 #include "play_ai.h"
-#include "play_wall.h"
+#include "play_mini.h"
 
 static int16_t abs16(int16_t v) { return v < 0 ? -v : v; }
 static int16_t clamp16(int16_t v, int16_t lo, int16_t hi) { return v < lo ? lo : v > hi ? hi : v; }

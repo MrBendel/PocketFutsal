@@ -12,9 +12,6 @@
   "menu-training": "27cd2bc9",
   "training-hub": "945e8db4",
   "minigame-results": "4b3a4c05",
-  "mg-machine-start": "4f34bca7",
-  "mg-machine-firing": "1ca34c72",
-  "mg-machine-return": "65335196",
   "juggle-play": "9c912ed0",
   "juggle-perfect": "ffb1ec73",
   "juggle-milestone": "36c658a5",
@@ -34,5 +31,6 @@
   "wall-live": "305ebbe3",
   "rally-vs-live": "2405005b",
   "wall-hit": "61a45f20",
-  "rally-solo-live": "8c9b7ef9"
+  "rally-solo-live": "8c9b7ef9",
+  "mg-machine-firing": "22dd2e81"
 }

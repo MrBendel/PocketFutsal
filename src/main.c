@@ -14,7 +14,7 @@
 #include "input.h"
 #include "gfx.h"
 #include "game.h"
-#include "play_wall.h"
+#include "play_mini.h"
 
 uint8_t game_state = STATE_NONE;
 uint8_t next_state = STATE_TITLE;
@@ -46,7 +46,7 @@ static void enter_next_state(void) {
     switch (game_state) {
         case STATE_TITLE: title_enter(); break;
         case STATE_PLAY:
-            if (play_mode) play_mode = cpu_idle = 0;  // a match, after a wall mini game (play_wall.c)
+            if (play_mode) play_mode = cpu_idle = 0;  // a match, after a mini game on it (play_mini.c)
             play_enter();
             break;
         case STATE_FUTSAL: futsal_enter(); break;
