@@ -586,7 +586,7 @@ static void struck(uint8_t i, uint8_t move, uint8_t frames) {
         cpu_from_y = PX(pl_y[SIDE_CPU]);
     }
     phase = PHASE_RALLY;
-    if (++touches > 2 && !goal_timer) point(i ^ 1, POINT_TOUCHES);
+    if (++touches > 2 && !goal_timer && play_mode != PM_JUGGLE) point(i ^ 1, POINT_TOUCHES);
     if (move != MOVE_SLIDE) {
         pl_face[i] = PX(ball_x) < PX(pl_x[i]);
         pl_move[i] = move;
@@ -701,7 +701,13 @@ static void aim_true(uint8_t tru, int16_t t) {
 }
 
 // A clean strike: the readied shot, shaped by the ball's height (move).
+static void control(uint8_t i);
 static void strike(uint8_t i, uint8_t move) {
+    if (play_mode == PM_JUGGLE) {  // keepy-uppy: up again in front of you
+        control(i);
+        mini_touch(move);
+        return;
+    }
     ball_smash = 0;
     uint8_t was_pop = ball_pop, was_lob = ball_lob;
     aim_point(i);
@@ -1147,7 +1153,7 @@ static void player_update(uint8_t i, int8_t dx, int8_t dy) {
         return;
     }
     // Unready, and it reaches you: you control it; on fire, it knocks you down.
-    if (ax <= 6 && rel_fwd >= -3 && rel_fwd <= 4 && rel_z < 20 && coming(i) && in_half(i) && ball_speed() >= SLOW) {
+    if (ax <= 6 && rel_fwd >= -3 && rel_fwd <= 4 && rel_z < 20 && coming(i) && in_half(i) && ball_speed() >= SLOW && play_mode != PM_JUGGLE) {
         if (ball_power) knock_down(i);
         else control(i);
     }
@@ -1328,7 +1334,7 @@ static void landed(void) {
         point(holder ^ 1, POINT_NET);
     } else if (ball_serve || (box && (serve_right ? PX(ball_x) > CENTER_X : PX(ball_x) < CENTER_X))) {
         point(server ^ 1, POINT_FAULT);  // short, or in but not in the box diagonally across
-    } else if (++ball_landings >= 2 || !ball_vz) {
+    } else if (++ball_landings >= 2 - (play_mode == PM_JUGGLE) || !ball_vz) {  // keepy-uppy: down is out
         point(holder ^ 1, POINT_BOUNCE);
     }
 }

@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { assert, matchGolden, FRAME_LIMIT, px, set16, at, placeBall, placePlayer, YOU, CPU, PHASE_RALLY } from './helpers.mjs';
 import { startMinigame, goLive, toResults, MG, MG_PH, MG_RUN } from './mg_helpers.mjs';
 
-const PM_SQUASH = 2, PM_WALL = 3;
+const PM_SQUASH = 3, PM_WALL = 4;
 const OAM_PLAYER_SHADOW = 15;
 
 function readDetail(e) {

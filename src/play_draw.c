@@ -281,7 +281,7 @@ void play_draw(void) BANKED {
         pl_oam[far] = ball_oam == 8 ? 4 : 5;
     }
     for (uint8_t i = 0; i < 2; i++) {
-        if (i && play_mode && play_mode != PM_SQUASH) {  // alone, or the machine's: no CPU (play_mini.c draws the machine)
+        if (i && PM_NO_CPU) {  // alone, or the machine's: no CPU (play_mini.c draws the machine)
             for (uint8_t k = 0; k < 4; k++) shadow_OAM[pl_oam[1] + k].y = 0;
             shadow_OAM[OAM_SLIDE_X + 2].y = shadow_OAM[OAM_SLIDE_X + 3].y = 0;
             shadow_OAM[OAM_PLAYER_SHADOW + 2].y = shadow_OAM[OAM_PLAYER_SHADOW + 3].y = 0;

@@ -1,6 +1,5 @@
 #pragma bank 255
-// The mini games on the match (play_mini.h): BALL MACHINE, WALL RALLY (squash
-// against the CPU, or alone), TARGET WALL. The players, their strikes, slides and
+// The mini games on the match (play_mini.h): BALL MACHINE, KEEPY-UPPY (alone), WALL RALLY (squash against the CPU, or alone), TARGET WALL. The players, their strikes, slides and
 // aim, the ball and its rules are the match's (play.c); here only what each game
 // adds: its art, the machine's feeds, the wall's panels, the scores, the clock, the
 // HUD row, and the end.
@@ -56,6 +55,7 @@ static uint8_t shown[4];
 static uint16_t shown_points;
 
 #define WALL_RALLY_TO 5   // squash: first to 5
+#define JUGGLE_SIDE 6     // SUB a frame: a touch with the d-pad held that way
 #define MINI_LIVES 3      // solo rally, the machine: three misses
 #define MINI_GOAL 50      // a point's pause alone (the match's is 110)
 #define WALL_SECONDS 60   // TARGET WALL's clock
@@ -265,6 +265,18 @@ void mini_draw(void) BANKED {
     }
 }
 
+// --- keepy-uppy (PM_JUGGLE): your touch, play.c's control() just made: up again in
+// front of you, the d-pad held steering it; its pose the strike's (a kick, a volley,
+// a header: by the ball's height). A point a touch, two a header. ---
+void mini_touch(uint8_t move) BANKED {
+    if (move == MOVE_BICYCLE) move = MOVE_HEADER;
+    pl_move[SIDE_YOU] = move;
+    ball_vx = joy & J_LEFT ? -JUGGLE_SIDE : joy & J_RIGHT ? JUGGLE_SIDE : 0;
+    ball_vy = joy & J_UP ? -JUGGLE_SIDE : joy & J_DOWN ? JUGGLE_SIDE : 0;
+    wall_points += move == MOVE_HEADER ? 2 : 1;
+    if (++wall_streak > wall_best) wall_best = wall_streak;
+}
+
 // --- a point: play.c's point() (side won it) ---
 static uint8_t put_num(uint8_t at, uint16_t n) {
     char t[5];
@@ -303,6 +315,13 @@ void mini_point(uint8_t side) BANKED {
         return;
     }
     if (side == SIDE_YOU) return;  // the wall's rebound went out: no fault of yours, serve again
+    if (play_mode == PM_JUGGLE) {  // down: the run's over
+        at = put_str(0, "TOUCHES ");
+        at = put_num(at, wall_streak);
+        mg_detail[at] = 0;
+        mg_finish(wall_points);
+        return;
+    }
     // A miss: in the net (or the tin), out, or let bounce twice.
     wall_streak = 0;
     wall_mult = 1;
@@ -334,8 +353,8 @@ static void hud_labels(void) {
         win_text(15, 0, "CPU");
     } else {
         win_text(0, 0, "PTS");
-        win_text(9, 0, play_mode == PM_MACHINE ? "RUN" : "RLY");
-        win_text(16, 0, "L");
+        win_text(9, 0, play_mode == PM_WALL ? "RLY" : "RUN");
+        if (play_mode != PM_JUGGLE) win_text(16, 0, "L");  // (keepy-uppy: one drop ends it)
     }
     shown[0] = shown[1] = shown[2] = 0xFF;
     shown_points = 0xFFFF;
@@ -352,14 +371,15 @@ static void hud_numbers(void) {
     } else {
         if (shown_points != wall_points) win_number(4, 0, shown_points = wall_points, 3, 0);
         if (shown[1] != wall_streak) win_number(13, 0, shown[1] = wall_streak, 2, 0);
-        if (shown[2] != MINI_LIVES - wall_misses) win_number(18, 0, shown[2] = MINI_LIVES - wall_misses, 1, 0);
+        if (play_mode != PM_JUGGLE && shown[2] != MINI_LIVES - wall_misses) win_number(18, 0, shown[2] = MINI_LIVES - wall_misses, 1, 0);
     }
 }
 
 // --- the scene ---
 void mini_enter(void) BANKED {
-    play_mode = mg_id == MG_MACHINE ? PM_MACHINE : mg_id == MG_RALLY && mg_vs ? PM_SQUASH : PM_WALL;
-    cpu_idle = play_mode != PM_SQUASH;  // alone (or the machine's): the CPU stands aside, not drawn
+    play_mode = mg_id == MG_MACHINE ? PM_MACHINE : mg_id == MG_JUGGLE ? PM_JUGGLE
+              : mg_id == MG_RALLY && mg_vs ? PM_SQUASH : PM_WALL;
+    cpu_idle = PM_NO_CPU;  // alone (or the machine's): the CPU stands aside, not drawn
     wall_points = wall_hits = wall_shots = wall_misses = wall_streak = wall_best = 0;
     wall_mult = 1;
     wall_time = WALL_SECONDS;
@@ -383,6 +403,20 @@ void mini_enter(void) BANKED {
         phase = PHASE_SERVE;  // (the machine's: no serve, it feeds)
         server = SIDE_CPU;
         serve_timer = 0;
+    }
+    if (play_mode == PM_JUGGLE) {
+        // Dropped to you from up there, you near the middle of your half.
+        pl_x[SIDE_YOU] = TO_SUB(CENTER_X);
+        pl_y[SIDE_YOU] = TO_SUB(180);
+        pl_x[SIDE_CPU] = TO_SUB(OUT_X0 + 8);
+        phase = PHASE_RALLY;
+        last_touch = SIDE_CPU;
+        holder = SIDE_YOU;
+        ball_x = TO_SUB(CENTER_X);
+        ball_y = TO_SUB(176);
+        ball_z = TO_SUB(48);
+        ball_vx = ball_vy = ball_vz = 0;
+        ball_landings = touches = 0;
     }
     if (mg_id == MG_WALL) {
         wall_lit = 4;  // the first: the middle of the bottom row

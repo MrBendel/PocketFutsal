@@ -15,6 +15,7 @@
 #include "gfx.h"
 #include "game.h"
 #include "play_mini.h"
+#include "futsal_mini.h"
 
 uint8_t game_state = STATE_NONE;
 uint8_t next_state = STATE_TITLE;
@@ -49,7 +50,10 @@ static void enter_next_state(void) {
             if (play_mode) play_mode = cpu_idle = 0;  // a match, after a mini game on it (play_mini.c)
             play_enter();
             break;
-        case STATE_FUTSAL: futsal_enter(); break;
+        case STATE_FUTSAL:
+            fs_mode = 0;  // the 2v2 match (not a mini game on it: futsal_mini.c)
+            futsal_enter();
+            break;
         case STATE_GAME_OVER: game_over_enter(); break;
         case STATE_TRAINING: training_enter(); break;
         case STATE_MINIGAME: minigame_enter(); break;

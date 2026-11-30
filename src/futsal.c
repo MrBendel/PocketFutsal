@@ -24,6 +24,7 @@
 #include "futsal_fx.h"
 #include "futsal_goals.h"
 #include "futsal_draw.h"
+#include "futsal_mini.h"
 #if SCENE_TILES + FUTSAL_PITCH_TILE_COUNT > 214
 #error Futsal court overlaps side sprite atlas
 #endif
@@ -693,7 +694,7 @@ void futsal_enter(void) BANKED {
 void futsal_update(void) BANKED {
     static uint8_t k,i,human;
     static int8_t dx,dy;
-    if(joy_pressed&J_START) { fs_paused=!fs_paused; fs_hud_pending=fs_input_pending=0; hud(); return; }
+    if((joy_pressed&J_START)&&!fs_mode) { fs_paused=!fs_paused; fs_hud_pending=fs_input_pending=0; hud(); return; }
     if(fs_paused) return;
     // Text VRAM writes get their own event frame instead of sharing a busy
     // physics/AI/actor frame. Match time and player momentum stay frozen here.
@@ -703,7 +704,7 @@ void futsal_update(void) BANKED {
         fs_hud_pending=0; hud(); return;
     }
     if(fs_redraw_only) { fs_redraw_only=0; futsal_draw(); return; }  // the goal's reset drawn alone
-    if(joy_pressed&J_SELECT) {
+    if((joy_pressed&J_SELECT)&&!fs_mode) {
         fs_spectator=!fs_spectator;fs_pass_charge=fs_pending_kick=fs_return_call=fs_cut_count=fs_cut_window=fs_input_pending=0;fs_cut_dir=0;
         fs_receive_grace=fs_counter_wait=0;
         fs_pass_combo=fs_pass_opening=fs_receive_assist=fs_volley_ready=fs_volley_flash=0;fs_volley_pending=NOBODY;
@@ -777,6 +778,7 @@ void futsal_update(void) BANKED {
     // contested touch now that the dribbled ball has its own position.
     for(k=0;k<4;k++) {
         i=k^(fs_sim_ticks&2);
+        if(fs_mode&&i)continue;  // a mini game (futsal_mini.c): you alone
         fs_moving[i]=0;
         if(fs_tackling[i]&&!--fs_tackling[i]){
             // Missed: down on the floor a moment (a won slide gets straight up).
