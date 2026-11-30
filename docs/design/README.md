@@ -14,9 +14,11 @@ get a slam ball. This might help progress long rallys." (src/play_rings.c)
 
 - As the other side's shot comes over, a ring is due for your return; once the match's
   trace says where you'll meet the ball, it's placed 12-27 px to one side of there
-  (away from the other player: an aimed return reaches it): a 12 px ring on a post
-  standing on the net's tape, its middle 16 px up (a drive's height). (2026-11-30: a ring
-  alone, a way over the tape, read as on the far court; the lob's ring went with it.)
+  (away from the other player: an aimed return reaches it), floating just over the
+  net's tape, its middle 16 px up (a drive's height). (2026-11-30: a ring 20 px over the
+  tape read as on the far court, so it came down to the tape; the lob's ring went with
+  it. Then "more sonic like, big and gold": a 16 px gold ring, spinning through four
+  widths and bobbing; kicked through, it goes in a sparkle.)
 - Your return through it as it crosses the net (within 10 px across, 8 up and down):
   a quarter of the meter; four, full, and A+B arms the power slam as before. One try a
   shot. Clean strikes no longer fill the meter; the serve has no ring. Futnet only.
@@ -33,6 +35,17 @@ landing marker. A attacks as before (A after B changes your mind). B on your own
 coming down is the curve, so a curve is a second touch now (as are B-then-A drop shots
 and blue slams); A and B together is still a drop shot, and the serve's B still a curve.
 The free touch, letting it reach you with nothing readied, is still there.
+A off your own pop, in the air, is a bicycle kick (2026-11-30: "if you successfully pop
+the ball on your side (B), you should be able to bicycle kick it"): a tap, a plain one;
+charged, the slam.
+
+## The power slam lands in (2026-11-30)
+
+Playtest: "I just A+B'd from mid field and it went out." Its speed (88) and its aim
+(88 px deep) can't both clear the net from a ball near the ground: the net's lift
+carried it long, or wide when aimed. It's kicked from the leap now, at least 18 px up,
+and any fast shot (on fire, gold, the power slam) lifted over the net is slowed to keep
+its landing (futnet_core.c's fc_net_clear).
 
 ## Character select (2026-11-29)
 

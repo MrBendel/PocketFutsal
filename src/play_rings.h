@@ -1,6 +1,6 @@
 // Rings over the net (src/play_rings.c): the power meter's only fuel. As the other
 // side's shot comes over, a ring hangs over the net for your return: where a good
-// return goes (away from them), on a post on the net's tape. Kick it
+// return goes (away from them), a gold ring spinning just over the tape. Kick it
 // through as it crosses and a quarter of the meter fills; four, and the power slam's
 // ready (A+B). The CPU's the same (its rings aren't drawn). Futnet matches only.
 #ifndef PLAY_RINGS_H
@@ -11,7 +11,7 @@
 #define RING_R 10        // px across from its middle: through it
 #define RING_RZ 8        // and up and down
 #define RING_FILL 16     // of the meter's 64 a ring: four fill it
-#define RING_Z 16        // px up: its middle, the ring on its post on the tape (drives cross 13-26)
+#define RING_Z 16        // px up: its middle, just over the tape (drives cross 13-26)
 extern uint8_t hoop_on[2], hoop_x[2], hoop_z[2];  // by side: its ring for its next shot
 extern uint8_t hoop_hits[2];  // rings kicked through this match
 extern uint8_t hoop_flash;    // frames left of yours flashing, kicked through

@@ -12,6 +12,10 @@
 #include "proj.h"
 #include "play_rings.h"
 #include "play_hud.h"
+#include "vfx.h"
+#include "state.h"
+#define RING_FLASH 20
+extern uint8_t vfx_kind;
 
 uint8_t hoop_on[2], hoop_x[2], hoop_z[2];
 uint8_t hoop_hits[2];
@@ -21,19 +25,21 @@ uint8_t hoop_cpu_aim;  // the CPU goes for its ring this time (by difficulty: 1,
 static uint8_t hoop_sx;    // yours on screen: x (hardware), and its map row (hardware y + cam_y)
 static int16_t hoop_wy;
 
-// The hoop: a 12 px ring on a 2 px post standing on the net's tape (playtest
-// 2026-11-30: "supposed to be floating over the net not on the ground": a ring alone,
-// a way over the tape, read as a mark on the far court). 16x16, its left half (the
-// right, it flipped), in the sprite tiles free between the score box's faces and the
-// gauges.
-#define S_HOOP 138
+// The ring: gold, spinning, floating just over the net's tape (playtest 2026-11-30:
+// "supposed to be floating over the net not on the ground"; "more sonic like, big and
+// gold"). 16x16, four widths as it turns (face on, 12, 7, edge on), each by its left
+// half (the right, it flipped): eight tiles in sprite VRAM bank 1, past the players'
+// 248 (play_chars.c). In the fire palette: a dark rim, gold, orange inside.
+#define T_HOOP 248
 #define OAM_RING 38      // NICE!'s last two (hidden while it shows)
-static const uint8_t hoop_tiles[32] = {
-    // .....### / ...##### / ..###... / ..## x6 / ..###... / ...##### / .....### /
-    // .......# x3 (the post) / ......## (its foot, on the tape)
-    0x07, 0x07, 0x1f, 0x1f, 0x38, 0x38, 0x30, 0x30, 0x30, 0x30, 0x30, 0x30, 0x30, 0x30, 0x30, 0x30,
-    0x30, 0x30, 0x38, 0x38, 0x1f, 0x1f, 0x07, 0x07, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x03, 0x03,
+static const uint8_t hoop_tiles[4 * 32] = {
+    0x07, 0x07, 0x1f, 0x1e, 0x3f, 0x30, 0x7f, 0x61, 0x7e, 0x46, 0xf8, 0xc8, 0xf8, 0xc8, 0xf0, 0x90, 0xf0, 0x90, 0xf8, 0xc8, 0xf8, 0xc8, 0x76, 0x4e, 0x61, 0x7f, 0x30, 0x3f, 0x1e, 0x1f, 0x07, 0x07,
+    0x03, 0x03, 0x07, 0x06, 0x0f, 0x08, 0x1f, 0x11, 0x1e, 0x12, 0x3c, 0x24, 0x3c, 0x24, 0x38, 0x20, 0x38, 0x20, 0x3c, 0x24, 0x3c, 0x24, 0x1a, 0x16, 0x11, 0x1f, 0x08, 0x0f, 0x06, 0x07, 0x03, 0x03,
+    0x01, 0x01, 0x03, 0x03, 0x07, 0x04, 0x07, 0x04, 0x07, 0x04, 0x07, 0x01, 0x0e, 0x08, 0x0e, 0x08, 0x0e, 0x08, 0x0e, 0x08, 0x07, 0x01, 0x04, 0x07, 0x04, 0x07, 0x04, 0x07, 0x03, 0x03, 0x01, 0x01,
+    0x03, 0x03, 0x03, 0x02, 0x03, 0x02, 0x03, 0x02, 0x03, 0x02, 0x03, 0x02, 0x03, 0x02, 0x03, 0x02, 0x03, 0x02, 0x03, 0x02, 0x03, 0x02, 0x02, 0x03, 0x02, 0x03, 0x02, 0x03, 0x02, 0x03, 0x03, 0x03,
 };
+// The turn: face on, narrowing to its edge and back (a step every 4 frames).
+static const uint8_t spin[8] = {0, 0, 1, 2, 3, 2, 1, 0};
 
 static int16_t proj_x(int16_t fx, int16_t fy) {
     return CENTER_X + (((fx - CENTER_X) * (int16_t)proj_s[(uint8_t)(fy + PROJ_OFS)]) >> 7);
@@ -41,8 +47,8 @@ static int16_t proj_x(int16_t fx, int16_t fy) {
 // Side i's ring, for its next shot: due (hoop_on 2) as the other side's shot comes
 // over, placed once the match's trace says where i will meet it (meet_x: a frame or two
 // on; no sum here): off to one side of there, the side away from the other player,
-// 12-27 px, so an aimed return goes through it (a strike angles only so far). On its
-// post on the tape: a drive's height.
+// 12-27 px, so an aimed return goes through it (a strike angles only so far). Just
+// over the tape: a drive's height.
 extern uint8_t meet_flight[2], ball_flight;
 static void ring_new(uint8_t i) {
     hoop_on[i] = 2;
@@ -57,9 +63,9 @@ static void ring_place(uint8_t i) {
     if (i == SIDE_CPU) hoop_cpu_aim = ((r >> 3) & 3) <= fn_pace;
     if (i == SIDE_YOU) {  // where it's drawn, worked out once (a frame's drawing is busy)
         hoop_sx = (uint8_t)proj_x(hoop_x[i], HALFWAY);
-        // Its foot on the tape (map row proj_y - 8, tools/tile-art.mjs): the sprite's
-        // last row there (hardware y: its top + 16).
-        hoop_wy = (int16_t)proj_y[(uint8_t)(HALFWAY + PROJ_OFS)] - 7;
+        // Its last row 2 px over the tape (map row proj_y - 8, tools/tile-art.mjs;
+        // hardware y: its top + 16), bobbing a pixel up from there.
+        hoop_wy = (int16_t)proj_y[(uint8_t)(HALFWAY + PROJ_OFS)] - 9;
     }
 }
 
@@ -71,8 +77,10 @@ void ring_cross(int16_t x) BANKED {
         if (dx >= -RING_R && dx <= RING_R && dz >= -RING_RZ && dz <= RING_RZ) {
             uint8_t p = pl_power[s] + RING_FILL;
             pl_power[s] = p > POWER_MAX ? POWER_MAX : p;
+            // (The flash first: after the count, SDCC 4.5 tested s against the count it
+            // had just added to, (hl), and never set it.)
+            if (s == SIDE_YOU) hoop_flash = RING_FLASH;
             hoop_hits[s]++;
-            if (s == SIDE_YOU) hoop_flash = 20;
             sfx_play(SFX_TOUCH);
         }
     }
@@ -86,7 +94,9 @@ static void place(uint8_t n, int16_t x, int16_t y) {
     else move_sprite(n, (uint8_t)x, (uint8_t)y);
 }
 void ring_load(void) BANKED {
-    set_sprite_data(S_HOOP, 2, hoop_tiles);
+    VBK_REG = VBK_BANK_1;
+    set_sprite_data(T_HOOP, 8, hoop_tiles);
+    VBK_REG = VBK_BANK_0;
     hoop_on[0] = hoop_on[1] = hoop_hits[0] = hoop_hits[1] = hoop_flash = hoop_shown = hoop_cpu_aim = 0;
 }
 // A frame (play_draw.c, while either's due or up, or yours flashing or shown): the due
@@ -94,7 +104,14 @@ void ring_load(void) BANKED {
 void ring_draw(void) BANKED {
     for (uint8_t i = 0; i < 2; i++)
         if (hoop_on[i] == 2 && meet_flight[i] == ball_flight) ring_place(i);
-    if (hoop_flash) hoop_flash--;
+    if (hoop_flash) {
+        // Kicked through: gone in a sparkle (the burst's sprites free), else a flash.
+        if (hoop_flash == RING_FLASH && vfx_kind == 0xFF) {
+            vfx_start(VFX_SPARK, hoop_sx + 8, hoop_wy + 8);
+            hoop_flash = 1;
+        }
+        hoop_flash--;
+    }
     if (nice_timer) {  // NICE! / ACE! has these sprites: leave them be
         hoop_shown = 0;
         return;
@@ -108,10 +125,11 @@ void ring_draw(void) BANKED {
         return;
     }
     hoop_shown = 1;
-    set_sprite_tile(OAM_RING, S_HOOP);
-    set_sprite_tile(OAM_RING + 1, S_HOOP);
-    uint8_t pal = hoop_flash ? ((hoop_flash & 4) ? SPR_PAL_UI : SPR_PAL_POWER) : SPR_PAL_POWER;
-    int16_t sx = hoop_sx, sy = hoop_wy - cam_y;
+    uint8_t t = T_HOOP + (spin[((uint8_t)frame_count >> 2) & 7] << 1);
+    set_sprite_tile(OAM_RING, t);
+    set_sprite_tile(OAM_RING + 1, t);
+    uint8_t pal = ((hoop_flash & 4) ? SPR_PAL_UI : SPR_PAL_POWER) | S_BANK;
+    int16_t sx = hoop_sx, sy = hoop_wy - cam_y - (((uint8_t)frame_count >> 4) & 1);
     set_sprite_prop(OAM_RING, pal);
     set_sprite_prop(OAM_RING + 1, pal | S_FLIPX);
     place(OAM_RING, sx, sy);

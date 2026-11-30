@@ -188,7 +188,20 @@ void fc_net_clear(void) {
     int16_t drop = d + (d << 1);
     if (ball_z + ball_vz * (int16_t)tn8 - drop >= TO_SUB(NET_H + 3)) return;
     // (Rounded up: rounded down, a slow one, a drop shot, lost up to 4 px by the net.)
+    int16_t vz0 = ball_vz;
     ball_vz = (TO_SUB(NET_H + 3) + drop - ball_z + tn8 - 1) / tn8;
+    // A fast one (on fire, gold, the power slam) lifted over: slowed to keep where it
+    // lands, its flight's frames old over new (each SUB of lift, 8/3 frames more). Lifted
+    // at its speed it flew long: a power slam struck low or deep went out (playtest
+    // 2026-11-30: "I just A+B'd from mid field and it went out"). Once a strike.
+    if ((ball_power || ball_gold) && arc_t > 0) {
+        uint16_t t0 = (uint16_t)arc_t, t1 = t0 + (uint16_t)((((ball_vz - vz0) << 3) + 2) / 3);
+        int16_t vx = (int16_t)(((uint16_t)abs16(ball_vx) * t0) / t1);
+        int16_t vy = (int16_t)(((uint16_t)abs16(ball_vy) * t0) / t1);
+        ball_vx = ball_vx < 0 ? -vx : vx;
+        ball_vy = ball_vy < 0 ? -vy : vy;
+        arc_t = (int16_t)t1;
+    }
 }
 
 uint8_t fc_gold_speed = FC_GOLD_SPEED;  // a gold strike's speed (play.c's power slam sets it for a frame)

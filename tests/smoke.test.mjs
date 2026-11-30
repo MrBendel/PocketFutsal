@@ -340,6 +340,19 @@ test('B on the CPU\'s ball pops it up in front of you, queued as it comes, you f
   emu.until((e) => at(e, 'pl_shots', YOU) > 1 || e.v('goal_timer'), 120, 'the attack');
   assert.equal(at(emu, 'pl_shots', YOU), 2, 'two touches');
   assert.equal(emu.v('ball_power'), 1, 'charged off your own pop: a slam, on fire');
+  assert.equal(at(emu, 'pl_last_move', YOU), MOVE_BICYCLE, 'a bicycle kick');
+  // One tap off your own pop: a bicycle kick still (not on fire).
+  const one = quietRally();
+  ballAt(one, 100, 120, 10, 0, 24);
+  one.tap('B');
+  one.hold('RIGHT', 6);
+  one.hold('', 1);
+  one.until((e) => e.v('last_touch') === YOU, 120, 'the pop');
+  one.until((e) => e.v('ball_vz', 'i16') < 0, 120, 'coming down');
+  one.tap('A');
+  one.until((e) => at(e, 'pl_shots', YOU) > 1 || e.v('goal_timer'), 120, 'the attack');
+  assert.equal(at(one, 'pl_last_move', YOU), MOVE_BICYCLE, 'one tap: a bicycle kick');
+  assert.equal(one.v('ball_power'), 0, 'not on fire');
   // A pop queued, A instead: an attack.
   const e2 = quietRally();
   ballAt(e2, 80, 150, 0, 0, 30);
@@ -1217,6 +1230,29 @@ test('the power meter: a clean strike alone no longer fills it (rings do: rings.
   incoming(notFull, 82, 130, 40, 0);
   notFull.hold('A+B', 1);
   assert.equal(at(notFull, 'pl_special', YOU), 0, 'not full: no power slam');
+});
+
+test('the power slam lands in from anywhere in your half, low or high, aimed or not (playtest: "A+B\'d from mid field and it went out")', () => {
+  for (const y of [150, 190, 210]) for (const dir of [[], ['LEFT'], ['RIGHT']]) for (const z of [0, 20]) {
+    const emu = quietRally();
+    placePlayer(emu, CPU, 80, 40);
+    placePlayer(emu, YOU, 80, y);
+    ballAt(emu, 82, 120, z, 0, 40);
+    set16(emu, 'ball_vz', 0);
+    emu.write8(emu.symbols.addr('ball_serve'), 0);  // a rally's return
+    emu.write8(emu.symbols.addr('ball_landings'), 0);
+    emu.write8(emu.symbols.addr('pl_power') + YOU, POWER_MAX);
+    emu.hold('A+B', 1);
+    const what = `from y ${y}, ${dir[0] || 'straight'}, ${z} px up`;
+    emu.until((e) => { e.hold(dir, 1); return at(e, 'pl_shots', YOU) > 0; }, 120, `the strike ${what}`);
+    assert.equal(emu.v('ball_special'), 1, what);
+    emu.write8(emu.symbols.addr('ball_landings'), 0);  // (a bounce before you met it)
+    emu.hold(dir, 3);
+    emu.until((e) => { e.hold(dir, 1); return e.v('ball_landings') > 0 || e.v('goal_timer'); }, 120, `its landing ${what}`);
+    const bx = px(emu.v('ball_x', 'i16')), by = px(emu.v('ball_y', 'i16'));
+    assert.ok(!emu.v('goal_timer') || emu.v('point_reason') !== POINT_OUT, `in: ${what}`);
+    assert.ok(by >= 0 && by < HALFWAY && bx >= 8 && bx <= 152, `in: ${what} at ${bx}, ${by}`);
+  }
 });
 
 test("the CPU's power slam: only a press timed to within 5 frames of it reaching you returns it; else down you go", () => {

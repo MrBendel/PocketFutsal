@@ -26,14 +26,14 @@ function crossing(e, side, x, z) {
   e.idle(2);
 }
 
-test('the CPU\'s shot over the net puts up your ring, off to one side of where you\'ll meet it, on its post on the net\'s tape', () => {
+test('the CPU\'s shot over the net puts up your ring, off to one side of where you\'ll meet it, floating just over the net\'s tape', () => {
   const e = rally();
   crossing(e, CPU, 80, 20);
   e.until((ee) => at(ee, 'hoop_on', YOU) === 1, 10, 'placed once the trace is in');
   const x = at(e, 'hoop_x', YOU), z = at(e, 'hoop_z', YOU), meet = at(e, 'meet_x', YOU, 'i16');
   const off = Math.abs(x - meet);
   assert.ok(off >= 12 && off <= 27 || x === 20 || x === 140, `beside where you meet it: ${x} against ${meet}`);
-  assert.equal(z, 16, 'a drive\'s height, on its post on the tape');
+  assert.equal(z, 16, 'a drive\'s height, just over the tape');
   e.idle(2);
   assert.ok(e.read8(0xFE00 + OAM_RING * 4) > 0, 'drawn');
   matchGolden(e, 'ring-over-net');
@@ -48,6 +48,7 @@ test('through your ring: a quarter of the meter; four, full; a miss, nothing; a 
     crossing(e, YOU, 62, 20);
     assert.equal(at(e, 'pl_power', YOU), Math.min(POWER_MAX, k * 16), `ring ${k}`);
     assert.equal(at(e, 'hoop_on', YOU), 0, 'one try a shot');
+    if (k === 1) assert.equal(e.v('vfx_kind'), 3, 'gone in a sparkle (VFX_SPARK)');
   }
   assert.equal(at(e, 'hoop_hits', YOU), 4);
   const m = rally();

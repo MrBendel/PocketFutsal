@@ -154,6 +154,7 @@ int8_t pl_rise[2];        // Speed's floor time after a slide (speed_rise)
 uint8_t pl_rise_acc[2];
 int8_t cpu_calm;          // PRESSURE_FREE by the CPU's Control
 #define SPECIAL_SPEED 88
+#define SPECIAL_LEAP_Z 18  // px: the power slam kicked from the leap at least this high
 #define SPECIAL_WINDOW 5
 #define CPU_SP_TIMED 2
 #define SCUFF 4           // a strike with less charge than this is scuffed into the net
@@ -719,6 +720,9 @@ static void strike(uint8_t i, uint8_t move) {
     uint8_t smash = at_net(i) && ball_z >= TO_SUB(NET_SMASH_Z);  // at the net, out of the air
     uint8_t slam = move != MOVE_KICK && (was_pop || was_lob || smash) && c >= (i == SIDE_YOU ? SLAM_CHARGE : CHARGE_MAX / 2);
     uint8_t special = pl_special[i] && phase == PHASE_RALLY;
+    // Off your own pop, in the air: a bicycle kick (playtest 2026-11-30: "if you
+    // successfully pop the ball on your side (B), you should be able to bicycle kick it").
+    if (was_pop && last_touch == i && move != MOVE_KICK) move = MOVE_BICYCLE;
     if (special) {
         // The power slam: gold, at SPECIAL_SPEED, deep (a bicycle kick, whatever the height).
         pl_shot[i] = kind = SHOT_GOLD;
@@ -727,6 +731,9 @@ static void strike(uint8_t i, uint8_t move) {
         slam = 1;
         land = clamp16(other_y(i, 88), COURT_FAR + AIM_IN, COURT_NEAR - AIM_IN);
         fc_gold_speed = SPECIAL_SPEED;
+        // Kicked from the leap, never off the ground: from low, at its speed, it couldn't
+        // clear the net and come down in (lifted over, slowed: it floated).
+        if (ball_z < TO_SUB(SPECIAL_LEAP_Z)) ball_z = TO_SUB(SPECIAL_LEAP_Z);
         frames = BICYCLE_FRAMES;
     } else if (slam) {
         land = other_y(i, smash && !was_pop && !was_lob ? NET_SMASH_LAND : 64);  // from the net: down, short
