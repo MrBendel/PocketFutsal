@@ -9,7 +9,7 @@ Three phases: slip (8 ticks), land seated (20), push up to a kneel (12).
 The larger study shows shoulder, elbow, wrist and palm connections, with one
 bracing hand behind the hip and bent knees ahead. Head and neck stay upright.
 
-Run `node tools/reduce-knockdown-study.mjs` to regenerate:
+Run `node tools/reduce-knockdown-study.mjs study-v1` to regenerate:
 
 - native-24x24.json: exact rows, source boxes, scale and occupied sprite cells.
 - native-24x24.png: three frames at actual size, three colors plus transparency.
