@@ -5,6 +5,8 @@
 import { test } from 'node:test';
 import { assert, matchGolden, FRAME_LIMIT, px, set16, at, placeBall, placePlayer, YOU, CPU, PHASE_RALLY } from './helpers.mjs';
 import { startMinigame, goLive, toResults, MG, MG_PH, MG_RUN } from './mg_helpers.mjs';
+import { fullTiles, CHARACTERS } from '../tools/player-art.mjs';
+import { asciiTile } from '../tools/tile-art.mjs';
 
 const PM_SQUASH = 3, PM_WALL = 4;
 const OAM_PLAYER_SHADOW = 15;
@@ -28,7 +30,10 @@ test('VS CPU is squash on the match: the CPU drawn beside you, from behind', () 
   matchGolden(e, 'rally-vs-live');
   const cpu = at(e, 'pl_oam', CPU);
   const body = oam(e, cpu);
-  assert.ok(body.tile < 80, `the back view (tile ${body.tile})`);
+  // Its own slot (80 on, VRAM bank 1) holds its back views here: it faces the wall (play_chars.c).
+  assert.ok(body.tile >= 80 && body.tile < 160, `the CPU's slot (tile ${body.tile})`);
+  const id = CHARACTERS[at(e, 'pl_char', CPU)], v = e.snapshot().vram;
+  assert.deepEqual(Buffer.from(v.subarray(0x2000 + 80 * 16, 0x2000 + 160 * 16)), Buffer.from(fullTiles(id).slice(0, 80).flatMap((t) => asciiTile(t))), `${id}'s back views`);
   const shadow = oam(e, OAM_PLAYER_SHADOW + 2);
   assert.ok(shadow.y - 16 + 16 > 80 - 16, `its shadow in your half, past the wall's foot (${shadow.y})`);
   // Folded: as deep from the wall as it is from the net.

@@ -46,7 +46,7 @@
 #include "proj.h"
 #include "trace.h"
 #include "sprites.h"
-#include "players.h"
+#include "play_chars.h"
 #include "play_draw.h"
 #include "play_ai.h"
 #include "play_mini.h"
@@ -1476,7 +1476,7 @@ void play_enter(void) BANKED {
     banked_sprite_data(0, SPRITES_TILE_COUNT, sprites_tiles, BANK(sprites));
     vfx_load();
     play_draw_load();
-    banked_sprite_data_vbk1(0, PLAYERS_TILE_COUNT, players_tiles, BANK(players));
+    chars_load();  // each side its own character's (play_chars.c), their skin too
     if (PM_FOLDED) wall_load();
     else load_pitch();
     hud_init();  // the score board in the court art, the faces, the gauges

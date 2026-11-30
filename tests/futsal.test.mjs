@@ -146,7 +146,8 @@ test('menu exposes both modes and futsal returns to the menu',()=>{
  e.idle(35); settle(e.tap('START'),0,'return to menu');
  assert.equal(e.v('game_mode'),1);
  e.tap('UP').idle(40); assert.equal(e.v('game_mode'),0);
- settle(e.tap('START'),1,'futnet after futsal');
+ settle(e.tap('START'),7,'the character select');
+ settle(e.tap('A'),1,'futnet after futsal');
  assert.equal(e.v('phase'),0);
 });
 

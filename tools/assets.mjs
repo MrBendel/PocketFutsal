@@ -61,6 +61,17 @@ const shootoutDefines={
   KEEPER_HIGH_TOP:shootoutGeometry.targets.y[1]-KEEPER.high[4].reach.y,
 };
 
+// The character select's 16x16 avatars (src/select.c): each character's complete sheet's
+// 'avatar' row, as two 8x16 sprites (left column, right), four tiles a character.
+function avatarTiles() {
+  return CHARACTERS.flatMap((id) => {
+    const j = JSON.parse(fs.readFileSync(path.join(ROOT, `artwork/players/roster/${id}/complete.json`)));
+    const rows = j.animations.find((a) => a.name === 'avatar').frames[0].rows;
+    const cut = (x, y) => rows.slice(y, y + 8).map((r) => r.slice(x, x + 8));
+    return [cut(0, 0), cut(0, 8), cut(8, 0), cut(8, 8)];
+  });
+}
+
 export const ASSETS = [
   // ASCII 32..95: space, punctuation, digits, A-Z. GB Studio sheets start at
   // ASCII 32, 16 glyphs per row, so this is the first 4 rows.
@@ -86,7 +97,8 @@ export const ASSETS = [
   { name: 'sprites', bank: true, ascii: SPRITE_TILES, src: 'tools/tile-art.mjs', deps:['artwork/ball/v1/ball.json'] },
   { name: 'ball_extra', bank: true, ascii: BALL_EXTRA, src: 'artwork/ball/v1/ball.json' },
   // The players' frames, both views (VRAM bank 1).
-  { name: 'players', bank: true, ascii: fullTiles('spiky'), src: 'artwork/players/roster/spiky/player.json' },
+  { name: 'avatars', bank: true, ascii: avatarTiles(), src: 'tools/assets.mjs', deps: CHARACTERS.map((id) => `artwork/players/roster/${id}/complete.json`) },
+  ...CHARACTERS.map(id => ({ name: `players_${id}`, bank: true, ascii: fullTiles(id), src: `artwork/players/roster/${id}/player.json` })),
   ...CHARACTERS.map(id => ({ name: `futsal_${id}`, bank: true, ascii: basicTiles(id), src: `artwork/players/roster/${id}/player.json` })),
   ...CHARACTERS.map(id => ({ name: `action_${id}`, bank: true, ascii: actionTiles(id), src: `artwork/players/roster/${id}/player.json` })),
   {name:'futsal_reactions',bank:true,ascii:REACTION_TILES,src:'tools/reaction-art.mjs',deps:CHARACTERS.map(id=>`artwork/players/roster/${id}/player.json`)},

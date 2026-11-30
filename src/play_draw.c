@@ -20,6 +20,7 @@
 #include "state.h"
 #include "sprites.h"
 #include "play_mini.h"
+#include "play_chars.h"
 
 static int16_t abs16(int16_t v) { return v < 0 ? -v : v; }
 #define PROJ_I(fy) ((uint8_t)((fy) + PROJ_OFS))
@@ -79,7 +80,11 @@ static const uint8_t zone_tiles[32] = {
 // player blocks by court depth; shadows remain underneath.
 #define OAM_BALL ball_oam
 uint8_t ball_oam;  // 0, 4 or 8: before, between or behind the players
-uint8_t pl_oam[2];  // each player's four sprites: the nearer first (on top), the ball's one among them
+uint8_t pl_oam[2];
+// The CPU's side-run poses and lying (its own character's: yours are in VRAM bank 1
+// at 224 and 160 / 216, the CPU's front views over the bank's own): VRAM bank 0's free
+// tiles in a match (play.c loads them).
+static const uint8_t cpu_side[3] = {CPU_SIDE0, CPU_SIDE1, CPU_SIDE2};  // each player's four sprites: the nearer first (on top), the ball's one among them
 #define OAM_PLAYER 1  // 4 each, by side
 #define OAM_SHADOW 9
 #define OAM_SLAM 19   // where to meet a lob or a pop-up coming down (flashing): a ring,
@@ -102,8 +107,10 @@ static void place(uint8_t n, int16_t x, int16_t y) {
 // A player: 16 x 24 standing (two columns, each an 8x16 sprite over the top
 // half of another), or 24 x 16 lying (three 8x16 columns). (sx, sy): the screen
 // point under its feet, or under the middle of it lying.
+// (pal with S_BANK: its tiles in VRAM bank 1; the CPU's side-run and lying poses are
+// in bank 0, CPU_SIDE / CPU_LIE.)
 static void draw_player(uint8_t i, uint8_t tile, uint8_t lie, int16_t sx, int16_t sy, uint8_t pal, uint8_t flip) {
-    gfx_actor(pl_oam[i], tile, lie, sx, sy, pal | S_BANK, flip);
+    gfx_actor(pl_oam[i], tile, lie, sx, sy, pal, flip);
 }
 
 // The slide (2026-11-26: Codex's feet-first study, artwork/players/slide/study-v1, by
@@ -121,27 +128,28 @@ static void draw_player(uint8_t i, uint8_t tile, uint8_t lie, int16_t sx, int16_
 #define S_SLIDE 192        // 16 a player
 #define OAM_SLIDE_X 31     // 2 a player
 uint8_t slide_shown[2];    // the frame whose tiles are loaded (0xFF: none)
-static uint8_t slide_first[SLIDE_ART_FRAMES], slide_count[SLIDE_ART_FRAMES];
-static uint8_t slide_meta[SLIDE_ART_META];
-static uint16_t slide_at[SLIDE_ART_FRAMES * 4];
+// Each side's own character's (pl_char): yours, the CPU's.
+static uint8_t slide_first[2][SLIDE_ART_FRAMES], slide_count[2][SLIDE_ART_FRAMES];
+static uint8_t slide_meta[2][SLIDE_ART_META];
+static uint16_t slide_at[2][SLIDE_ART_FRAMES * 4];
 static uint8_t slide_frame(uint8_t t) {
     return t > 61 ? SLIDE_BRAKE : t > 58 ? SLIDE_PLANT : t > 54 ? SLIDE_EXTEND : t > 20 ? SLIDE_CONTACT :
         t > 12 ? SLIDE_DECELERATE : t > 4 ? SLIDE_KNEEL : SLIDE_READY;
 }
 static void draw_slide(uint8_t i, uint8_t k, int16_t sx, int16_t sy, uint8_t pal, uint8_t left) {
-    uint8_t tile = S_SLIDE + (i << 4), c = slide_count[k];
+    uint8_t tile = S_SLIDE + (i << 4), c = slide_count[i][k];
     if (slide_shown[i] != k) {
-        if (gfx_dma((uint8_t *)(0x8000 + ((uint16_t)tile << 4)), SLIDE_ART_RAM + ((uint16_t)slide_first[k] << 5), c << 1))
+        if (gfx_dma((uint8_t *)(0x8000 + ((uint16_t)tile << 4)), SLIDE_ART_RAM + ((uint16_t)slide_first[i][k] << 5), c << 1, 2 + i))
             slide_shown[i] = k;
     }
     // By metasprite (generated, both ways round): a loop over the six in C cost ~4k
     // cycles a frame, twice the lying pose's. (sx, sy): under the middle of the
     // frame's bottom.
-    uint8_t *m = slide_meta + slide_at[(k << 2) + (left << 1)];
+    uint8_t *m = slide_meta[i] + slide_at[i][(k << 2) + (left << 1)];
     uint8_t x0 = (uint8_t)(sx - 8), y0 = (uint8_t)(sy - 7), o = i ? OAM_SLIDE_X + 2 : OAM_SLIDE_X;
     if (left) pal |= S_FLIPX;
     move_metasprite_ex((const metasprite_t *)m, tile, pal, pl_oam[i], x0, y0);
-    if (c > 4) move_metasprite_ex((const metasprite_t *)(slide_meta + slide_at[(k << 2) + (left << 1) + 1]), tile, pal, o, x0, y0);
+    if (c > 4) move_metasprite_ex((const metasprite_t *)(slide_meta[i] + slide_at[i][(k << 2) + (left << 1) + 1]), tile, pal, o, x0, y0);
     else shadow_OAM[o].y = shadow_OAM[o + 1].y = 0;
 }
 
@@ -154,16 +162,16 @@ static void draw_slide(uint8_t i, uint8_t k, int16_t sx, int16_t sy, uint8_t pal
 // the slide's tiles (no slide during one), the same way: all twelve frames in RAM.
 static const uint8_t react_win[14] = { 0, 1, 2, 3, 4, 5, 0, 1, 2, 3, 4, 5, 0, 1 };
 static const uint8_t react_loss[14] = { 6, 7, 8, 9, 10, 11, 8, 9, 10, 11, 8, 9, 10, 11 };
-static const uint8_t react_lift[REACTION_ART_FRAMES] = REACTION_ART_LIFTS;
+static const uint8_t react_lift[4][REACTION_ART_FRAMES] = REACTION_ART_LIFTS;
 static void draw_reaction(uint8_t i, uint8_t won, int16_t sx, int16_t sy, uint8_t pal) {
     uint8_t step = (uint8_t)(GOAL_FRAMES - goal_timer) >> 3;
     if (step > 13) step = 13;
     uint8_t r = won ? react_win[step] : react_loss[step], tile = S_SLIDE + (i << 4);
     if (slide_shown[i] != (0x80 | r)) {
-        if (gfx_dma((uint8_t *)(0x8000 + ((uint16_t)tile << 4)), REACTION_ART_RAM + ((uint16_t)r << 7), 8))
+        if (gfx_dma((uint8_t *)(0x8000 + ((uint16_t)tile << 4)), REACTION_ART_RAM + ((uint16_t)r << 7), 8, 2 + i))
             slide_shown[i] = 0x80 | r;
     }
-    gfx_actor(pl_oam[i], tile, 0, sx, sy - (react_lift[r] << 1), pal, 0);
+    gfx_actor(pl_oam[i], tile, 0, sx, sy - (react_lift[pl_char[i]][r] << 1), pal, 0);
 }
 
 static void draw_trail(int16_t sx, int16_t wy) {
@@ -297,10 +305,12 @@ void play_draw(void) BANKED {
         else if (m >= MOVE_HEADER && m <= MOVE_DOWN) special = 1;
         else if ((pl_shot[i] && !(pl_vx[i] | pl_vy[i])) || (phase == PHASE_TOSS && server == i)) f = F_READY;
         else if (pl_vx[i] || pl_vy[i]) f = (frame_count & 8) ? F_RUN_A : F_RUN_B;
-        uint8_t front = i == SIDE_CPU && !PM_FOLDED;  // at the wall, both face it
-        uint8_t tile = (f << 3) + (front ? VIEW_FRONT : 0);
+        // The CPU's frames are in the front views' tiles whichever way it faces (at the
+        // wall, its back views are loaded there: play_chars.c).
+        uint8_t front = i == SIDE_CPU && !PM_FOLDED, bank = S_BANK;  // at the wall, both face it
+        uint8_t tile = (f << 3) + (i == SIDE_CPU ? VIEW_FRONT : 0);
         if (special) {
-            tile = player_move_pose(m, pl_move_timer[i], front, &draw_lie, &draw_lift);
+            tile = player_move_pose(m, pl_move_timer[i], i == SIDE_CPU, &draw_lie, &draw_lift);
             if (m == MOVE_SLIDE && draw_lie) flip = !flip;
         }
         // Side art follows real momentum, including the coast through a turn.
@@ -309,6 +319,7 @@ void play_draw(void) BANKED {
         if (!goal_timer && !special && (f == F_STAND || f == F_RUN_A || f == F_RUN_B) && pl_side[i]) {
             uint8_t pose = (pl_vx[i] || pl_vy[i]) ? ((frame_count & 4) ? 0 : (frame_count & 8) ? 2 : 1) : 0;
             tile = 224 + (pose << 3);
+            if (i) tile = cpu_side[pose], bank = 0;  // the CPU's own, in VRAM bank 0
             if (pl_vx[i]) flip = pl_vx[i] < 0;
         }
         uint8_t pal = i == SIDE_YOU ? SPR_PAL_YOU : SPR_PAL_CPU;
@@ -322,7 +333,10 @@ void play_draw(void) BANKED {
             draw_slide(i, (front ? SLIDE_BIKE_FRONT_TUCK : SLIDE_BIKE_BACK_TUCK) + (t > 20 ? 0 : t > 10 ? 1 : 2), sx, sy, pal, 0);
         else {
             if (goal_timer) draw_reaction(i, last_scorer == i, sx, sy, pal);
-            else draw_player(i, tile, draw_lie, sx, sy, pal, flip);
+            else {
+                if (i && draw_lie) tile = tile == 216 ? CPU_LIE_DOWN : CPU_LIE_SLIDE, bank = 0;  // the CPU's own, bank 0
+                draw_player(i, tile, draw_lie, sx, sy, pal | bank, flip);
+            }
             // (Constant addresses: shadow_OAM[OAM_SLIDE_X + (i << 1)] took ~1.9k cycles.)
             if (i) shadow_OAM[OAM_SLIDE_X + 2].y = shadow_OAM[OAM_SLIDE_X + 3].y = 0;
             else shadow_OAM[OAM_SLIDE_X].y = shadow_OAM[OAM_SLIDE_X + 1].y = 0;
@@ -400,6 +414,8 @@ void play_draw_load(void) BANKED {
     }
     zone_on = 0;
     slide_shown[0] = slide_shown[1] = 0xFF;
-    slide_art_load(slide_first, slide_count, slide_meta, slide_at);
-    reaction_art_load();
+    for (uint8_t i = 0; i < 2; i++) {  // each side's character's, in its own WRAM bank
+        slide_art_load(pl_char[i], 2 + i, slide_first[i], slide_count[i], slide_meta[i], slide_at[i]);
+        reaction_art_load(pl_char[i], 2 + i);
+    }
 }

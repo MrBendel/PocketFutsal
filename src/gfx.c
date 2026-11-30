@@ -26,12 +26,14 @@ typedef struct {
     const uint8_t *src;
     uint8_t *dst;
     uint8_t blocks;
+    uint8_t wbank;  // the WRAM bank src is in (2, 3)
 } Dma;
 Dma dmas[DMA_MAX];
 uint8_t dma_count;
 uint8_t *art_copy_dst;
 const uint8_t *art_copy_src;
 uint16_t art_copy_len;
+uint8_t art_copy_bank = 2;
 void dma_queue_write(void);  // art_ram.s
 void vram_queue_write(void);  // vram_queue.s
 
@@ -80,12 +82,13 @@ void gfx_vram_copy(uint8_t *dst, const uint8_t *src, uint8_t len, uint8_t bank) 
     c->bank = bank;
 }
 
-uint8_t gfx_dma(uint8_t *dst, const uint8_t *src, uint8_t blocks) {
+uint8_t gfx_dma(uint8_t *dst, const uint8_t *src, uint8_t blocks, uint8_t wbank) {
     if (dma_count == DMA_MAX || vram_ready) return 0;
     Dma *d = &dmas[dma_count++];
     d->src = src;
     d->dst = dst;
     d->blocks = blocks;
+    d->wbank = wbank;
     return 1;
 }
 

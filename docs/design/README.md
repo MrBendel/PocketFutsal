@@ -5,6 +5,23 @@ Tennis: singles, top down, a net between the halves. The ball is always loose, e
 touch is a strike, and the skill is in reading where the ball goes and charging the
 right strike early. Proposals, not decisions: change freely.
 
+## Character select (2026-11-29)
+
+FUTNET on the title goes to PLAYER SELECT (src/select.c): the four characters' 16x16
+avatars (each complete sheet's avatar row) in a row, names under them, the chosen one
+bobbing with a ball under it and standing full size below in your blue. LEFT/RIGHT
+chooses, A plays: the CPU takes one of the other three ("VS CPU: CAP"), then the match.
+B goes back. Your pick is kept (pl_char).
+
+Each side then plays its own character's art (src/play_chars.c): yours all of it in VRAM
+bank 1; over its front views the CPU's (at the wall, where it faces the wall beside you,
+its back views); the CPU's side runs and lying in bank 0's free tiles (176-191, 236-255);
+its skin in its palette (Crop's darker). The big poses, slides, bicycle kicks and
+reactions, are generated for every character (tools/export-slide.mjs,
+export-reactions.mjs) and stream from WRAM, yours bank 2, the CPU's bank 3. A frame is
+six sprites at most: five slide frames had a seventh 8x16 cell of 1-3 stray pixels,
+dropped by the exporter.
+
 ## 2v2 futsal, the Mario Strikers pass (2026-11-27)
 
 From the playtest: "It's kind of impossible to play right now. Looking for inspiration

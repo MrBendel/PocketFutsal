@@ -131,7 +131,7 @@ test('PLAYER: AI: the AI plays your side by your buttons, serving and returning'
 });
 
 test('START begins a match seeded by press timing', () => {
-  const play = (wait) => settle(bootToTitle().idle(wait).tap('START'), PLAY, 'play state');
+  const play = (wait) => settle(bootToTitle().idle(wait).tap('START'), 7, 'the character select');  // (SELECT: seeded at START)
   const a = play(10), b = play(37);
   assert.notEqual(a.v('game_seed', 'u16'), b.v('game_seed', 'u16'));
   // Same timing, same seed: replays reproduce matches.
@@ -844,7 +844,7 @@ test('queued, a marker shows where your strike will land; it follows your aim', 
   ballAt(emu, 80, 150, 0, 0, -40);
   emu.idle(1);
   assert.equal(marker()[0], 0, 'hidden, nothing queued');
-  emu.tap('A');
+  emu.tap('A').idle(1);  // (it's redrawn every other frame)
   const [y, x] = marker();
   assert.ok(y > 0, 'shown');
   emu.hold('LEFT', 1).idle(1);

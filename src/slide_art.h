@@ -17,12 +17,16 @@
 #define SLIDE_BIKE_BACK_TUCK 10
 #define SLIDE_BIKE_BACK_STRIKE 11
 #define SLIDE_BIKE_BACK_RECOVER 12
-#define SLIDE_ART_SPRITES 71
-#define SLIDE_ART_META 776  // bytes of metasprites
-// The tiles (32 bytes a sprite, frame after frame): WRAM bank 2.
+#define SLIDE_ART_META 784  // bytes of metasprites, the most of any character's
+// The tiles (32 bytes a sprite, frame after frame): WRAM bank 2 (yours) or 3 (the CPU's).
 #define SLIDE_ART_RAM ((uint8_t *)0xD000)
-// Copies the tiles to SLIDE_ART_RAM, each frame's first sprite to first, how many
-// to count, and its metasprites to meta, with where each starts in it to at:
+// Copies character ch's tiles (CHARACTERS order: spiky, cap, crop, bandana) to
+// SLIDE_ART_RAM in WRAM bank wbank, each frame's first sprite to first, how many to
+// count, and its metasprites to meta, with where each starts in it to at:
 // [frame * 4 + left * 2 + part] (part 0: the first four sprites, 1: the rest).
-void slide_art_load(uint8_t *first, uint8_t *count, uint8_t *meta, uint16_t *at) BANKED;
+void slide_art_load(uint8_t ch, uint8_t wbank, uint8_t *first, uint8_t *count, uint8_t *meta, uint16_t *at) BANKED;
+void slide_art_load_spiky(uint8_t wbank, uint8_t *first, uint8_t *count, uint8_t *meta, uint16_t *at) BANKED;
+void slide_art_load_cap(uint8_t wbank, uint8_t *first, uint8_t *count, uint8_t *meta, uint16_t *at) BANKED;
+void slide_art_load_crop(uint8_t wbank, uint8_t *first, uint8_t *count, uint8_t *meta, uint16_t *at) BANKED;
+void slide_art_load_bandana(uint8_t wbank, uint8_t *first, uint8_t *count, uint8_t *meta, uint16_t *at) BANKED;
 #endif

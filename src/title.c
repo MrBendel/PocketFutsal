@@ -165,6 +165,6 @@ void title_update(void) BANKED {
         sfx_play(SFX_START);
         state_change(game_mode == MODE_CAREER ? STATE_WORLD
                      : game_mode == MODE_TRAINING ? STATE_TRAINING
-                     : game_mode ? STATE_FUTSAL : STATE_PLAY);
+                     : game_mode ? STATE_FUTSAL : STATE_SELECT);  // Futnet: choose your player first
     }
 }

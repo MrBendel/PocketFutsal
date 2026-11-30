@@ -121,7 +121,7 @@ export const FRAME_CYCLES = 140448;
 export const FRAME_LIMIT = FRAME_CYCLES - 9120;  // 131,328
 
 // Scene IDs, must match src/state.h.
-export const TITLE = 0, PLAY = 1, GAME_OVER = 2, FUTSAL = 3, TRAINING = 4, MINIGAME = 5, WORLD = 6;
+export const TITLE = 0, PLAY = 1, GAME_OVER = 2, FUTSAL = 3, TRAINING = 4, MINIGAME = 5, WORLD = 6, SELECT = 7;
 // Sides, shots, strikes and phases, must match src/game.h.
 export const YOU = 0, CPU = 1, NOBODY = 0xFF;
 export const SHOT_NONE = 0, SHOT_POWER = 1, SHOT_CURVE = 2, SHOT_LOB = 3, SHOT_DROP = 4, SHOT_GOLD = 5;
@@ -149,10 +149,15 @@ export function bootToTitle() {
   return settle(boot(), TITLE, 'title screen');
 }
 
-/** From the title, START a match on a fixed seed (so the CPU plays the same way). */
-export function startGame(emu = bootToTitle(), seed = 4242) {
+/** From the title, START a match on a fixed seed (so the CPU plays the same way): the
+ * character select between (src/select.c), its first choice taken (Spiky; the CPU Cap). */
+export function startGame(emu = bootToTitle(), seed = 4242, chars = [0, 1]) {
   emu.writeBytes(emu.symbols.addr('test_seed'), [seed & 255, seed >> 8]);
-  return settle(emu.tap('START'), PLAY, 'play state');
+  settle(emu.tap('START'), SELECT, 'the character select');
+  emu.write8(emu.symbols.addr('sel_cursor'), chars[0]);
+  emu.tap('A');
+  emu.write8(emu.symbols.addr('pl_char') + 1, chars[1]);  // (the CPU's, drawn at random: fixed here)
+  return settle(emu, PLAY, 'play state');
 }
 
 /** Wait until the server may toss the ball up. */

@@ -13,7 +13,7 @@
 #include "league.h"
 #include "progress.h"
 #include "sprites.h"
-#include "players.h"
+#include "players_spiky.h"
 #include "play_mini.h"
 #include "futsal_mini.h"
 #include "scene_text.h"  // (after the rest: its static function's debug name, numbered by what's before it, clashed with another scene's)
@@ -242,7 +242,7 @@ static void card_update(void) {
 static void play_begin(void) {
     palettes_play();  // the match's sprite and HUD palettes; the game sets its background's
     banked_sprite_data(0, SPRITES_TILE_COUNT, sprites_tiles, BANK(sprites));
-    banked_sprite_data_vbk1(0, PLAYERS_TILE_COUNT, players_tiles, BANK(players));
+    banked_sprite_data_vbk1(0, PLAYERS_SPIKY_TILE_COUNT, players_spiky_tiles, BANK(players_spiky));
     initrand(game_seed);
     mg_run = MG_RUN_READY;
     mg_timer = 0;

@@ -16,6 +16,7 @@
 #define STATE_TRAINING  4  // the mini games' hub (training.c)
 #define STATE_MINIGAME  5  // a mini game: its brief, the game, its results (minigame.c)
 #define STATE_WORLD     6  // RPG club interiors & overworld (world.c)
+#define STATE_SELECT    7  // the character select, before a Futnet match (select.c)
 #define STATE_NONE      0xFF  // before the first scene
 
 // Watchable: the state currently running, and the one requested for next frame.
@@ -52,5 +53,7 @@ void minigame_enter(void) BANKED;
 void minigame_update(void) BANKED;
 void world_enter(void) BANKED;
 void world_update(void) BANKED;
+void select_enter(void) BANKED;
+void select_update(void) BANKED;
 
 #endif

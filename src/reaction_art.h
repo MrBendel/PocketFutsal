@@ -5,10 +5,14 @@
 // Twelve frames, 128 bytes each: win anticipate, win raise-fist, win takeoff, win apex, win descend, win land, loss stand, loss crouch, loss turn, loss center, loss turn-back, loss settle.
 #define REACTION_ART_FRAMES 12
 #define REACTION_ART_LOSS 6  // the first loss frame
-// The library's jump lift for each frame, px.
-#define REACTION_ART_LIFTS { 0, 0, 1, 3, 0, 0, 0, 0, 0, 0, 0, 0 }
-// The tiles: WRAM bank 2, after slide_art's.
+// Each character's jump lift for each frame, px (CHARACTERS order: spiky, cap, crop, bandana).
+#define REACTION_ART_LIFTS { { 0, 0, 1, 3, 0, 0, 0, 0, 0, 0, 0, 0 }, { 0, 0, 1, 3, 0, 0, 0, 0, 0, 0, 0, 0 }, { 0, 0, 1, 3, 0, 0, 0, 0, 0, 0, 0, 0 }, { 0, 0, 1, 4, 0, 0, 0, 0, 0, 0, 0, 0 } }
+// The tiles: WRAM bank 2 (yours) or 3 (the CPU's), after slide_art's.
 #define REACTION_ART_RAM ((uint8_t *)0xD900)
-// Copies every frame's tiles to REACTION_ART_RAM (REACTION_ART_FRAMES * 128 bytes).
-void reaction_art_load(void) BANKED;
+// Copies character ch's frames to REACTION_ART_RAM in WRAM bank wbank.
+void reaction_art_load(uint8_t ch, uint8_t wbank) BANKED;
+void reaction_art_load_spiky(uint8_t wbank) BANKED;
+void reaction_art_load_cap(uint8_t wbank) BANKED;
+void reaction_art_load_crop(uint8_t wbank) BANKED;
+void reaction_art_load_bandana(uint8_t wbank) BANKED;
 #endif

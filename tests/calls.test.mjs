@@ -76,6 +76,8 @@ test('a return ace: the server never touches the return', () => {
       assert.equal(emu.v('point_ace'), ACE_RETURN);
       found = true;
     }
+    emu.write8(emu.symbols.addr('score'), 0);  // (no set won: the match goes on)
+    emu.write8(emu.symbols.addr('score') + 1, 0);
     emu.until((e) => !e.v('goal_timer'), 200, 'the next serve');
   }
   assert.ok(found, 'a return ace in 40 points');
