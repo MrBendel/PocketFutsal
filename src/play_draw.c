@@ -19,6 +19,7 @@
 #include "proj.h"
 #include "state.h"
 #include "sprites.h"
+#include "play_mini.h"
 
 static int16_t abs16(int16_t v) { return v < 0 ? -v : v; }
 #define PROJ_I(fy) ((uint8_t)((fy) + PROJ_OFS))
@@ -78,6 +79,7 @@ static const uint8_t zone_tiles[32] = {
 // player blocks by court depth; shadows remain underneath.
 #define OAM_BALL ball_oam
 uint8_t ball_oam;  // 0, 4 or 8: before, between or behind the players
+uint8_t pl_oam[2];  // each player's four sprites: the nearer first (on top), the ball's one among them
 #define OAM_PLAYER 1  // 4 each, by side
 #define OAM_SHADOW 9
 #define OAM_SLAM 19   // where to meet a lob or a pop-up coming down (flashing): a ring,
@@ -101,8 +103,7 @@ static void place(uint8_t n, int16_t x, int16_t y) {
 // half of another), or 24 x 16 lying (three 8x16 columns). (sx, sy): the screen
 // point under its feet, or under the middle of it lying.
 static void draw_player(uint8_t i, uint8_t tile, uint8_t lie, int16_t sx, int16_t sy, uint8_t pal, uint8_t flip) {
-    uint8_t n = i ? (ball_oam == 8 ? 4 : 5) : (ball_oam ? 0 : 1);
-    gfx_actor(n, tile, lie, sx, sy, pal | S_BANK, flip);
+    gfx_actor(pl_oam[i], tile, lie, sx, sy, pal | S_BANK, flip);
 }
 
 // The slide (2026-11-26: Codex's feet-first study, artwork/players/slide/study-v1, by
@@ -145,7 +146,7 @@ static void draw_slide(uint8_t i, uint8_t k, int16_t sx, int16_t sy, uint8_t pal
     uint8_t *m = slide_meta + slide_at[(k << 2) + (left << 1)];
     uint8_t x0 = (uint8_t)(sx - 8), y0 = (uint8_t)(sy - 7), o = i ? OAM_SLIDE_X + 2 : OAM_SLIDE_X;
     if (left) pal |= S_FLIPX;
-    move_metasprite_ex((const metasprite_t *)m, tile, pal, i ? (ball_oam == 8 ? 4 : 5) : (ball_oam ? 0 : 1), x0, y0);
+    move_metasprite_ex((const metasprite_t *)m, tile, pal, pl_oam[i], x0, y0);
     if (c > 4) move_metasprite_ex((const metasprite_t *)(slide_meta + slide_at[(k << 2) + (left << 1) + 1]), tile, pal, o, x0, y0);
     else shadow_OAM[o].y = shadow_OAM[o + 1].y = 0;
 }
@@ -168,7 +169,7 @@ static void draw_reaction(uint8_t i, uint8_t won, int16_t sx, int16_t sy, uint8_
         if (gfx_dma((uint8_t *)(0x8000 + ((uint16_t)tile << 4)), REACTION_ART_RAM + ((uint16_t)r << 7), 8))
             slide_shown[i] = 0x80 | r;
     }
-    gfx_actor(i ? (ball_oam == 8 ? 4 : 5) : (ball_oam ? 0 : 1), tile, 0, sx, sy - (react_lift[r] << 1), pal, 0);
+    gfx_actor(pl_oam[i], tile, 0, sx, sy - (react_lift[r] << 1), pal, 0);
 }
 
 static void draw_trail(int16_t sx, int16_t wy) {
@@ -251,20 +252,47 @@ static void behind_net(uint8_t n, uint8_t count) {
     }
 }
 
+// At the wall (play_mini.h), the far half is drawn folded onto yours: depth y
+// there is drawn at HALFWAY * 2 - y (the CPU beside you in squash, the ball coming
+// back off the wall, where your aim lands after it).
+static int16_t fold(int16_t y) {
+    return PM_FOLDED && y < HALFWAY ? (HALFWAY << 1) - y : y;
+}
+
 void play_draw(void) BANKED {
-    // The camera: after the ball, a pixel or two a frame.
-    int16_t by = PX(ball_y), bz = PX(ball_z);
+    // The camera: after the ball, a pixel or two a frame (at the wall, still).
+    int16_t by = fold(PX(ball_y)), bz = PX(ball_z);
     int16_t t = (int16_t)proj_y[PROJ_I(by)] - (bz >> 1) - 72;
     if (t < 0) t = 0;
     if (t > CAM_MAX) t = CAM_MAX;
+    if (PM_FOLDED) cam_y = t = WALL_CAM;
     if (cam_y + 1 < t) cam_y += 2;
     else if (cam_y < t) cam_y++;
     else if (cam_y > t + 1) cam_y -= 2;
     else if (cam_y > t) cam_y--;
     scroll_y = cam_y;
 
-    ball_oam = ball_y >= pl_y[SIDE_YOU] ? 0 : ball_y >= pl_y[SIDE_CPU] ? 4 : 8;
+    // Depth order, nearest on top: the ball (one sprite) among the players' fours.
+    // In a match you're always the nearer; at the wall, either.
+    if (!PM_FOLDED) {
+        ball_oam = ball_y >= pl_y[SIDE_YOU] ? 0 : ball_y >= pl_y[SIDE_CPU] ? 4 : 8;
+        pl_oam[SIDE_YOU] = ball_oam ? 0 : 1;
+        pl_oam[SIDE_CPU] = ball_oam == 8 ? 4 : 5;
+    } else {
+        int16_t yy = fold(PX(pl_y[SIDE_YOU])), yc = fold(PX(pl_y[SIDE_CPU]));
+        uint8_t near = yc > yy, far = near ^ 1;
+        int16_t yn = near ? yc : yy, yf = near ? yy : yc;
+        ball_oam = by >= yn ? 0 : by >= yf ? 4 : 8;
+        pl_oam[near] = ball_oam ? 0 : 1;
+        pl_oam[far] = ball_oam == 8 ? 4 : 5;
+    }
     for (uint8_t i = 0; i < 2; i++) {
+        if (i && play_mode && play_mode != PM_SQUASH) {  // alone, or the machine's: no CPU (play_mini.c draws the machine)
+            for (uint8_t k = 0; k < 4; k++) shadow_OAM[pl_oam[1] + k].y = 0;
+            shadow_OAM[OAM_SLIDE_X + 2].y = shadow_OAM[OAM_SLIDE_X + 3].y = 0;
+            shadow_OAM[OAM_PLAYER_SHADOW + 2].y = shadow_OAM[OAM_PLAYER_SHADOW + 3].y = 0;
+            break;
+        }
         uint8_t f = F_STAND, flip = pl_face[i], special = 0;
         draw_lie = 0;
         draw_lift = 0;
@@ -275,9 +303,10 @@ void play_draw(void) BANKED {
         else if (m >= MOVE_HEADER && m <= MOVE_DOWN) special = 1;
         else if ((pl_shot[i] && !(pl_vx[i] | pl_vy[i])) || (phase == PHASE_TOSS && server == i)) f = F_READY;
         else if (pl_vx[i] || pl_vy[i]) f = (frame_count & 8) ? F_RUN_A : F_RUN_B;
-        uint8_t tile = (f << 3) + (i == SIDE_CPU ? VIEW_FRONT : 0);
+        uint8_t front = i == SIDE_CPU && !PM_FOLDED;  // at the wall, both face it
+        uint8_t tile = (f << 3) + (front ? VIEW_FRONT : 0);
         if (special) {
-            tile = player_move_pose(m, pl_move_timer[i], i == SIDE_CPU, &draw_lie, &draw_lift);
+            tile = player_move_pose(m, pl_move_timer[i], front, &draw_lie, &draw_lift);
             if (m == MOVE_SLIDE && draw_lie) flip = !flip;
         }
         // Side art follows real momentum, including the coast through a turn.
@@ -290,7 +319,7 @@ void play_draw(void) BANKED {
         }
         uint8_t pal = i == SIDE_YOU ? SPR_PAL_YOU : SPR_PAL_CPU;
         if (pl_shot[i]) pal = fc_charge_pal(i, pal);
-        int16_t py = PX(pl_y[i]);
+        int16_t py = fold(PX(pl_y[i]));
         int16_t sx = proj_x(PX(pl_x[i]), py);
         int16_t sy = (int16_t)proj_y[PROJ_I(py)] - cam_y - draw_lift;
         uint8_t t = pl_move_timer[i];
@@ -298,7 +327,7 @@ void play_draw(void) BANKED {
         else if (m == MOVE_DOWN && !goal_timer)
             draw_slide(i, knockdown_frame(t), sx, sy, pal, flip);
         else if (m == MOVE_BICYCLE && t > 4 && !goal_timer)
-            draw_slide(i, (i == SIDE_YOU ? SLIDE_BIKE_BACK_TUCK : SLIDE_BIKE_FRONT_TUCK) + (t > 20 ? 0 : t > 10 ? 1 : 2), sx, sy, pal, 0);
+            draw_slide(i, (front ? SLIDE_BIKE_FRONT_TUCK : SLIDE_BIKE_BACK_TUCK) + (t > 20 ? 0 : t > 10 ? 1 : 2), sx, sy, pal, 0);
         else {
             if (goal_timer) draw_reaction(i, last_scorer == i, sx, sy, pal);
             else draw_player(i, tile, draw_lie, sx, sy, pal, flip);
@@ -330,11 +359,11 @@ void play_draw(void) BANKED {
     // half), its body, a slide's two more, and its shadow.
     net_hidden = 0;
     shadow_OAM[OAM_PLAYER_SHADOW + 2].prop = shadow_OAM[OAM_PLAYER_SHADOW + 3].prop = SPR_PAL_UI;
-    if (by < HALFWAY) {
+    if (by < HALFWAY && !PM_FOLDED) {
         behind_net(OAM_BALL, 1);
         behind_net(OAM_SHADOW, 1);
     }
-    if (PX(pl_y[SIDE_CPU]) >= NET_NEAR_D) {
+    if (PX(pl_y[SIDE_CPU]) >= NET_NEAR_D && !play_mode) {
         behind_net(ball_oam == 8 ? 4 : 5, 4);
         behind_net(OAM_SLIDE_X + 2, 2);
         behind_net(OAM_PLAYER_SHADOW + 2, 2);
@@ -364,6 +393,7 @@ void play_draw(void) BANKED {
         move_sprite(OAM_SLAM_R, 0, 0);
         if (zone_on) zone_off();
     }
+    if (play_mode == PM_MACHINE) mini_draw();
 }
 
 

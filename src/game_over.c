@@ -6,6 +6,7 @@
 #include "input.h"
 #include "gfx.h"
 #include "game.h"
+#include "league.h"
 #include "scene_text.h"
 #include "futsal_results.h"
 
@@ -55,5 +56,12 @@ void game_over_update(void) BANKED {
         game_over_timer++;
         return;
     }
-    if (joy_pressed & (J_START | J_A)) state_change(STATE_TITLE);
+    if (joy_pressed & (J_START | J_A)) {
+        if (league_active) {
+            league_record_match(winner == SIDE_YOU, score[SIDE_YOU], score[SIDE_CPU]);
+            state_change(STATE_WORLD);
+        } else {
+            state_change(STATE_TITLE);
+        }
+    }
 }

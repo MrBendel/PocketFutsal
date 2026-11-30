@@ -13,6 +13,8 @@
 #include "state.h"
 #include "input.h"
 #include "gfx.h"
+#include "game.h"
+#include "play_mini.h"
 
 uint8_t game_state = STATE_NONE;
 uint8_t next_state = STATE_TITLE;
@@ -43,11 +45,15 @@ static void enter_next_state(void) {
     game_state = next_state;
     switch (game_state) {
         case STATE_TITLE: title_enter(); break;
-        case STATE_PLAY: play_enter(); break;
+        case STATE_PLAY:
+            if (play_mode) play_mode = cpu_idle = 0;  // a match, after a mini game on it (play_mini.c)
+            play_enter();
+            break;
         case STATE_FUTSAL: futsal_enter(); break;
         case STATE_GAME_OVER: game_over_enter(); break;
         case STATE_TRAINING: training_enter(); break;
         case STATE_MINIGAME: minigame_enter(); break;
+        case STATE_WORLD: world_enter(); break;
     }
     DISPLAY_ON;
     fade_in();
@@ -82,6 +88,7 @@ void main(void) {
             case STATE_GAME_OVER: game_over_update(); break;
             case STATE_TRAINING: training_update(); break;
             case STATE_MINIGAME: minigame_update(); break;
+            case STATE_WORLD: world_update(); break;
         }
         wait_frame();
     }

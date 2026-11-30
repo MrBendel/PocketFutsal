@@ -14,6 +14,7 @@
 #include "sprites.h"
 #include "players.h"
 #include "scene_text.h"
+#include "play_mini.h"
 
 uint8_t mg_id, mg_vs, mg_phase, mg_run, mg_paused, mg_hud_dirty, mg_won, mg_new_best;
 uint16_t mg_timer, mg_score;
@@ -47,18 +48,18 @@ static const uint8_t xp_per[MG_COUNT] = {3, 4, 2, 5, 3, 4};
 // How to play: four lines each, short enough for the compact font (about 36
 // letters across the screen).
 static const char *const brief[MG_COUNT][4] = {
-    {"PASSES ZIP FROM THE MACHINE!", "A: POWER  B: CURVE (TAP CHARGE)", "KNOCK DOWN POP-UP DUMMIES (+3)!",
+    {"THE MACHINE FEEDS YOU FUTNET", "SHOTS: PUT THEM BACK IN! A POINT,", "THREE IN THE GOLD RING.",
      "THREE MISSES AND YOU ARE OUT!"},
-    {"PANELS OPEN HOLES IN THE GOAL!", "SHOOT THROUGH THE OPEN NET TO", "SCORE. A: POWER  B: CURVE.",
-     "D-PAD AIMS. BEAT THE CLOCK!"},
+    {"HIT THE LIT PANEL ON THE WALL!", "DRIVES HIT THE LOW ROW, LOBS", "(A THEN B) THE HIGH. D-PAD AIMS.",
+     "HITS IN A ROW SCORE MORE!"},
     {"KEEP IT UP! SOLO OR 1V1 TO 3!", "A: KICK   UP+A: KNEE   B: HEAD.", "TIME IT AS THE RING LIGHTS UP!",
      "D-PAD MOVES & ANGLES RETURNS."},
     {"FIVE PENALTIES EACH. SHOOTING:", "AIM WITH D-PAD, A FOR POWER.", "IN GOAL: READ THE CPU AND PRESS",
      "D-PAD + A TO DIVE. TIMING!"},
     {"LEFT/RIGHT DRIBBLES 40M SPRINT!", "CLEAN MOVES BUILD SPRINT SPEED!", "HITTING A CONE RESETS MOMENTUM.",
      "SOLO MEDALS OR 1V1 CPU RACE!"},
-    {"REBOUND RALLY! 1V1 TO 5 OR SOLO.", "ALTERNATE SHOTS OFF THE WALL!", "A: POWER  B: CURVE  DN+B: DROP.",
-     "CLEAR RED TIN, NO 2ND BOUNCE!"},
+    {"SQUASH! 1V1 TO 5, OR SOLO.", "PLAY FUTNET OFF THE WALL: TAKE", "TURNS, ONE BOUNCE EACH.",
+     "KEEP IT ABOVE THE RED TIN!"},
 };
 static const char *const stat_names[STAT_COUNT] = {"POWER", "CONTROL", "AIM", "REFLEX"};
 
@@ -106,22 +107,22 @@ static void banner(const char *s) {
 // --- the dispatch ---
 static void game_enter(void) {
     switch (mg_id) {
-        case MG_MACHINE: mg_machine_enter(); break;
-        case MG_WALL: mg_wall_enter(); break;
+        case MG_MACHINE:  // on the match (play_mini.c)
+        case MG_WALL:
+        case MG_RALLY: mini_enter(); break;
         case MG_JUGGLE: mg_juggle_enter(); break;
         case MG_SHOOTOUT: mg_shootout_enter(); break;
         case MG_SLALOM: mg_slalom_enter(); break;
-        case MG_RALLY: mg_rally_enter(); break;
     }
 }
 static void game_update(void) {
     switch (mg_id) {
-        case MG_MACHINE: mg_machine_update(); break;
-        case MG_WALL: mg_wall_update(); break;
+        case MG_MACHINE:
+        case MG_WALL:
+        case MG_RALLY: mini_update(); break;
         case MG_JUGGLE: mg_juggle_update(); break;
         case MG_SHOOTOUT: mg_shootout_update(); break;
         case MG_SLALOM: mg_slalom_update(); break;
-        case MG_RALLY: mg_rally_update(); break;
     }
 }
 

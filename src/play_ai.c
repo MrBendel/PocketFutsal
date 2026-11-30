@@ -8,6 +8,7 @@
 #include "game.h"
 #include "futnet_core.h"
 #include "play_ai.h"
+#include "play_mini.h"
 
 static int16_t abs16(int16_t v) { return v < 0 ? -v : v; }
 static int16_t clamp16(int16_t v, int16_t lo, int16_t hi) { return v < lo ? lo : v > hi ? hi : v; }
@@ -38,7 +39,7 @@ void ai_input(void) BANKED {
     uint8_t pad = 0, press = 0;
     if (pl_shots[SIDE_CPU] != ai_seen) {
         ai_seen = pl_shots[SIDE_CPU];
-        ai_wait = 12 + (rand() & 15);
+        ai_wait = play_mode == PM_WALL ? 4 + (rand() & 7) : 12 + (rand() & 15);  // off the wall: quicker, it saw it coming
         ai_plan = ai_presses = 0;
         ai_btn = (rand() & 3) ? J_A : J_B;
         ai_aim = !(rand() & 3) ? 0 : PX(pl_x[SIDE_CPU]) < CENTER_X ? J_RIGHT : J_LEFT;

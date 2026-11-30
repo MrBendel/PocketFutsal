@@ -113,6 +113,18 @@ extern uint8_t serve_nice;    // the serve was kicked at the toss's peak: on fir
 extern uint8_t nice_timer;    // frames NICE! still shows (your serve on fire)
 extern uint8_t ball_ace;      // a serve kicked at the peak, untouched: only a full meter meets it clean
 #define NICE_FRAMES 60
+extern uint8_t big_word;      // the big word in the middle: WORD_NICE, WORD_ACE (yours, nice_timer)
+#define WORD_NICE 0
+#define WORD_ACE 1
+extern uint8_t point_ace;     // the last point an ace: ACE_SERVE (the serve never touched), ACE_RETURN
+#define ACE_SERVE 1
+#define ACE_RETURN 2          // the return of serve never touched by the server
+extern uint8_t point_call;    // the score after it, called in the banner's second half: CALL_*
+#define CALL_DEUCE 1          // level, 10 all or more: two clear to win
+#define CALL_DECIDER 2        // 14 all: the next point wins (the cap, SET_CAP)
+#define CALL_YOU 4            // set point to you (with CALL_MATCH: match point)
+#define CALL_CPU 8
+#define CALL_MATCH 16
 extern uint8_t goal_timer;    // a point's celebration counts down, then the serve
 extern uint8_t point_reason;  // POINT_*: how the last point was won
 extern uint8_t sets[2];       // sets won, by side

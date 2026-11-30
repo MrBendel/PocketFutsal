@@ -11,6 +11,7 @@
 #include "gfx.h"
 #include "sfx.h"
 #include "minigame.h"
+#include "league.h"
 #include "progress.h"
 #include "sprites.h"
 #include "hud.h"
@@ -196,6 +197,11 @@ void training_update(void) BANKED {
         state_change(STATE_MINIGAME);
     } else if (joy_pressed & J_B) {
         sfx_play(SFX_TOUCH);
-        state_change(STATE_TITLE);
+        if (world_return_training) {
+            world_return_training = 0;
+            state_change(STATE_WORLD);
+        } else {
+            state_change(STATE_TITLE);
+        }
     }
 }

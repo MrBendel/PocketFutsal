@@ -290,8 +290,22 @@ The RPG side: your player has four stats, raised by playing training mini games,
   starts a fresh player.
 - **The games**, from the user's ideas (2026-11-22):
   1. **Ball Machine**: a machine shoots the ball; return it in bounds.
+     Since 2026-11-29 the match itself (src/play_mini.c, PM_MACHINE): the CPU, hidden, is a
+     machine at the far baseline feeding the match's own strikes (fc_strike_ball: drives,
+     then curves, lobs and drop shots, quicker as it goes); a return in is a point, three
+     in the gold ring; the match's rules call the misses.
   2. **Target Wall**: only the part of the wall that lights up scores (after Mario
      Tennis on the Game Boy Advance).
+     Since 2026-11-29 it and **Wall Rally** run on the match itself (src/play_mini.c,
+     playtest: "wallball doesn't feel like it's using the same game engine as Futnet"):
+     the net is a wall, its red tin as high as the net (under it is the net, by the
+     match's rule), the near half the court, the camera still. Against the CPU (Wall
+     Rally, squash) nothing else changes: the CPU's half is drawn folded onto yours,
+     depth y at 224 - y, so a ball over the net comes back off the wall and the CPU
+     plays beside you, from behind; first to 5. Alone (Wall Rally solo, Target Wall),
+     the ball comes back off the wall at three quarters of its pace, the wall playing
+     the CPU's part; you serve every ball. Target Wall's six panels: drives and serves
+     meet the wall 13-26 px up (the bottom row), lobs 43 (the top).
   3. **Keepy-Uppy**: juggle a consecutive number of times.
   4. **Shootout**: score on the CPU, then keep its shots out: timing, and guessing the
      direction it will shoot. Low/high saves use the generated keeper cycle:
@@ -348,7 +362,10 @@ touch **controls** the ball up in front of you (not over the net); ready a strik
 it comes down, and with four presses your second touch is a **slam**, on fire.
 
 A banner along the bottom says how each point ended: NET!, OUT!, 2 BOUNCES!, 3 TOUCHES!, FAULT! (a serve
-that didn't go over, or didn't come down in its box), and SET TO ... at the end of a set.
+that didn't go over, or didn't come down in its box), ACE! (the serve never touched; yours
+also big in the middle, like NICE!) or RETURN ACE! (the return never touched by the server),
+and SET TO ... at the end of a set. Halfway through, it calls the score: DEUCE (level from
+10 all: two clear to win), SET POINT or MATCH POINT, or NEXT POINT WINS at 14 all (the cap is 15).
 
 ## v0.2 (2026-11-21): the tennis-style rebuild
 

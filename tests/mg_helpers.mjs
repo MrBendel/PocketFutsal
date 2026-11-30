@@ -12,7 +12,7 @@ export const OAM_MG_BALL = 0, OAM_MG_SHADOW = 1, OAM_MG_PLAYER = 2, OAM_MG_FREE 
 
 /** Title -> the training hub (the title's third mode). */
 export function toTraining(emu = bootToTitle()) {
-  emu.tap('UP').idle(40);  // UP from futnet wraps round to training
+  emu.tap('DOWN').tap('DOWN').idle(38);  // FUTNET -> FUTSAL -> TRAINING (same 42-frame cadence)
   return settle(emu.tap('START'), TRAINING, 'the training hub');
 }
 
