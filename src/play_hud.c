@@ -12,6 +12,7 @@
 #include "play_mini.h"
 #include "state.h"
 #include "portrait.h"
+#include "play_chars.h"
 #include <gb/cgb.h>
 #include "sfx.h"
 #include "vfx.h"
@@ -61,7 +62,9 @@ static void board_update(void) {
 }
 
 void hud_init(void) BANKED {
-    banked_bkg_data(T_FACE, PORTRAIT_TILE_COUNT, portrait_tiles, BANK(portrait));
+    // Each side's own character's face (play_chars.c): yours at T_FACE, the CPU's 4 on.
+    banked_bkg_data(T_FACE, 4, portrait_tiles + ((uint16_t)(pl_char[SIDE_YOU] & 3) << 6), BANK(portrait));
+    banked_bkg_data(T_FACE + 4, 4, portrait_tiles + ((uint16_t)(pl_char[SIDE_CPU] & 3) << 6), BANK(portrait));
     // The shadows (sprite tiles 16-19, set up by gfx_player_shadow_init) copied for
     // each player, their lower halves blank till a gauge is drawn in; the shadow
     // sprites pointed at the copies.
@@ -139,7 +142,8 @@ void hud_init(void) BANKED {
 
 // The faces' cells in the box: their own palettes (2: you, 3: the CPU) while it
 // shows, the UI's again after (other scenes' windows expect it everywhere).
-static const uint8_t face_tiles[4] = {T_FACE, T_FACE + 2, T_FACE + 1, T_FACE + 3};
+static const uint8_t face_tiles[2][4] = {{T_FACE, T_FACE + 2, T_FACE + 1, T_FACE + 3},
+                                          {T_FACE + 4, T_FACE + 6, T_FACE + 5, T_FACE + 7}};
 static void face_attrs(uint8_t you, uint8_t cpu) {
     uint8_t a[4];
     VBK_REG = 1;
@@ -153,7 +157,7 @@ static void face_attrs(uint8_t you, uint8_t cpu) {
 // One player's rows in the box: the face, a > by the server, the name; under it the
 // sets won (a best of three) and the points.
 static void box_player(uint8_t i, uint8_t y) {
-    set_win_tiles(0, y, 2, 2, face_tiles);
+    set_win_tiles(0, y, 2, 2, face_tiles[i]);
     if (server == i) win_text(2, y, ">");
     win_text(3, y, i ? "CPU" : "YOU");
     if (match_sets > 1) win_number(3, y + 1, sets[i], 1, 0);

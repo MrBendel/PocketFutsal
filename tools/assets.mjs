@@ -92,7 +92,8 @@ export const ASSETS = [
   { name: 'hud', bank: true, ascii: HUD_TILES, src: 'tools/tile-art.mjs' },
   // A face for the score box before each serve (src/play_hud.c): the front view's
   // standing head and shoulders, 16x16 (tiles: top left, bottom left, top right, bottom right).
-  { name: 'portrait', bank: true, ascii: (() => { const t = fullTiles('spiky'); return [t[80], t[81], t[84], t[85]]; })(), src: 'artwork/players/roster/spiky/player.json' },
+  // Every character's (CHARACTERS order), four tiles each: each side's own (play_hud.c).
+  { name: 'portrait', bank: true, ascii: CHARACTERS.flatMap((id) => { const t = fullTiles(id); return [t[80], t[81], t[84], t[85]]; }), src: 'tools/player-art.mjs', deps: CHARACTERS.map((id) => `artwork/players/roster/${id}/player.json`) },
   // The ball and its shadow (8x16 sprite mode, VRAM bank 0).
   { name: 'sprites', bank: true, ascii: SPRITE_TILES, src: 'tools/tile-art.mjs', deps:['artwork/ball/v1/ball.json'] },
   { name: 'ball_extra', bank: true, ascii: BALL_EXTRA, src: 'artwork/ball/v1/ball.json' },

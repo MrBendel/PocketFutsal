@@ -10,6 +10,7 @@
 #include "game.h"
 #include "play_chars.h"
 #include "play_mini.h"
+#include "play_hud.h"
 #include "players_spiky.h"
 #include "players_cap.h"
 #include "players_crop.h"
@@ -52,4 +53,6 @@ void chars_load(void) BANKED {
     banked_sprite_data(CPU_LIE_DOWN, 6, c + ((uint16_t)T_LIE_DOWN << 4), cb);
     pal_base_obj[(SPR_PAL_YOU << 2) + 1] = skin[you];
     pal_base_obj[(SPR_PAL_CPU << 2) + 1] = skin[cpu];
+    pal_base_bg[(BG_PAL_FACE_YOU << 2) + 1] = skin[you];  // the score box's faces (play_hud.c)
+    pal_base_bg[(BG_PAL_FACE_CPU << 2) + 1] = skin[cpu];
 }
