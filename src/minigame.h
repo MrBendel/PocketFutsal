@@ -125,7 +125,5 @@ void mg_load_spr(const uint8_t *tiles, uint8_t n, uint8_t bank) BANKED;
 // --- the games ---
 void mg_shootout_enter(void) BANKED;
 void mg_shootout_update(void) BANKED;
-void mg_slalom_enter(void) BANKED;
-void mg_slalom_update(void) BANKED;
 
 #endif

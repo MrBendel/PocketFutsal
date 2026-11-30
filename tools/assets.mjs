@@ -40,12 +40,11 @@ import { fileURLToPath } from 'node:url';
 import { FUTSAL_PITCH, FUTSAL_ZONE, FUTSAL_GOAL, PITCH, WALL_PITCH, HUD_TILES, SPRITE_TILES, asciiTile } from './tile-art.mjs';
 import * as MG_MACHINE from './art/mg_machine.mjs';
 import * as MG_SHOOTOUT from './art/mg_shootout.mjs';
-import * as MG_SLALOM from './art/mg_slalom.mjs';
 import { campusTiles, portraitTiles } from './world-art.mjs';
 import * as WORLD_CLUBHOUSE from './art/world_clubhouse.mjs';
 const MINIGAME_ART = [
   ['machine', MG_MACHINE],
-  ['shootout', MG_SHOOTOUT], ['slalom', MG_SLALOM],
+  ['shootout', MG_SHOOTOUT],
 ];
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');

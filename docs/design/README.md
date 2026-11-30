@@ -326,6 +326,10 @@ The RPG side: your player has four stats, raised by playing training mini games,
 
 - **Cone Slalom** (REFLEX + CONTROL): dribble through gates against the clock; touches
   too heavy run away from you.
+  Built, and since 2026-11-29 on the futsal engine (src/futsal_mini.c, fs_mode): you alone
+  on the 2v2 court with the ball, six gates of cones up it, then score to stop the clock; a
+  clipped cone is futsal's tackle (down, the ball loose), a missed gate 2 s. Gold 6 s,
+  silver 8, bronze 11 (a clean scripted run: 4.8). Its 1v1 is for the RPG's story challenges.
 - **Crossbar Challenge** (AIM + POWER): chip from distance to ring the crossbar; wind
   and distance grow.
 - **Rondo** (CONTROL + REFLEX): keep the ball from two CPU players in a circle with

@@ -16,12 +16,8 @@
   "shootout-dive": "0ff53247",
   "shootout-goal": "2855ddf2",
   "training-hub-scrolled": "0af74be9",
-  "slalom-live": "71fdd10d",
-  "slalom-clear": "660ad9e7",
-  "slalom-hit": "536eed1d",
   "slam-zone": "5802d92a",
   "power-meter": "54392ddc",
-  "slalom-vs-live": "98751db3",
   "call-ace": "88aa6f4e",
   "call-deuce": "01f15a95",
   "wall-live": "305ebbe3",
@@ -33,5 +29,6 @@
   "world-table": "679c8ad1",
   "world-trophies": "06bb2a6b",
   "world-dialog": "39788d64",
-  "juggle-play": "51b5e3cf"
+  "juggle-play": "51b5e3cf",
+  "slalom-live": "d7852721"
 }

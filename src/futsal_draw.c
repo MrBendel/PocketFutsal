@@ -10,6 +10,7 @@
 #include "futsal_fx.h"
 #include "futsal_goals.h"
 #include "futsal_draw.h"
+#include "futsal_mini.h"
 #define team(i) ((uint8_t)((i) >> 1))
 #define HUMAN(i) (!fs_spectator&&(i)==fs_ctrl)
 extern uint8_t fs_cam_target,fs_ball_oam,fs_trail_n,fs_trail_i,fs_trail_x[16],fs_trail_y[16];
@@ -48,6 +49,7 @@ void futsal_draw(void) BANKED {
         static uint8_t i,n,tile,pal,pose,y,x;
         static int16_t sy;
         i=order[slot];n=(slot<<2)+2;if(n>=fs_ball_oam)n++;
+        if(fs_mode&&i){move_sprite(23+i,0,0);continue;}  // a mini game: you alone (its sprites the mini game's)
         y=(uint16_t)fs_pl_y[i]>>4;x=(uint16_t)fs_pl_x[i]>>4;sy=fs_projection_y[y]-fs_cam_y;
         if(i==fs_ctrl){marker_x=x+4;marker_y=sy-18;}
         move_sprite(23+i,x+4,sy+12);
