@@ -360,7 +360,7 @@ export const FUTSAL_GOAL=[
 ];
 
 // ---------------------------------------------------------------------------
-// The wall court (the wall mini games, src/play_wall.c): the near half as the match
+// The wall court (the wall mini games, src/play_mini.c): the near half as the match
 // draws it; the net's line is the foot of a wall standing there, its face up to the
 // top of the map, the red tin at the bottom as high as the net (a ball under it is
 // "in the net": the match's rule, the tin's). Three by two panels on the face (TARGET

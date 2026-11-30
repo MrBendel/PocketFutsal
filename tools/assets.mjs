@@ -71,7 +71,7 @@ export const ASSETS = [
   // The court, drawn in code in tools/tile-art.mjs: its unique tiles, plus a
   // 20x21 map (tile indices from mapBase on) and the tiles' palettes.
   { name: 'pitch', bank: true, ascii: PITCH.tiles, map: PITCH, mapBase: 80, src: 'tools/tile-art.mjs' },
-  // The wall mini games' court (src/play_wall.c): the near half, a wall at the net.
+  // The wall mini games' court (src/play_mini.c): the near half, a wall at the net.
   { name: 'wall_pitch', bank: true, ascii: WALL_PITCH.tiles, map: WALL_PITCH, mapBase: 80, src: 'tools/tile-art.mjs' },
   // The 2v2 court, a fixed three-quarter view (tools/futsal-court-art.mjs): 20x32.
   { name: 'futsal_pitch', bank: true, ascii: FUTSAL_COURT.tiles, map: FUTSAL_COURT_MAP, src:'tools/futsal-court-art.mjs' },

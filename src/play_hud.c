@@ -9,7 +9,7 @@
 #include "gfx.h"
 #include "game.h"
 #include "play_hud.h"
-#include "play_wall.h"
+#include "play_mini.h"
 #include "state.h"
 #include "portrait.h"
 #include <gb/cgb.h>
@@ -162,7 +162,7 @@ static void box_player(uint8_t i, uint8_t y) {
 
 void hud_draw(void) BANKED {
     uint8_t mode = paused || goal_timer ? HUD_BANNER : phase == PHASE_SERVE && serve_timer ? HUD_BOX : HUD_NONE;
-    if (play_mode) {  // the wall games: the shell's window, its HUD row
+    if (play_mode) {  // the mini games: the shell's window, its HUD row
         hud_mode = mode;
         return;
     }

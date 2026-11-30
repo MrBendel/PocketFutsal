@@ -290,9 +290,13 @@ The RPG side: your player has four stats, raised by playing training mini games,
   starts a fresh player.
 - **The games**, from the user's ideas (2026-11-22):
   1. **Ball Machine**: a machine shoots the ball; return it in bounds.
+     Since 2026-11-29 the match itself (src/play_mini.c, PM_MACHINE): the CPU, hidden, is a
+     machine at the far baseline feeding the match's own strikes (fc_strike_ball: drives,
+     then curves, lobs and drop shots, quicker as it goes); a return in is a point, three
+     in the gold ring; the match's rules call the misses.
   2. **Target Wall**: only the part of the wall that lights up scores (after Mario
      Tennis on the Game Boy Advance).
-     Since 2026-11-29 it and **Wall Rally** run on the match itself (src/play_wall.c,
+     Since 2026-11-29 it and **Wall Rally** run on the match itself (src/play_mini.c,
      playtest: "wallball doesn't feel like it's using the same game engine as Futnet"):
      the net is a wall, its red tin as high as the net (under it is the net, by the
      match's rule), the near half the court, the camera still. Against the CPU (Wall

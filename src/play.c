@@ -49,7 +49,7 @@
 #include "players.h"
 #include "play_draw.h"
 #include "play_ai.h"
-#include "play_wall.h"
+#include "play_mini.h"
 
 // Sprites: play_draw.c, but for the aim marker (drawn here, with aim_point).
 #define S_AIM 6     // the aim marker
@@ -464,7 +464,7 @@ static void draw(void) {
         aim_point(SIDE_YOU);
         set_sprite_tile(OAM_AIM, S_AIM);
         set_sprite_prop(OAM_AIM, SPR_PAL_UI);
-        int16_t al = play_mode && aim_land < HALFWAY ? (HALFWAY << 1) - aim_land : aim_land;  // at the wall: folded back
+        int16_t al = PM_FOLDED && aim_land < HALFWAY ? (HALFWAY << 1) - aim_land : aim_land;  // at the wall: folded back
         place(OAM_AIM, proj_x(aim_tx, al) + 4, (int16_t)proj_y[PROJ_I(al)] - cam_y + 12);
     } else move_sprite(OAM_AIM, 0, 0);
 }
@@ -1307,7 +1307,7 @@ static void point(uint8_t side, uint8_t reason) {
     }
     sfx_play(SFX_GOAL);
     note(GOAL_FRAMES);
-    if (play_mode) wall_point(side);
+    if (play_mode) mini_point(side);
 }
 
 static uint8_t in_court(int16_t px, int16_t py) {
@@ -1466,12 +1466,12 @@ void play_enter(void) BANKED {
     gfx_ball_init(20);
     gfx_player_shadow_init(OAM_PLAYER_SHADOW);
     gfx_player_shadow_init(OAM_PLAYER_SHADOW + 2);
-    if (!play_mode) banked_bkg_data(SCENE_TILES, PITCH_TILE_COUNT, pitch_tiles, BANK(pitch));
+    if (!PM_FOLDED) banked_bkg_data(SCENE_TILES, PITCH_TILE_COUNT, pitch_tiles, BANK(pitch));
     banked_sprite_data(0, SPRITES_TILE_COUNT, sprites_tiles, BANK(sprites));
     vfx_load();
     play_draw_load();
     banked_sprite_data_vbk1(0, PLAYERS_TILE_COUNT, players_tiles, BANK(players));
-    if (play_mode) wall_load();
+    if (PM_FOLDED) wall_load();
     else load_pitch();
     hud_init();  // the score board in the court art, the faces, the gauges
     proj_init();
@@ -1545,7 +1545,7 @@ void play_update(void) BANKED {
                 score[0] = score[1] = 0;
                 s = (sets[0] + sets[1]) & 1;  // a new set: the first serve goes the other way (you, then the CPU)
             }
-            serve_setup(play_mode == PM_WALL ? SIDE_YOU : s);  // the winner of the point serves (alone at the wall, you)
+            serve_setup(play_mode == PM_WALL ? SIDE_YOU : play_mode == PM_MACHINE ? SIDE_CPU : s);  // the winner of the point serves (alone at the wall, you; the machine feeds)
         }
         draw();
         return;

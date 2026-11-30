@@ -1,6 +1,6 @@
 // Shared Futnet movement, charge-up, power/curve/lob/drop strikes, and shot
 // trail engine (src/futnet_core.c). Used by Futnet Singles (src/play.c) and
-// the court-based training mini games (src/mg_machine.c; the wall games are the match: src/play_wall.c) so
+// the mini games (they're the match itself now: src/play_mini.c) so
 // movement momentum, charging animations, and shots feel identical everywhere.
 #ifndef FUTNET_CORE_H
 #define FUTNET_CORE_H
