@@ -1268,22 +1268,22 @@ test('screen: the far end, the CPU sliding', () => {
   matchGolden(emu.idle(20), 'slide');
 });
 
-test('your slide or knockdown leaves the CPU standing: it is not drawn lying, nor split in three', () => {
+test('your knockdown leaves the CPU standing in its own art bank', () => {
   const emu = quietRally();
   emu.write8(emu.symbols.addr('pl_move') + YOU, MOVE_DOWN);
   emu.write8(emu.symbols.addr('pl_move_timer') + YOU, 40);
   emu.idle(3);
   // The CPU's body in the displayed OAM: bank-1 tiles in its red palette (2).
-  const rows = (pal) => {
+  const rows = (pal, bank) => {
     const ys = new Set();
     for (let n = 0; n < 40; n++) {
       const a = 0xFE00 + n * 4, y = emu.read8(a), p = emu.read8(a + 3);
-      if (y && (p & 8) && (p & 7) === pal) ys.add(y);
+      if (y && (p & 8) === bank && (p & 7) === pal) ys.add(y);
     }
     return ys.size;
   };
-  assert.equal(rows(0), 1, 'you lie down: one row');
-  assert.equal(rows(2), 2, 'the CPU stands: two rows');
+  assert.equal(rows(0, 0), 2, 'your fall: two rows, streamed into bank 0');
+  assert.equal(rows(2, 8), 2, 'the CPU still stands: two rows in bank 1');
 });
 
 test('screen: a point', () => {

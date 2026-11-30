@@ -7,8 +7,8 @@
 #define REACTION_ART_LOSS 6  // the first loss frame
 // Each character's jump lift for each frame, px (CHARACTERS order: spiky, cap, crop, bandana).
 #define REACTION_ART_LIFTS { { 0, 0, 1, 3, 0, 0, 0, 0, 0, 0, 0, 0 }, { 0, 0, 1, 3, 0, 0, 0, 0, 0, 0, 0, 0 }, { 0, 0, 1, 3, 0, 0, 0, 0, 0, 0, 0, 0 }, { 0, 0, 1, 4, 0, 0, 0, 0, 0, 0, 0, 0 } }
-// The tiles: WRAM bank 2 (yours) or 3 (the CPU's), after slide_art's.
-#define REACTION_ART_RAM ((uint8_t *)0xD900)
+// The tiles: WRAM bank 4 (yours) or 5 (the CPU's).
+#define REACTION_ART_RAM ((uint8_t *)0xD000)
 // Copies character ch's frames to REACTION_ART_RAM in WRAM bank wbank.
 void reaction_art_load(uint8_t ch, uint8_t wbank) BANKED;
 void reaction_art_load_spiky(uint8_t wbank) BANKED;

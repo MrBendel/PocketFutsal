@@ -3,8 +3,8 @@
 // "win" and "loss"), six 16x24 front-view frames each, as the upright layout
 // gfx_actor draws (two 8x16 columns, each a top and a bottom sprite: 8 tiles, 128
 // bytes a frame), into src/reaction_art_<id>.c (each its own bank), with
-// src/reaction_art.c / .h choosing one; the tiles go to WRAM (bank 2 yours, 3 the
-// CPU's) as the match loads, after slide_art's.
+// src/reaction_art.c / .h choosing one; the tiles go to WRAM (bank 4 yours, 5 the
+// CPU's: slide_art's fill 2 and 3) as the match loads.
 // Run: node tools/export-reactions.mjs
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
@@ -29,7 +29,7 @@ const all = CHARACTERS.map((id) => {
       }
     }
   }
-  assert.ok(0xD900 + bytes.length <= 0xE000, `${id}: past the WRAM bank`);
+  assert.ok(0xD000 + bytes.length <= 0xE000, `${id}: past the WRAM bank`);
   return { id, bytes, lifts, names };
 });
 for (const { id, bytes, lifts } of all) {
@@ -60,8 +60,8 @@ fs.writeFileSync(new URL('../src/reaction_art.h', import.meta.url), `// Generate
 #define REACTION_ART_LOSS 6  // the first loss frame
 // Each character's jump lift for each frame, px (CHARACTERS order: ${CHARACTERS.join(', ')}).
 #define REACTION_ART_LIFTS { ${all.map(({ lifts }) => `{ ${lifts.join(', ')} }`).join(', ')} }
-// The tiles: WRAM bank 2 (yours) or 3 (the CPU's), after slide_art's.
-#define REACTION_ART_RAM ((uint8_t *)0xD900)
+// The tiles: WRAM bank 4 (yours) or 5 (the CPU's).
+#define REACTION_ART_RAM ((uint8_t *)0xD000)
 // Copies character ch's frames to REACTION_ART_RAM in WRAM bank wbank.
 void reaction_art_load(uint8_t ch, uint8_t wbank) BANKED;
 ${CHARACTERS.map((id) => `void reaction_art_load_${id}(uint8_t wbank) BANKED;`).join(nl)}

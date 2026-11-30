@@ -70,8 +70,6 @@ static const uint8_t zone_tiles[32] = {
 #define F_VOLLEY 5
 #define F_HEADER 6
 #define F_BICYCLE 7
-#define F_WIN 8
-#define F_LOSE 9
 #define VIEW_FRONT 80  // the front view's tiles (the CPU, facing you)
 #define T_LYING 160    // lying (a slide, knocked down): three 8x16 columns, head to the right
 // Background tiles: the court from SCENE_TILES, then the meter's three.
@@ -136,6 +134,9 @@ static uint8_t slide_frame(uint8_t t) {
     return t > 61 ? SLIDE_BRAKE : t > 58 ? SLIDE_PLANT : t > 54 ? SLIDE_EXTEND : t > 20 ? SLIDE_CONTACT :
         t > 12 ? SLIDE_DECELERATE : t > 4 ? SLIDE_KNEEL : SLIDE_READY;
 }
+// Knocked down (Codex's slip and fall: 24x24, slip, fall, fully down, 8, 8 and 24 of
+// its 40 ticks): streamed like the slide, each side its own character's.
+uint8_t knockdown_shown[2];  // the phase drawn (0 slip, 1 fall, 2 down; for the tests)
 static void draw_slide(uint8_t i, uint8_t k, int16_t sx, int16_t sy, uint8_t pal, uint8_t left) {
     uint8_t tile = S_SLIDE + (i << 4), c = slide_count[i][k];
     if (slide_shown[i] != k) {
@@ -168,7 +169,7 @@ static void draw_reaction(uint8_t i, uint8_t won, int16_t sx, int16_t sy, uint8_
     if (step > 13) step = 13;
     uint8_t r = won ? react_win[step] : react_loss[step], tile = S_SLIDE + (i << 4);
     if (slide_shown[i] != (0x80 | r)) {
-        if (gfx_dma((uint8_t *)(0x8000 + ((uint16_t)tile << 4)), REACTION_ART_RAM + ((uint16_t)r << 7), 8, 2 + i))
+        if (gfx_dma((uint8_t *)(0x8000 + ((uint16_t)tile << 4)), REACTION_ART_RAM + ((uint16_t)r << 7), 8, 4 + i))
             slide_shown[i] = 0x80 | r;
     }
     gfx_actor(pl_oam[i], tile, 0, sx, sy - (react_lift[pl_char[i]][r] << 1), pal, 0);
@@ -299,7 +300,7 @@ void play_draw(void) BANKED {
         draw_lie = 0;
         draw_lift = 0;
         uint8_t m = pl_move_timer[i] ? pl_move[i] : MOVE_NONE;
-        if (goal_timer) f = last_scorer == i ? F_WIN : F_LOSE;
+        if (goal_timer) f = F_STAND;  // the authored reaction stream draws it below
         else if (m == MOVE_KICK || (i == SIDE_YOU && you_swing)) f = F_KICK;
         else if (m == MOVE_VOLLEY || m == MOVE_CONTROL) f = F_VOLLEY;
         else if (m >= MOVE_HEADER && m <= MOVE_DOWN) special = 1;
@@ -329,6 +330,10 @@ void play_draw(void) BANKED {
         int16_t sy = (int16_t)proj_y[PROJ_I(py)] - cam_y - draw_lift;
         uint8_t t = pl_move_timer[i];
         if (m == MOVE_SLIDE && !goal_timer) draw_slide(i, slide_frame(t), sx, sy, pal, pl_slide_vx[i] < 0);
+        else if (m == MOVE_DOWN && !goal_timer) {
+            uint8_t ph = knockdown_shown[i] = t > 32 ? 0 : t > 24 ? 1 : 2;
+            draw_slide(i, SLIDE_DOWN_SLIP + ph, sx, sy, pal, flip);
+        }
         else if (m == MOVE_BICYCLE && t > 4 && !goal_timer)
             draw_slide(i, (front ? SLIDE_BIKE_FRONT_TUCK : SLIDE_BIKE_BACK_TUCK) + (t > 20 ? 0 : t > 10 ? 1 : 2), sx, sy, pal, 0);
         else {
@@ -414,8 +419,9 @@ void play_draw_load(void) BANKED {
     }
     zone_on = 0;
     slide_shown[0] = slide_shown[1] = 0xFF;
-    for (uint8_t i = 0; i < 2; i++) {  // each side's character's, in its own WRAM bank
+    knockdown_shown[0] = knockdown_shown[1] = 0xFF;
+    for (uint8_t i = 0; i < 2; i++) {  // each side's character's, in its own WRAM banks
         slide_art_load(pl_char[i], 2 + i, slide_first[i], slide_count[i], slide_meta[i], slide_at[i]);
-        reaction_art_load(pl_char[i], 2 + i);
+        reaction_art_load(pl_char[i], 4 + i);
     }
 }

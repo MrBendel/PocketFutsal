@@ -2,7 +2,7 @@
 #ifndef SLIDE_ART_H
 #define SLIDE_ART_H
 #include <gb/gb.h>
-#define SLIDE_ART_FRAMES 13
+#define SLIDE_ART_FRAMES 16
 #define SLIDE_ART_MAX 6     // sprites a frame
 #define SLIDE_BRAKE 0
 #define SLIDE_PLANT 1
@@ -17,7 +17,10 @@
 #define SLIDE_BIKE_BACK_TUCK 10
 #define SLIDE_BIKE_BACK_STRIKE 11
 #define SLIDE_BIKE_BACK_RECOVER 12
-#define SLIDE_ART_META 784  // bytes of metasprites, the most of any character's
+#define SLIDE_DOWN_SLIP 13
+#define SLIDE_DOWN_FALL 14
+#define SLIDE_DOWN_FLAT 15
+#define SLIDE_ART_META 960  // bytes of metasprites, the most of any character's
 // The tiles (32 bytes a sprite, frame after frame): WRAM bank 2 (yours) or 3 (the CPU's).
 #define SLIDE_ART_RAM ((uint8_t *)0xD000)
 // Copies character ch's tiles (CHARACTERS order: spiky, cap, crop, bandana) to

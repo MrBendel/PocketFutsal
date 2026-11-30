@@ -2,7 +2,8 @@
 // (artwork/players/roster/<id>/complete.json): Codex's feet-first slide (32x24,
 // facing right: brake, plant, extend, contact, decelerate, kneel, ready; the
 // approach is the run before it) and the bicycle kick (24x24, front and back views:
-// tuck, strike, recover). As 8x16 sprites, only the occupied ones, into
+// tuck, strike, recover) and the fall (24x24: slip, fall, fully down). As 8x16
+// sprites, only the occupied ones, into
 // src/slide_art_<id>.c (each its own bank), with src/slide_art.c / .h choosing one.
 // Run: node tools/export-slide.mjs
 // The tiles go to WRAM (bank 2 your side's, 3 the CPU's) at SLIDE_ART_RAM as the
@@ -16,10 +17,12 @@ const FRAMES = [
   ...['brake', 'plant', 'extend', 'contact', 'decelerate', 'kneel', 'ready'].map((p) => ['slide-right', p, p]),
   ...['tuck', 'strike', 'recover'].map((p) => ['bicycle-front', p, 'bike_front_' + p]),
   ...['tuck', 'strike', 'recover'].map((p) => ['bicycle-back', p, 'bike_back_' + p]),
+  // Codex's knocked-down fall (24x24): slip, fall, fully down (no get-up).
+  ...[['slip', 'down_slip'], ['fall', 'down_fall'], ['fully-down', 'down_flat']].map(([p, n]) => ['knockdown-right', p, n]),
 ];
 const MAX = 6;           // sprites a frame: the player's four and two more
-const RAM = 0xD000;      // WRAM bank 2 or 3 (reaction_art's follows at 0xD900)
-const RAM_SIZE = 0x900;
+const RAM = 0xD000;      // WRAM bank 2 or 3, all of it (reaction_art's are in 4, 5)
+const RAM_SIZE = 0x1000;
 const n = FRAMES.length;
 const hex = (a) => { const out = []; for (let i = 0; i < a.length; i += 16) out.push('    ' + a.slice(i, i + 16).map((b) => '0x' + b.toString(16).padStart(2, '0')).join(', ') + ','); return out.join(String.fromCharCode(10)); };
 const rows = (a) => { const o = []; for (let i = 0; i < a.length; i += 16) o.push('    ' + a.slice(i, i + 16).join(', ') + ','); return o.join(String.fromCharCode(10)); };
@@ -62,7 +65,7 @@ function build(id) {
       }
     }
   }
-  assert.ok(bytes.length <= RAM_SIZE, `${id}: ${bytes.length} bytes: past reaction_art's`);
+  assert.ok(bytes.length <= RAM_SIZE, `${id}: ${bytes.length} bytes: past the WRAM bank`);
   // Metasprites (GBDK's {dy, dx, dtile, props}, each after the first relative to the
   // one before; METASPR_TERM is dy -128): for each frame, facing right then left, its
   // first four sprites (the player's own OAM) then the rest (two more). Origin: the

@@ -1,7 +1,7 @@
-; Sprite art kept in WRAM banks 2 and 3 (0xD000-0xDFFF with SVBK = 2, 3; nothing else
-; uses banks 2-7): the big poses' tiles (slide_art, reaction_art), yours in bank 2, the
-; CPU's in bank 3, sent to VRAM a frame at a time by the GBC's general DMA, which reads
-; RAM at 16-byte boundaries.
+; Sprite art kept in WRAM banks 2-5 (0xD000-0xDFFF with SVBK = 2-5; nothing else uses
+; banks 2-7): the big poses' tiles, slide_art's (slides, bicycle kicks, falls) yours in
+; bank 2 and the CPU's in 3, reaction_art's yours in 4 and the CPU's in 5, sent to VRAM a
+; frame at a time by the GBC's general DMA, which reads RAM at 16-byte boundaries.
 ;
 ; GBDK's stack is in 0xD000-0xDFFF too (it starts at 0xE000), in bank 1, so while
 ; bank 2 is switched in neither routine pushes, pops, calls, or reads a variable:

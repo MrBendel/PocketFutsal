@@ -2,7 +2,8 @@ import {test} from 'node:test';
 import fs from 'node:fs';
 import {assert,startGame,set16,at} from './helpers.mjs';
 import {encodePng} from '../harness/node.mjs';
-import {CHARACTERS,character,fullTiles,sideTiles,sideAtlas} from '../tools/player-art.mjs';
+import {CHARACTERS,character,fullTiles,sideTiles,sideAtlas,miniReactionTiles,KNOCKDOWN_BASES} from '../tools/player-art.mjs';
+import {ANIMATION_ROWS,playerAnimations} from '../tools/player-animation-library.mjs';
 import {reactionFrames,reactionHeads,REACTION_TILES} from '../tools/reaction-art.mjs';
 
 test('each roster character has distinct native win and lose cycles with their original head',()=>{
@@ -62,6 +63,76 @@ function sequence(move,timer,name){
 }
 test('bicycle has readable launch, airborne and recovery frames',()=>sequence(4,24,'bicycle'));
 test('slide has crouch, extension and get-up frames',()=>sequence(5,64,'slide'));
+
+test('knockdown slips, falls and stays fully down without a get-up frame',()=>{
+ const e=startGame().idle(60),put=(n,v)=>e.write8(e.symbols.addr(n),v);
+ put('phase',2);put('cpu_idle',1);
+ set16(e,'ball_x',20*16);set16(e,'ball_y',120*16);set16(e,'ball_z',40*16);
+ set16(e,'ball_vx',0);set16(e,'ball_vy',0);set16(e,'ball_vz',0);
+ for(let i=0;i<2;i++){
+  const y=(i?80:180)*16;
+  e.writeBytes(e.symbols.addr('pl_y')+i*2,[y&255,y>>8]);
+  e.write8(e.symbols.addr('pl_move')+i,6);
+  e.write8(e.symbols.addr('pl_move_timer')+i,40);
+  e.write8(e.symbols.addr('pl_face')+i,i);
+ }
+ const seen=[new Set(),new Set()],shots=[];
+ let worst=0;
+ for(let f=0;f<40;f++){
+  e.idle();worst=Math.max(worst,e.lastFrameCycles);
+  for(let i=0;i<2;i++)if(at(e,'pl_move_timer',i)){
+   const shown=at(e,'knockdown_shown',i);seen[i].add(shown);
+   const n=at(e,'pl_oam',i);
+   const props=e.read8(e.symbols.addr('shadow_OAM')+n*4+3);
+   assert.equal(props&8,0,'the fall streamed like a slide (VRAM bank 0), each side its own');
+   assert.equal(props&32,i?32:0,'both facing directions render');
+  }
+  if(f===2||f===11||f===32)shots.push(e.frameBuffer().slice());
+ }
+ for(let i=0;i<2;i++){
+  assert.deepEqual([...seen[i]],[0,1,2],'slip, fall, fully down');
+  assert.equal(at(e,'pl_move_timer',i),0,'same 40-tick knockdown');
+ }
+ assert.ok(worst<65664,`simultaneous knockdowns fit the frame budget: ${worst}`);
+ const w=160*shots.length,rgb=new Uint8Array(w*144*3);
+ for(let f=0;f<shots.length;f++)for(let y=0;y<144;y++)rgb.set(shots[f].subarray(y*480,(y+1)*480),(y*w+f*160)*3);
+ fs.mkdirSync('build/test-output',{recursive:true});
+ fs.writeFileSync('build/test-output/knockdown-sequence.png',encodePng(rgb,{width:w,height:144,scale:2}));
+});
+
+test('complete sheets cover every character without retired rotated poses or missing keeper rows',()=>{
+ const blank=t=>t.every(r=>/^\.+$/.test(r));
+ for(const id of CHARACTERS){
+  const c=character(id),a=playerAnimations(id),tiles=fullTiles(id);
+  assert.equal(a.animations.length,ANIMATION_ROWS.length);
+  for(const name of ANIMATION_ROWS){
+   const section=a.animations.find(s=>s.name===name);
+   assert.ok(section&&section.frames.length,`${id}: ${name}`);
+   for(const f of section.frames){
+    assert.ok(f.rows.join('').match(/[123]/),`${id}: ${name}/${f.name} is not blank`);
+    for(const row of f.rows)assert.match(row,/^[.0123]+$/);
+   }
+  }
+  assert.equal(a.animations.find(s=>s.name==='dive-low-right').frames.length,8);
+  assert.equal(a.animations.find(s=>s.name==='dive-high-right').frames.length,8);
+  const fall=a.animations.find(s=>s.name==='knockdown-right');
+  assert.deepEqual(fall.frames.map(f=>f.name),['slip','fall','fully-down']);
+  assert.deepEqual(fall.frameTicks,[8,8,24]);
+  const height=p=>p.filter(r=>/[123]/.test(r)).length;
+  assert.ok(height(fall.frames[2].rows)<height(fall.frames[0].rows),'last frame lies low instead of rising');
+  assert.equal(tiles.length,248,'no extra resident VRAM');
+  for(const base of [56,136,216])assert.ok(tiles.slice(base,base+8).every(blank),'retired rotated slots cleared');
+  assert.ok(c.views[0][7].every(r=>/^\.+$/.test(r)),'no synthetic bicycle in base moves');
+  for(let phase=0;phase<3;phase++){
+   const actual=Array.from({length:24},()=>Array(24).fill('.'));
+   for(let cy=0;cy<2;cy++)for(let cx=0;cx<3;cx++)for(let y=0;y<(cy?8:16);y++)for(let x=0;x<8;x++)
+    actual[cy*16+y][cx*8+x]=tiles[KNOCKDOWN_BASES[phase]+(cy*3+cx)*2+(y>>3)][y&7][x];
+   assert.deepEqual(actual.map(r=>r.join('')),fall.frames[phase].rows,'runtime cells match canonical fall pixels');
+  }
+  const mini=miniReactionTiles(id);
+  assert.equal(mini.length,32);assert.ok(mini.some(t=>!blank(t)),'mini game reactions remain authored and visible');
+ }
+});
 test('futnet ball changes depth between the two players',()=>{
  const e=startGame();
  const put=(name,v)=>e.write8(e.symbols.addr(name),v);

@@ -28,7 +28,7 @@
 //
 // Called by build.mjs; generated files are only rewritten when a source PNG is newer.
 import fs from 'node:fs';
-import { fullTiles, basicTiles, actionTiles, sideAtlas, CHARACTERS } from './player-art.mjs';
+import { fullTiles, basicTiles, actionTiles, sideAtlas, miniReactionTiles, CHARACTERS } from './player-art.mjs';
 import {BALL_EXTRA} from './ball-art.mjs';
 import {GOAL_BG_ENDS} from './goal-background.mjs';
 import {FUTSAL_COURT,FUTSAL_COURT_MAP} from './futsal-court-art.mjs';
