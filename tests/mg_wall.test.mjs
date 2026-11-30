@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { assert, matchGolden, FRAME_LIMIT, px, set16, at, placeBall, YOU, CPU, PHASE_SERVE, PHASE_RALLY } from './helpers.mjs';
 import { startMinigame, goLive, toResults, MG, MG_PH, MG_RUN } from './mg_helpers.mjs';
 
-const PM_WALL = 3, NO_PANEL = 0xFF;
+const PM_WALL = 4, NO_PANEL = 0xFF;
 
 function readDetail(e) {
   const base = e.symbols.addr('mg_detail');

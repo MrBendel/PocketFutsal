@@ -12,9 +12,6 @@
   "menu-training": "6ed4de39",
   "training-hub": "945e8db4",
   "minigame-results": "4b3a4c05",
-  "juggle-play": "9c912ed0",
-  "juggle-perfect": "ffb1ec73",
-  "juggle-milestone": "36c658a5",
   "shootout-aim": "159cf828",
   "shootout-dive": "0ff53247",
   "shootout-goal": "2855ddf2",
@@ -24,7 +21,6 @@
   "slalom-hit": "536eed1d",
   "slam-zone": "5802d92a",
   "power-meter": "54392ddc",
-  "juggle-vs-live": "0732a9da",
   "slalom-vs-live": "98751db3",
   "call-ace": "88aa6f4e",
   "call-deuce": "01f15a95",
@@ -36,5 +32,6 @@
   "world-clubhouse": "594fe092",
   "world-table": "679c8ad1",
   "world-trophies": "06bb2a6b",
-  "world-dialog": "39788d64"
+  "world-dialog": "39788d64",
+  "juggle-play": "51b5e3cf"
 }

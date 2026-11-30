@@ -307,6 +307,10 @@ The RPG side: your player has four stats, raised by playing training mini games,
      the CPU's part; you serve every ball. Target Wall's six panels: drives and serves
      meet the wall 13-26 px up (the bottom row), lobs 43 (the top).
   3. **Keepy-Uppy**: juggle a consecutive number of times.
+     Since 2026-11-29 the match itself, alone (src/play_mini.c, PM_JUGGLE): your strikes
+     are the match's control touch, popping it up in front of you, the d-pad held steering
+     it; a point a touch, two a header; down (the first bounce) ends it. Its 1v1 is off for
+     now: no bounces at all needs a CPU that plays volleys, which the match's doesn't.
   4. **Shootout**: score on the CPU, then keep its shots out: timing, and guessing the
      direction it will shoot. Low/high saves use the generated keeper cycle:
      ready, plant, push-off, reach, descent, landing and recovery. The leading hand

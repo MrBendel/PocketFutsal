@@ -3,6 +3,8 @@
 //
 //   PM_MACHINE  BALL MACHINE: the CPU's a ball machine at the far end, feeding you
 //               the match's own shots; return them in.
+//   PM_JUGGLE   KEEPY-UPPY alone: your touches pop it up in front of you (the
+//               match's control touch), the d-pad steering it; down, it's over.
 //   PM_SQUASH   WALL RALLY against the CPU: the net's a wall, the match as it is,
 //               the CPU's half drawn folded onto yours (a ball over the net comes
 //               back off the wall, the CPU beside you).
@@ -15,8 +17,10 @@
 
 #define PM_MATCH 0
 #define PM_MACHINE 1
-#define PM_SQUASH 2   // from here on: at a wall, the far half folded onto yours
-#define PM_WALL 3
+#define PM_JUGGLE 2
+#define PM_SQUASH 3   // from here on: at a wall, the far half folded onto yours
+#define PM_WALL 4
+#define PM_NO_CPU ((0x16 >> play_mode) & 1)  // the machine's, alone: the CPU not drawn
 #define PM_FOLDED (play_mode >= PM_SQUASH)
 extern uint8_t play_mode;
 
@@ -31,4 +35,5 @@ void wall_load(void) BANKED;
 void wall_cross(int16_t x) BANKED;
 void mini_point(uint8_t side) BANKED;
 void mini_draw(void) BANKED;
+void mini_touch(uint8_t move) BANKED;  // PM_JUGGLE: your touch (after play.c's control())
 #endif

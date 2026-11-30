@@ -31,7 +31,7 @@ static uint8_t mode_tile;
 static const char *const names[MG_COUNT] = {
     "BALL MACHINE", "TARGET WALL", "KEEPY-UPPY", "SHOOTOUT", "CONE SLALOM", "WALL RALLY",
 };
-static const uint8_t has_vs[MG_COUNT] = {0, 0, 1, 0, 1, 1};
+static const uint8_t has_vs[MG_COUNT] = {0, 0, 0, 0, 1, 1};  // (keepy-uppy: solo, on the match, for now)
 // The stats each trains: the first takes all the XP, the second half.
 static const uint8_t trains[MG_COUNT][2] = {
     {STAT_REFLEX, STAT_CONTROL},  // the machine: get to it, put it back in
@@ -52,8 +52,8 @@ static const char *const brief[MG_COUNT][4] = {
      "THREE MISSES AND YOU ARE OUT!"},
     {"HIT THE LIT PANEL ON THE WALL!", "DRIVES HIT THE LOW ROW, LOBS", "(A THEN B) THE HIGH. D-PAD AIMS.",
      "HITS IN A ROW SCORE MORE!"},
-    {"KEEP IT UP! SOLO OR 1V1 TO 3!", "A: KICK   UP+A: KNEE   B: HEAD.", "TIME IT AS THE RING LIGHTS UP!",
-     "D-PAD MOVES & ANGLES RETURNS."},
+    {"KEEP IT UP! A OR B AS IT COMES", "DOWN: A KICK, A VOLLEY OR A HEADER", "(2) BY ITS HEIGHT. D-PAD STEERS.",
+     "IT TOUCHES DOWN, IT'S OVER!"},
     {"FIVE PENALTIES EACH. SHOOTING:", "AIM WITH D-PAD, A FOR POWER.", "IN GOAL: READ THE CPU AND PRESS",
      "D-PAD + A TO DIVE. TIMING!"},
     {"LEFT/RIGHT DRIBBLES 40M SPRINT!", "CLEAN MOVES BUILD SPRINT SPEED!", "HITTING A CONE RESETS MOMENTUM.",
@@ -108,9 +108,9 @@ static void banner(const char *s) {
 static void game_enter(void) {
     switch (mg_id) {
         case MG_MACHINE:  // on the match (play_mini.c)
+        case MG_JUGGLE:
         case MG_WALL:
         case MG_RALLY: mini_enter(); break;
-        case MG_JUGGLE: mg_juggle_enter(); break;
         case MG_SHOOTOUT: mg_shootout_enter(); break;
         case MG_SLALOM: mg_slalom_enter(); break;
     }
@@ -118,9 +118,9 @@ static void game_enter(void) {
 static void game_update(void) {
     switch (mg_id) {
         case MG_MACHINE:
+        case MG_JUGGLE:
         case MG_WALL:
         case MG_RALLY: mini_update(); break;
-        case MG_JUGGLE: mg_juggle_update(); break;
         case MG_SHOOTOUT: mg_shootout_update(); break;
         case MG_SLALOM: mg_slalom_update(); break;
     }
