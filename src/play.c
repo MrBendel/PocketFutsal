@@ -712,6 +712,9 @@ static void strike(uint8_t i, uint8_t move) {
     }
     ball_smash = 0;
     uint8_t was_pop = ball_pop, was_lob = ball_lob;
+    // A good touch earns a ring for your next return (play_rings.c): met sliding, or
+    // the other side's shot on fire (or gold) returned; a full charge, below.
+    uint8_t good = pl_move[i] == MOVE_SLIDE || ball_power || ball_gold;
     aim_point(i);
     uint8_t aim = aim_way;
     uint8_t c = pl_charge[i], kind = pl_shot[i], frames = KICK_FRAMES;
@@ -780,6 +783,7 @@ static void strike(uint8_t i, uint8_t move) {
     uint8_t trail = ball_trail;  // struck() calls new_flight() which clears ball_trail
     struck(i, move, frames);
     ball_trail = trail;
+    if (good || c == CHARGE_MAX) hoop_earn[i] = 1;
     // A drive charged past half (flashing as you struck it) leaves a trail too, as a
     // curve does: shorter than one on fire (playtest 2026-11-26: "my character is
     // flashing but the ball doesn't get trails"). (Here, not in futnet_core: the mini
@@ -820,6 +824,7 @@ static void pop_up(uint8_t i, uint8_t move, uint8_t frames) {
     launch(tx - bx, land - by, (uint8_t)clamp16((dist * 3) >> 4, 4, 30));
     sfx_play(SFX_TOUCH);
     struck(i, move, frames);
+    hoop_earn[i] = 1;  // a scramble that got there: a ring for your next return
     if (i == SIDE_YOU) seen(SEEN_POP);
 }
 
@@ -836,6 +841,7 @@ static void control(uint8_t i) {
     ball_vz = CONTROL_LIFT;
     ball_pop = 1;
     sfx_play(SFX_TOUCH);
+    if (!play_mode) hoop_on[i] = 2;  // a clean pop: a ring for the attack off it (play_rings.c)
 }
 
 static void knock_down(uint8_t i) {

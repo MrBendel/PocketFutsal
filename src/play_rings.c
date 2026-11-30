@@ -20,6 +20,8 @@ extern uint8_t vfx_kind;
 uint8_t hoop_on[2], hoop_x[2], hoop_z[2];
 uint8_t hoop_hits[2];
 uint8_t hoop_flash;
+uint8_t hoop_earn[2];
+extern uint8_t rally_n;
 uint8_t hoop_shown;
 uint8_t hoop_cpu_aim;  // the CPU goes for its ring this time (by difficulty: 1, 2, 3 in 4)
 static uint8_t hoop_sx;    // yours on screen: x (hardware), and its map row (hardware y + cam_y)
@@ -71,7 +73,7 @@ static void ring_place(uint8_t i) {
 
 void ring_cross(int16_t x) BANKED {
     uint8_t s = last_touch;
-    if (ball_serve) hoop_on[s] = 0;  // the serve: none (a rally's returns have them)
+    if (ball_serve) hoop_on[s] = hoop_earn[0] = hoop_earn[1] = 0;  // the serve: none, and nothing earned yet
     if (hoop_on[s] == 1) {
         int16_t dx = PX(x) - hoop_x[s], dz = PX(ball_z) - hoop_z[s];
         if (dx >= -RING_R && dx <= RING_R && dz >= -RING_RZ && dz <= RING_RZ) {
@@ -86,7 +88,13 @@ void ring_cross(int16_t x) BANKED {
     }
     hoop_on[s] = 0;  // one try a shot
     if (s == SIDE_CPU) hoop_cpu_aim = 0;
-    ring_new(s ^ 1);
+    // The other side's next return: a ring if it's earned one (a good touch: play.c),
+    // or the rally's long. (A clean pop puts one up for the attack off it: play.c.)
+    // (Playtest 2026-11-30: "maybe the rings should only appear when you do something
+    // good?")
+    s ^= 1;
+    if (hoop_earn[s] || rally_n >= RING_RALLY) ring_new(s);
+    hoop_earn[s] = 0;
 }
 
 static void place(uint8_t n, int16_t x, int16_t y) {
@@ -97,7 +105,7 @@ void ring_load(void) BANKED {
     VBK_REG = VBK_BANK_1;
     set_sprite_data(T_HOOP, 8, hoop_tiles);
     VBK_REG = VBK_BANK_0;
-    hoop_on[0] = hoop_on[1] = hoop_hits[0] = hoop_hits[1] = hoop_flash = hoop_shown = hoop_cpu_aim = 0;
+    hoop_earn[0] = hoop_earn[1] = hoop_on[0] = hoop_on[1] = hoop_hits[0] = hoop_hits[1] = hoop_flash = hoop_shown = hoop_cpu_aim = 0;
 }
 // A frame (play_draw.c, while either's due or up, or yours flashing or shown): the due
 // ones placed, once their trace is in; yours drawn.

@@ -22,6 +22,11 @@ get a slam ball. This might help progress long rallys." (src/play_rings.c)
 - Your return through it as it crosses the net (within 10 px across, 8 up and down):
   a quarter of the meter; four, full, and A+B arms the power slam as before. One try a
   shot. Clean strikes no longer fill the meter; the serve has no ring. Futnet only.
+- Earned (2026-11-30: "maybe the rings should only appear when you do something good?"):
+  a full charge, a slide or a scramble that got there, or the other side's fire (or gold)
+  returned earns a ring for your next return; a clean pop (B) puts one up for the attack
+  off it; past 6 touches in a rally, every return has one. The serve's return: none.
+  (A bot match: about one return in three.)
 - The CPU's the same (its rings not drawn): it goes for its ring 1, 2 or 3 times in 4
   by difficulty (Casual, Normal, Expert), aiming that way.
 

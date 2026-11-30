@@ -17,6 +17,8 @@ extern uint8_t hoop_hits[2];  // rings kicked through this match
 extern uint8_t hoop_flash;    // frames left of yours flashing, kicked through
 extern uint8_t hoop_cpu_aim;  // the CPU going for its ring (play.c aims it)
 extern uint8_t hoop_shown;    // yours drawn last frame (one more call hides it)
+extern uint8_t hoop_earn[2];  // by side: a good touch made (play.c), a ring for its next return
+#define RING_RALLY 6     // touches in a rally: past them, every return has a ring
 
 // The ball over the net (play.c's ball_update), x in SUB, its height in ball_z, the
 // striker last_touch: the striker's ring judged, the other side's set up.
