@@ -5,6 +5,23 @@ Tennis: singles, top down, a net between the halves. The ball is always loose, e
 touch is a strike, and the skill is in reading where the ball goes and charging the
 right strike early. Proposals, not decisions: change freely.
 
+## Rings over the net: the power meter (2026-11-29)
+
+Playtest: "I'm trying to figure out how we make it a different game from Mario tennis
+... the game could suggest zones to target returns ... rings you need to kick the ball
+through. Each ring is what powers you up (instead of volleys). If you get 4 rings, you
+get a slam ball. This might help progress long rallys." (src/play_rings.c)
+
+- As the other side's shot comes over, a ring is due for your return; once the match's
+  trace says where you'll meet the ball, it's placed 12-27 px to one side of there
+  (away from the other player: an aimed return reaches it), at a drive's height (14-21
+  px) or one time in four a lob's (42), and drawn over the net.
+- Your return through it as it crosses the net (within 10 px across, 8 up and down):
+  a quarter of the meter; four, full, and A+B arms the power slam as before. One try a
+  shot. Clean strikes no longer fill the meter; the serve has no ring. Futnet only.
+- The CPU's the same (its rings not drawn): it goes for its ring 1, 2 or 3 times in 4
+  by difficulty (Casual, Normal, Expert), aiming that way.
+
 ## B pops, A attacks (2026-11-29)
 
 Playtest: "the no but press return is not obvious and hard to pull off. I wonder how we

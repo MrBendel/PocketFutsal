@@ -50,6 +50,7 @@
 #include "play_draw.h"
 #include "play_ai.h"
 #include "play_mini.h"
+#include "play_rings.h"
 
 // Sprites: play_draw.c, but for the aim marker (drawn here, with aim_point).
 #define S_AIM 6     // the aim marker
@@ -104,7 +105,6 @@
 // deep. Only a press timed to within SPECIAL_WINDOW frames of it reaching you (your
 // first press after it's struck: no mashing) returns it, on fire; else it knocks you
 // down. The CPU times it CPU_SP_TIMED times in 8.
-#define POWER_GAIN 1
 
 // --- the players' stats (2026-11-26: the RPG's levers, Speed and Control first) ---
 // Levels 1-8 (STAT_MID the old fixed tuning), set before the match (the RPG; tests
@@ -787,12 +787,7 @@ static void strike(uint8_t i, uint8_t move) {
         pl_special[i] = 0;
         ball_special = 1;
         sp_try[i ^ 1] = 0;
-    } else if (phase == PHASE_RALLY && !scuff && pl_power[i] < POWER_MAX) {
-        pl_power[i] += POWER_GAIN;  // a clean strike in a rally fills the power meter
-        if (pl_power[i] >= POWER_MAX) {
-            pl_power[i] = POWER_MAX;  // (yours: the ready moment's sound, play_hud.c)
-        }
-    }
+    }  // (the power meter fills from rings now: play_rings.c)
     ball_slammed = slam;
     ball_finisher = slam;
     if (slam) burst(VFX_SLAM);  // an impact star: big for a slam, small on fire
@@ -1220,7 +1215,9 @@ static void cpu_update(void) {
     int16_t tx = CENTER_X, ty = HOME_CPU;
     // Aim at the corner away from you, now and then down the middle.
     // Its aim: angled away from you (to the side of it you're not), now and then straight.
-    if (!pl_shot[SIDE_CPU]) cpu_aim = (rand() & 3) == 0 ? 1 : PX(pl_x[SIDE_YOU]) < PX(pl_x[SIDE_CPU]) ? 2 : 0;
+    // (Its ring up: that way, for the meter, play_rings.c.)
+    if (hoop_cpu_aim) cpu_aim = hoop_x[SIDE_CPU] < PX(pl_x[SIDE_CPU]) ? 0 : 2;
+    else if (!pl_shot[SIDE_CPU]) cpu_aim = (rand() & 3) == 0 ? 1 : PX(pl_x[SIDE_YOU]) < PX(pl_x[SIDE_CPU]) ? 2 : 0;
     if (phase == PHASE_SERVE) {
         if (server == SIDE_CPU) {
             tx = cx;
@@ -1382,6 +1379,7 @@ static void ball_update(void) {
                 pl_shots[SIDE_CPU]++;  // (the AI on your side reacts to it)
                 new_flight();
             }
+            if (!play_mode) ring_cross(x);  // through the striker's ring? (play_rings.c: the meter)
             // Over: the other side's ball now, their two touches and one bounce.
             holder = y < HALFWAY * SUB ? SIDE_CPU : SIDE_YOU;
             touches = ball_landings = 0;

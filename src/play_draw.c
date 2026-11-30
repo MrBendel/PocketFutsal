@@ -21,6 +21,7 @@
 #include "sprites.h"
 #include "play_mini.h"
 #include "play_chars.h"
+#include "play_rings.h"
 
 static int16_t abs16(int16_t v) { return v < 0 ? -v : v; }
 #define PROJ_I(fy) ((uint8_t)((fy) + PROJ_OFS))
@@ -329,7 +330,11 @@ void play_draw(void) BANKED {
         int16_t sx = proj_x(PX(pl_x[i]), py);
         int16_t sy = (int16_t)proj_y[PROJ_I(py)] - cam_y - draw_lift;
         uint8_t t = pl_move_timer[i];
-        if (m == MOVE_SLIDE && !goal_timer) draw_slide(i, slide_frame(t), sx, sy, pal, pl_slide_vx[i] < 0);
+        if (m == MOVE_SLIDE && !goal_timer) {
+            // (Not on a strike's frame: a slide that got there strikes, the match's busiest
+            // frame; its pose stays as it was a frame.)
+            if ((uint8_t)frame_count != flight_frame) draw_slide(i, slide_frame(t), sx, sy, pal, pl_slide_vx[i] < 0);
+        }
         else if (m == MOVE_DOWN && !goal_timer) {
             uint8_t ph = knockdown_shown[i] = t > 32 ? 0 : t > 24 ? 1 : 2;
             draw_slide(i, SLIDE_DOWN_SLIP + ph, sx, sy, pal, flip);
@@ -405,6 +410,7 @@ void play_draw(void) BANKED {
         if (zone_on) zone_off();
     }
     if (play_mode == PM_MACHINE) mini_draw();
+    else if (!play_mode && (hoop_on[0] | hoop_on[1] | hoop_flash | hoop_shown)) ring_draw();  // your ring over the net (play_rings.c)
 }
 
 
@@ -418,6 +424,7 @@ void play_draw_load(void) BANKED {
         move_sprite(OAM_ZONE + k, 0, 0);
     }
     zone_on = 0;
+    ring_load();
     slide_shown[0] = slide_shown[1] = 0xFF;
     knockdown_shown[0] = knockdown_shown[1] = 0xFF;
     for (uint8_t i = 0; i < 2; i++) {  // each side's character's, in its own WRAM banks

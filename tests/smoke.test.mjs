@@ -1187,12 +1187,12 @@ test('screen: planted, charged full', () => {
   matchGolden(emu.idle(4), 'charged');
 });
 
-test('the power meter: clean strikes in a rally fill it; full, A+B arms the power slam (SP!), gold and fast', () => {
+test('the power meter: a clean strike alone no longer fills it (rings do: rings.test.mjs); full, A+B arms the power slam (SP!), gold and fast', () => {
   const emu = quietRally();
   ballAt(emu, 82, 186, 0);
   readied(emu, SHOT_POWER, 12);
   emu.idle(2);
-  assert.equal(at(emu, 'pl_power', YOU), 1, 'a clean strike adds one');
+  assert.equal(at(emu, 'pl_power', YOU), 0, 'a clean strike adds nothing now');
   const arm = quietRally();
   arm.write8(arm.symbols.addr('pl_power') + YOU, POWER_MAX);
   incoming(arm, 82, 130, 40, 0);
