@@ -348,7 +348,10 @@ touch **controls** the ball up in front of you (not over the net); ready a strik
 it comes down, and with four presses your second touch is a **slam**, on fire.
 
 A banner along the bottom says how each point ended: NET!, OUT!, 2 BOUNCES!, 3 TOUCHES!, FAULT! (a serve
-that didn't go over, or didn't come down in its box), and SET TO ... at the end of a set.
+that didn't go over, or didn't come down in its box), ACE! (the serve never touched; yours
+also big in the middle, like NICE!) or RETURN ACE! (the return never touched by the server),
+and SET TO ... at the end of a set. Halfway through, it calls the score: DEUCE (level from
+10 all: two clear to win), SET POINT or MATCH POINT, or NEXT POINT WINS at 14 all (the cap is 15).
 
 ## v0.2 (2026-11-21): the tennis-style rebuild
 

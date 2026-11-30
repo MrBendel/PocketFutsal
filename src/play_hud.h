@@ -23,7 +23,7 @@
 // NICE! in the middle of the screen, your serve kicked at the toss's peak: five 8x16
 // sprites (big letters, 6 x 10, outlined), in the hint's and the free slots after it
 // (the hint's only in a rally), tiles past the slides'.
-#define S_NICE 224    // 10 tiles
+#define S_NICE 224    // 12 tiles (N I C E ! A: ACE! too)
 #define OAM_NICE 35   // 5
 #define NICE_X 68     // the first letter's sprite x, y: 40 px wide, the screen's middle
 #define NICE_Y 82

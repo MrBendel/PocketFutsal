@@ -190,6 +190,9 @@ uint8_t serve_kick;   // you've pressed to kick the toss: it's struck this frame
 uint8_t serve_true;   // a serve struck last frame: trued to its aim now (aim_true)
 uint8_t cpu_nice;     // the CPU means to kick its toss at the peak
 uint8_t nice_timer;   // NICE! shows this many frames more (play_hud.c)
+uint8_t big_word;     // which: WORD_NICE, WORD_ACE
+uint8_t point_ace, point_call;  // how the point went, and the score called after it (game.h)
+uint8_t server_hits;  // the server's strikes this point (the serve's 1): a return ace leaves it at 1
 uint8_t ball_ace;     // a serve kicked at the toss's peak, untouched yet: a full meter meets it clean
 #define ACE_PRESSURE 16  // and the CPU's likelier to mishit it (out of 64)
 uint8_t goal_timer;
@@ -398,7 +401,7 @@ static void serve_setup(uint8_t side) {
         pl_move[i] = pl_move_timer[i] = 0;
         pl_beaten[i] = 0;
     }
-    rally_n = rally_heat = rally_meet = ball_finisher = 0;
+    rally_n = rally_heat = rally_meet = ball_finisher = server_hits = 0;
     serve_box = serve_nice = serve_kick = cpu_nice = ball_ace = serve_true = 0;
     // From the right with their own score even (yours, on the screen; the CPU's, the
     // left), behind the baseline, near the middle line (clear of the score box, bottom
@@ -591,6 +594,7 @@ static void struck(uint8_t i, uint8_t move, uint8_t frames) {
     unready(i);
     ball_finisher = 0;  // touched: (strike() sets it again for a slam)
     if (rally_n < 255) rally_n++;
+    if (i == server && server_hits < 255) server_hits++;
     rally_heat = rally_n >> 1;
     if (rally_heat > RALLY_HEAT_MAX) rally_heat = RALLY_HEAT_MAX;
     rally_meet = rally_heat >> 1;
@@ -1033,7 +1037,7 @@ static void player_update(uint8_t i, int8_t dx, int8_t dy) {
             serve_nice = abs16(ball_vz) <= NICE_VZ;
             if (serve_nice) {
                 pl_charge[i] = CHARGE_MAX;
-                if (i == SIDE_YOU) nice_timer = NICE_FRAMES;
+                if (i == SIDE_YOU) nice_timer = NICE_FRAMES, big_word = WORD_NICE;
             } else if (i == SIDE_YOU) pl_charge[i] = YOU_TAP + (PX(ball_z) >> 1);
             strike(i, MOVE_KICK);
         }
@@ -1282,6 +1286,23 @@ static void point(uint8_t side, uint8_t reason) {
         sets[side]++;
         set_won = 1;
     }
+    // An ace: the serve bounced out of reach, never touched (or knocked them down); a
+    // return ace: the return, the server not touching it again. Yours: ACE! big.
+    point_ace = reason != POINT_BOUNCE ? 0 : side == server ? (rally_n == 1 ? ACE_SERVE : 0)
+                                                            : (server_hits == 1 ? ACE_RETURN : 0);
+    if (point_ace && side == SIDE_YOU) nice_timer = NICE_FRAMES, big_word = WORD_ACE;
+    // The score, called: deuce (level from 10 all: two clear to win), set point, or
+    // match point to whoever wins it with the next; at 14 all, the next point wins.
+    point_call = 0;
+    if (!set_won) {
+        uint8_t a = score[SIDE_YOU] + 1, b = score[SIDE_CPU] + 1;
+        uint8_t yw = a >= SET_CAP || (a >= SET_POINTS && a >= score[SIDE_CPU] + 2);
+        uint8_t cw = b >= SET_CAP || (b >= SET_POINTS && b >= score[SIDE_YOU] + 2);
+        if (yw && cw) point_call = CALL_DECIDER;
+        else if (a == b && a >= SET_POINTS) point_call = CALL_DEUCE;
+        else if (yw) point_call = CALL_YOU | (sets[SIDE_YOU] + 1 >= match_sets ? CALL_MATCH : 0);
+        else if (cw) point_call = CALL_CPU | (sets[SIDE_CPU] + 1 >= match_sets ? CALL_MATCH : 0);
+    }
     sfx_play(SFX_GOAL);
     note(GOAL_FRAMES);
 }
@@ -1498,7 +1519,7 @@ void play_update(void) BANKED {
     if (goal_timer) {
         // The celebration, then the serve: the next set's, or the end of the match.
         ball_update();
-        if (--goal_timer == GOAL_FRAMES / 2 && set_won) note(GOAL_FRAMES / 2);  // SET TO ...
+        if (--goal_timer == GOAL_FRAMES / 2 && (set_won || point_call)) note(GOAL_FRAMES / 2);  // SET TO ..., DEUCE, ...
         if (!goal_timer) {
             uint8_t s = last_scorer;
             if (set_won) {

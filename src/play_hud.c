@@ -97,13 +97,14 @@ void hud_init(void) BANKED {
         move_sprite(OAM_HINT + g, 0, 0);
     }
     // NICE!'s letters: 6 x 10, a pixel down, outlined, in 8x16 tiles.
-    static const uint8_t nice_g[5][10] = {
+    static const uint8_t nice_g[6][10] = {
         {0x33, 0x3B, 0x3B, 0x3F, 0x3F, 0x37, 0x37, 0x33, 0x33, 0x33},   // N
         {0x3F, 0x3F, 0x0C, 0x0C, 0x0C, 0x0C, 0x0C, 0x0C, 0x3F, 0x3F},   // I
         {0x1E, 0x3F, 0x33, 0x30, 0x30, 0x30, 0x30, 0x33, 0x3F, 0x1E},   // C
         {0x3F, 0x3F, 0x30, 0x30, 0x3E, 0x3E, 0x30, 0x30, 0x3F, 0x3F},   // E
-        {0x0C, 0x0C, 0x0C, 0x0C, 0x0C, 0x0C, 0x0C, 0x00, 0x0C, 0x0C}};  // !
-    for (uint8_t g = 0; g < 5; g++) {
+        {0x0C, 0x0C, 0x0C, 0x0C, 0x0C, 0x0C, 0x0C, 0x00, 0x0C, 0x0C},   // !
+        {0x0C, 0x1E, 0x33, 0x33, 0x33, 0x3F, 0x3F, 0x33, 0x33, 0x33}};  // A (ACE!)
+    for (uint8_t g = 0; g < 6; g++) {
         uint8_t l[12];
         l[0] = l[11] = 0;
         for (uint8_t r = 0; r < 10; r++) l[r + 1] = nice_g[g][r] << 1;
@@ -184,7 +185,16 @@ void hud_draw(void) BANKED {
     }
     uint8_t you = last_scorer == SIDE_YOU;
     uint8_t r = point_reason;
-    if (set_won && goal_timer < GOAL_FRAMES / 2) win_text(4, 0, you ? "SET TO YOU" : "SET TO CPU");
+    if (set_won && goal_timer <= GOAL_FRAMES / 2) win_text(4, 0, you ? "SET TO YOU" : "SET TO CPU");
+    else if (point_call && goal_timer <= GOAL_FRAMES / 2) {
+        uint8_t c = point_call;
+        if (c == CALL_DEUCE) win_text(7, 0, "DEUCE");
+        else if (c == CALL_DECIDER) win_text(2, 0, "NEXT POINT WINS");
+        else if (c & CALL_MATCH) win_text(2, 0, c & CALL_YOU ? "MATCH POINT YOU" : "MATCH POINT CPU");
+        else win_text(3, 0, c & CALL_YOU ? "SET POINT YOU" : "SET POINT CPU");
+    }
+    else if (point_ace == ACE_SERVE) win_text(3, 0, you ? "ACE! POINT YOU" : "ACE! POINT CPU");
+    else if (point_ace == ACE_RETURN) win_text(2, 0, you ? "RETURN ACE! YOU" : "RETURN ACE! CPU");
     else if (r == POINT_NET) win_text(3, 0, you ? "NET! POINT YOU" : "NET! POINT CPU");
     else if (r == POINT_OUT) win_text(3, 0, you ? "OUT! POINT YOU" : "OUT! POINT CPU");
     else if (r == POINT_TOUCHES) win_text(0, 0, you ? "3 TOUCHES! POINT YOU" : "3 TOUCHES! POINT CPU");
@@ -271,10 +281,12 @@ static void meter_events(void) {
     }
 }
 
-// NICE!: in the middle of the screen, rising into place, then gone (the hint's
-// tiles back in its sprites). After meter_events, which moves the hint's sprites.
+// NICE! (or ACE!): in the middle of the screen, rising into place, then gone (the
+// hint's tiles back in its sprites). After meter_events, which moves the hint's sprites.
+static const uint8_t word_glyphs[2][5] = {{0, 1, 2, 3, 4}, {5, 2, 3, 4, 0xFF}};  // NICE!, ACE!
 static void nice_update(void) {
     uint8_t n = nice_timer--;
+    const uint8_t *w = word_glyphs[big_word];
     if (!nice_timer) {
         for (uint8_t g = 0; g < 5; g++) move_sprite(OAM_NICE + g, 0, 0);
         for (uint8_t g = 0; g < 3; g++) set_sprite_tile(OAM_HINT + g, S_HINT + (g << 1));
@@ -282,13 +294,13 @@ static void nice_update(void) {
     }
     if (n == NICE_FRAMES) {
         for (uint8_t g = 0; g < 5; g++) {
-            set_sprite_tile(OAM_NICE + g, S_NICE + (g << 1));
+            set_sprite_tile(OAM_NICE + g, S_NICE + (w[g] << 1));
             set_sprite_prop(OAM_NICE + g, SPR_PAL_UI);
         }
     }
-    uint8_t y = NICE_Y, x = NICE_X;
+    uint8_t y = NICE_Y, x = big_word ? NICE_X + 4 : NICE_X;  // ACE!: 4 letters, centred
     if (n > NICE_FRAMES - 8) y += n - (NICE_FRAMES - 8);
-    for (uint8_t g = 0; g < 5; g++, x += 8) move_sprite(OAM_NICE + g, x, y);
+    for (uint8_t g = 0; g < 5; g++, x += 8) move_sprite(OAM_NICE + g, w[g] == 0xFF ? 0 : x, w[g] == 0xFF ? 0 : y);
 }
 
 void hud_update(uint8_t busy) BANKED {
