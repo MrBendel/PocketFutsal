@@ -4,6 +4,22 @@
 import { test } from 'node:test';
 import { assert, matchGolden, FRAME_LIMIT, px, set16 } from './helpers.mjs';
 import { startMinigame, goLive, toResults, MG, MG_PH, MG_RUN, STAT } from './mg_helpers.mjs';
+import {miniReactionTiles} from '../tools/player-art.mjs';
+
+test('mini games restore their authored reaction slots instead of showing Futnet falls',()=>{
+ const e=startMinigame(MG.JUGGLE),tiles=miniReactionTiles('spiky');
+ const encode=t=>t.flatMap(row=>{
+  let lo=0,hi=0;
+  for(let x=0;x<8;x++){const v=Number(row[x])||0;lo|=(v&1)<<(7-x);hi|=(v>>1)<<(7-x);}
+  return [lo,hi];
+ });
+ const vram=e.snapshot().vram;
+ for(const [base,start]of [[64,0],[144,16]]){
+  const want=tiles.slice(start,start+16).flatMap(encode);
+  const actual=Array.from(vram.subarray(0x2000+base*16,0x2000+base*16+256));
+  assert.deepEqual(actual,want,`reaction range ${base} restored on mini-game entry`);
+ }
+});
 
 const TOUCH = { NONE: 0, FOOT: 1, KNEE: 2, HEAD: 3 };
 const GRADE = { NONE: 0, GOOD: 1, PERFECT: 2, MISS: 3, NICE: 4 };

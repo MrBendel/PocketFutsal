@@ -1282,7 +1282,7 @@ test('your knockdown leaves the CPU standing in its own art bank', () => {
     }
     return ys.size;
   };
-  assert.equal(rows(0, 0), 2, 'your new grounded pose: two rows in bank 0');
+  assert.equal(rows(0, 8), 2, 'your new grounded pose: two rows in bank 1');
   assert.equal(rows(2, 8), 2, 'the CPU still stands: two rows in bank 1');
 });
 

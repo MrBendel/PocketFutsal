@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {CHARACTERS,character,fullTiles,basicTiles} from './player-art.mjs';
 import './export-player-library.mjs';
 const root=new URL('../artwork/players/roster/',import.meta.url);
-const names=['idle','run-a','run-b','ready','kick','volley','header','bicycle','win','lose'];
+const names=['idle','run-a','run-b','ready','kick','volley','header','reserved-bicycle','win-snapshot','lose-snapshot'];
 function png(file,w,h,pixel) {
  const raw=Buffer.alloc((w*4+1)*h);
  for(let y=0;y<h;y++) for(let x=0;x<w;x++) raw.set(pixel(x,y),(w*4+1)*y+1+x*4);
@@ -49,6 +49,8 @@ for(const scale of [1,8]) png(new URL(`slide-heads-${scale}x.png`,root),96*scale
  return color?(i>=2&&color===2?[232,64,72,255]:c.palette[color]):[48,144,184,255];
 });
 fs.copyFileSync(new URL('slide-heads-8x.png',root),new URL('slide-tackle-preview.png',root));
+// Retire review pages that selected synthetic poses from the old ABI grid.
+for(const name of ['review.html','transition-review.html'])fs.writeFileSync(new URL(name,root),`<!doctype html><meta charset="utf-8"><title>Player sprite review</title><a href="complete-review.html">Open the complete, current character sheets</a><script>location.replace('complete-review.html')</script>`);
 
 for(const scale of [1,6])png(new URL(`side-running-${scale}x.png`,root),96*scale,96*scale,(x,y)=>{
  const px=Math.floor(x/scale),py=Math.floor(y/scale),i=Math.floor(py/24),c=roster[i];

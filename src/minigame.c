@@ -13,6 +13,7 @@
 #include "progress.h"
 #include "sprites.h"
 #include "players.h"
+#include "mini_reactions.h"
 #include "scene_text.h"
 #include "play_mini.h"
 
@@ -236,6 +237,10 @@ static void play_begin(void) {
     palettes_play();  // the match's sprite and HUD palettes; the game sets its background's
     banked_sprite_data(0, SPRITES_TILE_COUNT, sprites_tiles, BANK(sprites));
     banked_sprite_data_vbk1(0, PLAYERS_TILE_COUNT, players_tiles, BANK(players));
+    // Futnet uses these retired ranges for its fall sequence; mini games use
+    // the authored win/loss snapshots at their established frame numbers.
+    banked_sprite_data_vbk1(64, 16, mini_reactions_tiles, BANK(mini_reactions));
+    banked_sprite_data_vbk1(144, 16, mini_reactions_tiles + 256, BANK(mini_reactions));
     initrand(game_seed);
     mg_run = MG_RUN_READY;
     mg_timer = 0;

@@ -69,8 +69,6 @@ static const uint8_t zone_tiles[32] = {
 #define F_VOLLEY 5
 #define F_HEADER 6
 #define F_BICYCLE 7
-#define F_WIN 8
-#define F_LOSE 9
 #define VIEW_FRONT 80  // the front view's tiles (the CPU, facing you)
 #define T_LYING 160    // lying (a slide, knocked down): three 8x16 columns, head to the right
 // Background tiles: the court from SCENE_TILES, then the meter's three.
@@ -128,11 +126,20 @@ static uint8_t slide_frame(uint8_t t) {
     return t > 61 ? SLIDE_BRAKE : t > 58 ? SLIDE_PLANT : t > 54 ? SLIDE_EXTEND : t > 20 ? SLIDE_CONTACT :
         t > 12 ? SLIDE_DECELERATE : t > 4 ? SLIDE_KNEEL : SLIDE_READY;
 }
-// Knockdowns use three approved grounded poses: catch the fall, sit back on a
-// bracing hand, then tuck a knee under to rise. Keep the head upright throughout.
-// The existing 40-tick recovery and collision rules stay in play.c.
-static uint8_t knockdown_frame(uint8_t t) {
-    return t > 32 ? SLIDE_PLANT : t > 12 ? SLIDE_DECELERATE : SLIDE_KNEEL;
+// New generated 24x24 slip/fall/down poses are resident in retired atlas slots.
+// Three columns of two sprites; the bottom halves are blank below the baseline.
+// Reuse the slide's two extra OAM entries. No per-frame VRAM DMA is needed.
+static const metasprite_t down_right[]={{0,0,0,0},{0,8,2,0},{0,8,4,0},{16,-16,6,0},METASPR_TERM};
+static const metasprite_t down_left[]={{0,16,0,0},{0,-8,2,0},{0,-8,4,0},{16,16,6,0},METASPR_TERM};
+static const metasprite_t down_extra_right[]={{16,8,8,0},{0,8,10,0},METASPR_TERM};
+static const metasprite_t down_extra_left[]={{16,8,8,0},{0,-8,10,0},METASPR_TERM};
+uint8_t knockdown_shown[2];
+static void draw_knockdown(uint8_t i,uint8_t tile,int16_t sx,int16_t sy,uint8_t pal,uint8_t left){
+    uint8_t x=(uint8_t)(sx-4),y=(uint8_t)(sy-7);
+    knockdown_shown[i]=tile==64?0:tile==144?1:2;
+    pal|=S_BANK;if(left)pal|=S_FLIPX;
+    move_metasprite_ex(left?down_left:down_right,tile,pal,pl_oam[i],x,y);
+    move_metasprite_ex(left?down_extra_left:down_extra_right,tile,pal,i?OAM_SLIDE_X+2:OAM_SLIDE_X,x,y);
 }
 static void draw_slide(uint8_t i, uint8_t k, int16_t sx, int16_t sy, uint8_t pal, uint8_t left) {
     uint8_t tile = S_SLIDE + (i << 4), c = slide_count[k];
@@ -297,7 +304,7 @@ void play_draw(void) BANKED {
         draw_lie = 0;
         draw_lift = 0;
         uint8_t m = pl_move_timer[i] ? pl_move[i] : MOVE_NONE;
-        if (goal_timer) f = last_scorer == i ? F_WIN : F_LOSE;
+        if (goal_timer) f = F_STAND;  // the authored reaction stream draws it below
         else if (m == MOVE_KICK || (i == SIDE_YOU && you_swing)) f = F_KICK;
         else if (m == MOVE_VOLLEY || m == MOVE_CONTROL) f = F_VOLLEY;
         else if (m >= MOVE_HEADER && m <= MOVE_DOWN) special = 1;
@@ -325,7 +332,7 @@ void play_draw(void) BANKED {
         uint8_t t = pl_move_timer[i];
         if (m == MOVE_SLIDE && !goal_timer) draw_slide(i, slide_frame(t), sx, sy, pal, pl_slide_vx[i] < 0);
         else if (m == MOVE_DOWN && !goal_timer)
-            draw_slide(i, knockdown_frame(t), sx, sy, pal, flip);
+            draw_knockdown(i, tile, sx, sy, pal, flip);
         else if (m == MOVE_BICYCLE && t > 4 && !goal_timer)
             draw_slide(i, (front ? SLIDE_BIKE_FRONT_TUCK : SLIDE_BIKE_BACK_TUCK) + (t > 20 ? 0 : t > 10 ? 1 : 2), sx, sy, pal, 0);
         else {
@@ -408,6 +415,7 @@ void play_draw_load(void) BANKED {
     }
     zone_on = 0;
     slide_shown[0] = slide_shown[1] = 0xFF;
+    knockdown_shown[0] = knockdown_shown[1] = 0xFF;
     slide_art_load(slide_first, slide_count, slide_meta, slide_at);
     reaction_art_load();
 }

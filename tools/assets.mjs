@@ -28,7 +28,7 @@
 //
 // Called by build.mjs; generated files are only rewritten when a source PNG is newer.
 import fs from 'node:fs';
-import { fullTiles, basicTiles, actionTiles, sideAtlas, CHARACTERS } from './player-art.mjs';
+import { fullTiles, basicTiles, actionTiles, sideAtlas, miniReactionTiles, CHARACTERS } from './player-art.mjs';
 import {BALL_EXTRA} from './ball-art.mjs';
 import {GOAL_BG_ENDS} from './goal-background.mjs';
 import {FUTSAL_COURT,FUTSAL_COURT_MAP} from './futsal-court-art.mjs';
@@ -87,7 +87,8 @@ export const ASSETS = [
   { name: 'sprites', bank: true, ascii: SPRITE_TILES, src: 'tools/tile-art.mjs', deps:['artwork/ball/v1/ball.json'] },
   { name: 'ball_extra', bank: true, ascii: BALL_EXTRA, src: 'artwork/ball/v1/ball.json' },
   // The players' frames, both views (VRAM bank 1).
-  { name: 'players', bank: true, ascii: fullTiles('spiky'), src: 'artwork/players/roster/spiky/player.json' },
+  { name: 'players', bank: true, ascii: fullTiles('spiky'), src: 'artwork/players/roster/spiky/player.json', deps:['artwork/players/knockdown/roster-v1/native.json'] },
+  { name:'mini_reactions', bank:true, ascii:miniReactionTiles('spiky'), src:'artwork/players/roster/reactions/study-v2/native-16x24.json' },
   {name:'shootout_keeper',bank:true,ascii:KEEPER_TILES,src:'tools/shootout-player-art.mjs',deps:['artwork/players/keeper-dive/study-v1/native-32x24.json']},
   {name:'shootout_reactions',bank:true,ascii:SHOOTOUT_REACTIONS,src:'tools/shootout-player-art.mjs',deps:['tools/player-art.mjs','artwork/players/roster/reactions/study-v2/native-16x24.json']},
   ...CHARACTERS.map(id => ({ name: `futsal_${id}`, bank: true, ascii: basicTiles(id), src: `artwork/players/roster/${id}/player.json` })),

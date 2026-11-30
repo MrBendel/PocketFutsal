@@ -2,6 +2,9 @@
 // Keeps the original engine's ten poses per view plus its 24x16 slide.
 import fs from 'node:fs';
 export const CHARACTERS=['spiky','cap','crop','bandana'];
+export const KNOCKDOWN_BASES=[64,144,168];
+const knockdowns=JSON.parse(fs.readFileSync(new URL('../artwork/players/knockdown/roster-v1/native.json',import.meta.url))).characters;
+const reactions=JSON.parse(fs.readFileSync(new URL('../artwork/players/roster/reactions/study-v2/native-16x24.json',import.meta.url))).characters;
 const read=id=>JSON.parse(fs.readFileSync(new URL(`../artwork/players/roster/${id}/player.json`,import.meta.url)));
 const blank=()=>Array.from({length:24},()=>Array(16).fill('.'));
 const clone=p=>p.map(r=>[...r]);
@@ -24,12 +27,13 @@ export function character(id) {
   // Lift the extended foot while keeping the planted leg and head readable.
   for(let y=16;y<23;y++) for(let x=11;x<16;x++) {if(kick[y][x]!=='.'){volley[y][x]='.';volley[y-3][x]=kick[y][x];}}
   const header=arms(shifted(idle,-3),true);
-  const bicycle=kick.map(r=>[...r].reverse()).reverse();
-  const win=arms(idle,true),lose=shifted(idle,2);
+  // Retire the rotated kick. Mini games retain valid authored reaction
+  // snapshots in their old ABI slots; full cycles live in the canonical library.
+  const bicycle=blank(),win=reactions[id].win[3].rows.map(r=>[...r]),lose=reactions[id].loss[2].rows.map(r=>[...r]);
   return [idle,runA,runB,ready,kick,volley,header,bicycle,win,lose].map(p=>p.map(r=>r.join('')));
  });
  // A tackle is a seated, feet-first lunge, not a rotated standing body.
- const down=Array.from({length:16},(_,y)=>Array.from({length:24},(_,x)=>src[0][23-x][y]).join(''));
+ const down=Array.from({length:16},()=>'.'.repeat(24));
  const tackle=Array.from({length:16},()=>Array(24).fill('.'));
  const dot=(x,y,c)=>{if(x>=0&&x<24&&y>=0&&y<16)tackle[y][x]=String(c);};
  const rect=(x,y,w,h,c)=>{for(let dy=0;dy<h;dy++)for(let dx=0;dx<w;dx++)dot(x+dx,y+dy,c);};
@@ -91,8 +95,7 @@ export function character(id) {
  const transitions=views.map(view=>{
   const ready=view[3].map(r=>[...r]),kick=view[4];
   // A compact sideways tuck bridges upright and inverted silhouettes.
-  const tuck=blank();
-  for(let y=0;y<11;y++) for(let x=0;x<16;x++) tuck[y+6][x]=kick[23-Math.min(23,Math.floor(x*24/16))][Math.min(15,Math.floor(y*16/11))];
+  const tuck=blank(); // retired: bicycles use the authored front/back sequences
   const land=clone(ready),rise=clone(ready);
   for(let y=0;y<17;y++) {
    land[y]=y?[...ready[y-1]]:Array(16).fill('.');
@@ -106,7 +109,20 @@ export function character(id) {
 const empty=Array(8).fill('........');
 const cut=(p,x,y)=>p.slice(y,y+8).map(r=>r.slice(x,x+8));
 export function upright(p) {return [cut(p,0,0),cut(p,0,8),cut(p,0,16),empty,cut(p,8,0),cut(p,8,8),cut(p,8,16),empty];}
-export function fullTiles(id) {const c=character(id);return [...c.views[1].flatMap(upright),...c.views[0].flatMap(upright),...Array.from({length:3},(_,col)=>[cut(c.slide,col*8,0),cut(c.slide,col*8,8)]).flat(),empty,empty,...[0,1,2].flatMap(pose=>[...upright(c.transitions[1][pose]),...upright(c.transitions[0][pose])]),...Array.from({length:3},(_,col)=>[cut(c.down,col*8,0),cut(c.down,col*8,8)]).flat(),empty,empty,...c.side.flatMap(upright)];}
+export function fullTiles(id) {
+ const c=character(id),tiles=[...c.views[1].flatMap(upright),...c.views[0].flatMap(upright),...Array.from({length:3},(_,col)=>[cut(c.slide,col*8,0),cut(c.slide,col*8,8)]).flat(),empty,empty,...[0,1,2].flatMap(pose=>[...upright(c.transitions[1][pose]),...upright(c.transitions[0][pose])]),...Array.from({length:3},(_,col)=>[cut(c.down,col*8,0),cut(c.down,col*8,8)]).flat(),empty,empty,...c.side.flatMap(upright)];
+ // Three 24x24 knockdowns occupy retired win/loss/tuck slots. Keep the 248-tile
+ // layout and side-cycle offsets unchanged; no runtime upload or extra VRAM.
+ for(const base of [64,144,168])tiles.fill(empty,base,base+16);
+ knockdowns[id].frames.forEach((f,i)=>{
+  const packed=[0,16].flatMap(y=>[0,8,16].flatMap(x=>[cut(f.rows,x,y),y?empty:cut(f.rows,x,y+8)]));
+  tiles.splice(KNOCKDOWN_BASES[i],12,...packed);
+ });
+ return tiles;
+}
+// Mini games do not use knockdowns. Restore their authored win/loss snapshots
+// over the shared atlas's two reaction ranges when loading that mode.
+export function miniReactionTiles(id){const c=character(id);return [...c.views[1].slice(8).flatMap(upright),...c.views[0].slice(8).flatMap(upright)];}
 export function basicTiles(id) {return character(id).basic.flatMap(upright);}
 export function sideTiles(id) {return character(id).side.flatMap(upright);}
 // The top 16px are unchanged across the cycle. The bottom 8px are shared by

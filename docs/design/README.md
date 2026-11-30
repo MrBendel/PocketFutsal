@@ -7,6 +7,37 @@ right strike early. Proposals, not decisions: change freely.
 
 ## 2v2 futsal, the Mario Strikers pass (2026-11-27)
 
+### Complete character sheets and retired pose cleanup (2026-11-29)
+
+All four character libraries now have the same 17 sections / 76 frames,
+including three-frame slip → fall → fully-down knockdowns and both eight-frame
+keeper dives. Cap, Crop and Bandana received fresh high-resolution studies and
+technical reductions using their original character references. Their generated
+sources, prompts, native data and previews are under
+`artwork/players/{knockdown,keeper-dive}/roster-v1/`. Spiky retains the approved
+existing reductions. The complete PNG/JSON/2bpp archives and per-character MD
+section maps regenerate with `node tools/export-player-library.mjs`.
+
+Futnet now draws the approved 24×24 fall from resident bank-1 tiles 64, 144 and
+168, retaining the 40-tick knockdown and the slide's two extra OAM slots. It no
+longer substitutes a kneeling slide recovery or the rotated standing sprite.
+Retired inverted bicycle/tuck/down cells are blank; dedicated bicycle and point
+reaction streams retain their timing and lift. Mini games explicitly restore
+authored reaction snapshots at their fixed frame numbers, preventing the reused
+Futnet ranges from displaying falls as wins/losses. Resident atlas size stays
+248 tiles; the mini-game snapshots cost 512 ROM bytes.
+
+The canonical art library is complete; runtime coverage remains mode-specific.
+2v2 keeps its compact per-character crouch/stumble and airborne-kick rendering
+within the four-actor OAM/VRAM budget. Full 24×24 falls and dedicated full bicycle
+poses need a separate integration there. Shootout continues to select Spiky;
+the other characters now have keeper art ready without a new selection menu.
+See `artwork/players/roster/sprite-sheet-guide.md` for active mappings and rows.
+Validation: all 236 tests pass, including complete per-character coverage,
+canonical-to-resident fall pixel packing, retired-slot checks, both players'
+three-phase knockdown within the active frame budget, and mini-game VRAM
+reaction restoration. In-game fall and win/loss captures were visually reviewed.
+
 From the playtest: "It's kind of impossible to play right now. Looking for inspiration
 from Mario Strikers", and "the net field we're using for foot net is probably too small
 for two on two ... a taller field and keep the perspective fixed". A scripted player
