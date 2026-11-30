@@ -73,6 +73,7 @@
 #define SLIDE_Z 24        // px: a slide gets a ball this high (a diving header)
 #define REACH_BACK 4      // behind (a bicycle kick reaches further)
 #define SLIDE_SPEED 48
+#define SLIDE_DIAG 34     // each way, a slide on the diagonal (48 / sqrt 2)
 #define SLIDE_LUNGE 15    // frames of sliding
 #define SLIDE_STRETCH 10  // got there within this many of them: a return; later, a pop-up
 // The furthest a slide gets you: your reach plus the lunge (16 + 36 px). No other
@@ -273,6 +274,9 @@ uint8_t ball_netted;
 uint8_t ball_serve;
 uint8_t set_won;  // this point won the set
 uint8_t ball_fall;  // counts frames in the air: gravity acts on 3 in 4
+// Frames till it comes down again, off its last bounce (its arc, up * 8 / 3, near
+// enough): a ball that's bounced in a half lands there a second time this soon.
+uint8_t ball_air;
 
 // Your shot on the HUD, where it says YOU (a debugging aid): the one queued, or for a
 // moment after a strike what went (SEEN_*), else YOU.
@@ -1104,6 +1108,32 @@ static void player_update(uint8_t i, int8_t dx, int8_t dy) {
         // get there, you still try, at full stretch (playtest: "the player should
         // always make the attempt even if they're too far"); a ball going out, you
         // let go.
+        // Bounced in your half already, and down again before it reaches you: slide
+        // for where it lands, in time to get there first, on ahead as well if it dies
+        // short (playtest 2026-11-29: "I'll be charged near the ball and the player
+        // isn't sliding to hit the ball": it bounced twice beside you or in front,
+        // the slide waiting for it to come level).
+        if (!loose && ball_landings && ball_z && in_half(i)) {
+            uint8_t t = ball_air;
+            int16_t run = PX(abs16(ball_vy) * t);  // px it comes on before it lands
+            if (run < rel_fwd) {
+                int16_t lx = PX(ball_x + ball_vx * t) - PX(pl_x[i]);
+                int16_t gx = abs16(lx) - REACH_X, gy = rel_fwd - run - (REACH_FWD - 2);  // out of reach there
+                if (gx > 0 || gy > 0) {
+                    uint8_t both = gx > 0 && gy > 0;
+                    int16_t g = (gx > gy ? gx : gy) + 4;  // (a frame early: px rounding)
+                    if (g > SLIDE_REACH - REACH_X) g = SLIDE_REACH - REACH_X;  // too far: at full stretch
+                    // A frame's lunge: 3 px, or 2 each way on the diagonal, from the frame after
+                    // this one (it lands in t frames: t - 1 of lunging).
+                    t--;
+                    if ((both ? t << 1 : t + (t << 1)) <= g) {
+                        int8_t v = both ? SLIDE_DIAG : SLIDE_SPEED;
+                        slide(i, gx > 0 ? (lx < 0 ? -v : v) : 0, gy > 0 ? (i == SIDE_YOU ? -v : v) : 0);
+                    }
+                }
+                return;
+            }
+        }
         int16_t sx = meet_flight[i] == ball_flight ? meet_x[i] - PX(pl_x[i]) : rel_x, asx = abs16(sx);
         if (!loose && !meet_out[i] && asx > REACH_X && rel_fwd >= -REACH_BACK && rel_z < SLIDE_Z &&
             rel_fwd * SLIDE_SPEED <= (min16(asx, SLIDE_REACH) - REACH_X + 2) * abs16(ball_vy))
@@ -1324,6 +1354,7 @@ static void ball_update(void) {
     // slammed before it lands.
     if (ball_z || ball_vz) {
         if (++ball_fall & 3) ball_vz--;  // gravity: 3/4 SUB a frame
+        if (ball_air) ball_air--;
         ball_z += ball_vz;
         if (ball_z <= 0) {
             int16_t up = (-ball_vz * 3) >> 2;
@@ -1361,6 +1392,7 @@ static void ball_update(void) {
                 ball_vy -= ball_vy >> 2;
             }
             ball_vz = up > BOUNCE_DEAD ? up : 0;
+            ball_air = ball_vz > 80 ? 255 : (uint8_t)((ball_vz << 1) + ((ball_vz * 11) >> 4));
             new_flight();
             if (phase == PHASE_RALLY && !goal_timer) landed();
             else if (phase == PHASE_TOSS) {
