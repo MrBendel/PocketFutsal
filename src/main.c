@@ -53,6 +53,7 @@ static void enter_next_state(void) {
         case STATE_GAME_OVER: game_over_enter(); break;
         case STATE_TRAINING: training_enter(); break;
         case STATE_MINIGAME: minigame_enter(); break;
+        case STATE_WORLD: world_enter(); break;
     }
     DISPLAY_ON;
     fade_in();
@@ -87,6 +88,7 @@ void main(void) {
             case STATE_GAME_OVER: game_over_update(); break;
             case STATE_TRAINING: training_update(); break;
             case STATE_MINIGAME: minigame_update(); break;
+            case STATE_WORLD: world_update(); break;
         }
         wait_frame();
     }

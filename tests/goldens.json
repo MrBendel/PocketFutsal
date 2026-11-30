@@ -1,5 +1,5 @@
 {
-  "title": "57cd1f1f",
+  "title": "5beda072",
   "serve": "62ffe306",
   "charged": "475964be",
   "header": "d6624779",
@@ -9,11 +9,11 @@
   "full-time": "c14fc3c9",
   "trail-power": "fa9fa3a3",
   "trail-curve": "657df295",
-  "menu-training": "27cd2bc9",
+  "menu-training": "6ed4de39",
   "training-hub": "945e8db4",
   "minigame-results": "4b3a4c05",
   "mg-machine-start": "4f34bca7",
-  "mg-machine-firing": "1ca34c72",
+  "mg-machine-firing": "4f0eca50",
   "mg-machine-return": "65335196",
   "juggle-play": "9c912ed0",
   "juggle-perfect": "ffb1ec73",
@@ -23,7 +23,7 @@
   "shootout-goal": "2855ddf2",
   "training-hub-scrolled": "0af74be9",
   "slalom-live": "71fdd10d",
-  "slalom-clear": "61db9ea2",
+  "slalom-clear": "660ad9e7",
   "slalom-hit": "536eed1d",
   "slam-zone": "5802d92a",
   "power-meter": "54392ddc",
@@ -34,5 +34,9 @@
   "wall-live": "305ebbe3",
   "rally-vs-live": "2405005b",
   "wall-hit": "61a45f20",
-  "rally-solo-live": "8c9b7ef9"
+  "rally-solo-live": "8c9b7ef9",
+  "world-clubhouse": "594fe092",
+  "world-table": "679c8ad1",
+  "world-trophies": "06bb2a6b",
+  "world-dialog": "39788d64"
 }

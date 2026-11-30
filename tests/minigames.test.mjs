@@ -12,9 +12,13 @@ test('the title has a third mode, training, and it opens the hub', () => {
   assert.equal(e.v('game_mode'), 2);
   matchGolden(e, 'menu-training');
   e.tap('DOWN').idle(40);
+  assert.equal(e.v('game_mode'), 3, 'DOWN moves to club career');
+  e.tap('DOWN').idle(40);
   assert.equal(e.v('game_mode'), 0, 'DOWN wraps round to futnet');
   e.tap('UP').idle(40);
-  assert.equal(e.v('game_mode'), 2, 'UP wraps round to training');
+  assert.equal(e.v('game_mode'), 3, 'UP wraps round to club career');
+  e.tap('UP').idle(40);
+  assert.equal(e.v('game_mode'), 2, 'UP returns to training');
   settle(e.tap('START'), TRAINING, 'the training hub');
   assert.equal(e.v('train_sel'), 0);
   e.idle(2);  // the last fade step reaches the screen

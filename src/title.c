@@ -11,6 +11,7 @@
 #include "gfx.h"
 #include "game.h"
 #include "futsal.h"
+#include "league.h"
 #include "progress.h"
 #include "sprites.h"
 
@@ -21,9 +22,10 @@ uint8_t game_mode;  // MODE_*
 #define MODE_FUTNET 0
 #define MODE_FUTSAL 1
 #define MODE_TRAINING 2
-#define MODE_COUNT 3
+#define MODE_CAREER 3
+#define MODE_COUNT 4
 
-#define ROW_MODES 6
+#define ROW_MODES 5
 #define ROW_OPT 10
 #define ROW_PROMPT 12
 #define ROW_HINT1 14
@@ -54,7 +56,7 @@ static const char *const fn_line[6] = {
 
 static void draw_length(void) {
     fill_bkg_rect(0, ROW_OPT, SCREEN_TW, 1, 0);
-    if (game_mode == MODE_TRAINING) {
+    if (game_mode == MODE_TRAINING || game_mode == MODE_CAREER) {
         char line[] = "PLAYER LV   ";
         uint8_t lv = player_level();
         if (lv >= 10) line[10] = '0' + lv / 10, line[11] = '0' + lv % 10;
@@ -83,9 +85,10 @@ static void draw_hint(void) {
     draw_aux();
     fill_bkg_rect(0, ROW_HINT1, SCREEN_TW, 1, 0);
     draw(FONT_COMPACT, TEXT_CENTER, ROW_HINT1,
-         game_mode == MODE_TRAINING ? "5 DRILLS TO LEVEL UP"
-                                    : game_mode ? "A: SHOOT/SLIDE  B: PASS"
-                                                : "A: POWER  B: CURVE",
+         game_mode == MODE_CAREER ? "CLIMB LEAGUES & TRAIN!"
+         : game_mode == MODE_TRAINING ? "6 DRILLS TO LEVEL UP"
+                                      : game_mode ? "A: SHOOT/SLIDE  B: PASS"
+                                                  : "A: POWER  B: CURVE",
          title_hint_tile, TITLE_PAL_HINT);
 }
 
@@ -98,6 +101,8 @@ static void prompt_ink(uint8_t on) {
 void title_enter(void) BANKED {
     title_timer = 0;
     progress_load();
+    league_active = 0;
+    world_return_training = 0;
     palettes_title();
     memcpy(&pal_base_obj[SPR_PAL_BALL << 2], ball_pal, sizeof(ball_pal));
     banked_sprite_data(0, SPRITES_TILE_COUNT, sprites_tiles, BANK(sprites));
@@ -110,6 +115,7 @@ void title_enter(void) BANKED {
     t += draw(FONT_COMPACT, 44, ROW_MODES + 0, "FUTNET SINGLES", t, TITLE_PAL_TEXT);
     t += draw(FONT_COMPACT, 44, ROW_MODES + 1, "2V2 FUTSAL", t, TITLE_PAL_TEXT);
     t += draw(FONT_COMPACT, 44, ROW_MODES + 2, "MINI GAMES", t, TITLE_PAL_TEXT);
+    t += draw(FONT_COMPACT, 44, ROW_MODES + 3, "CLUB CAREER", t, TITLE_PAL_TEXT);
     t += draw(FONT_COMPACT, TEXT_CENTER, ROW_PROMPT, "PRESS START", t, TITLE_PAL_PROMPT);
     t += draw(FONT_COMPACT, TEXT_CENTER, ROW_HINT2, "UP/DN MODE  L/R OPTION", t, TITLE_PAL_HINT);
     t += draw(FONT_COMPACT, 4, 17, "v0.3", t, TITLE_PAL_HINT);
@@ -134,7 +140,7 @@ void title_update(void) BANKED {
         draw_hint();
         return;
     }
-    if ((joy_pressed & (J_SELECT | J_LEFT | J_RIGHT)) && game_mode != MODE_TRAINING) {
+    if ((joy_pressed & (J_SELECT | J_LEFT | J_RIGHT)) && game_mode < MODE_TRAINING) {
         if (game_mode) {
             if(joy_pressed&J_SELECT)fs_spectator=!fs_spectator;
             else if(joy_pressed&J_LEFT)fs_pace=fs_pace?fs_pace-1:2;
@@ -156,6 +162,8 @@ void title_update(void) BANKED {
         // player, reproducible for a replay. Tests can set test_seed instead.
         game_seed = test_seed ? test_seed : frame_count;
         sfx_play(SFX_START);
-        state_change(game_mode == MODE_TRAINING ? STATE_TRAINING : game_mode ? STATE_FUTSAL : STATE_PLAY);
+        state_change(game_mode == MODE_CAREER ? STATE_WORLD
+                     : game_mode == MODE_TRAINING ? STATE_TRAINING
+                     : game_mode ? STATE_FUTSAL : STATE_PLAY);
     }
 }
