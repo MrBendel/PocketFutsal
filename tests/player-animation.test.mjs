@@ -62,6 +62,42 @@ function sequence(move,timer,name){
 }
 test('bicycle has readable launch, airborne and recovery frames',()=>sequence(4,24,'bicycle'));
 test('slide has crouch, extension and get-up frames',()=>sequence(5,64,'slide'));
+
+test('knockdown catches the fall, sits and kneels instead of rotating the standing sprite',()=>{
+ const e=startGame().idle(60),put=(n,v)=>e.write8(e.symbols.addr(n),v);
+ put('phase',2);put('cpu_idle',1);
+ set16(e,'ball_x',20*16);set16(e,'ball_y',120*16);set16(e,'ball_z',40*16);
+ set16(e,'ball_vx',0);set16(e,'ball_vy',0);set16(e,'ball_vz',0);
+ for(let i=0;i<2;i++){
+  const y=(i?80:180)*16;
+  e.writeBytes(e.symbols.addr('pl_y')+i*2,[y&255,y>>8]);
+  e.write8(e.symbols.addr('pl_move')+i,6);
+  e.write8(e.symbols.addr('pl_move_timer')+i,40);
+  e.write8(e.symbols.addr('pl_face')+i,i);
+ }
+ const seen=[new Set(),new Set()],shots=[];
+ let worst=0;
+ for(let f=0;f<40;f++){
+  e.idle();worst=Math.max(worst,e.lastFrameCycles);
+  for(let i=0;i<2;i++)if(at(e,'pl_move_timer',i)){
+   const shown=at(e,'slide_shown',i);seen[i].add(shown);
+   const n=i?(e.v('ball_oam')===8?4:5):(e.v('ball_oam')?0:1);
+   const props=e.read8(e.symbols.addr('shadow_OAM')+n*4+3);
+   assert.equal(props&8,0,'approved art streams through bank 0');
+   assert.equal(props&32,i?32:0,'both facing directions render');
+  }
+  if(f===2||f===15||f===32)shots.push(e.frameBuffer().slice());
+ }
+ for(let i=0;i<2;i++){
+  assert.deepEqual([...seen[i]],[1,4,5],'plant, seated recovery, kneel');
+  assert.equal(at(e,'pl_move_timer',i),0,'same 40-tick knockdown');
+ }
+ assert.ok(worst<65664,`simultaneous knockdowns fit the frame budget: ${worst}`);
+ const w=160*shots.length,rgb=new Uint8Array(w*144*3);
+ for(let f=0;f<shots.length;f++)for(let y=0;y<144;y++)rgb.set(shots[f].subarray(y*480,(y+1)*480),(y*w+f*160)*3);
+ fs.mkdirSync('build/test-output',{recursive:true});
+ fs.writeFileSync('build/test-output/knockdown-sequence.png',encodePng(rgb,{width:w,height:144,scale:2}));
+});
 test('futnet ball changes depth between the two players',()=>{
  const e=startGame();
  const put=(name,v)=>e.write8(e.symbols.addr(name),v);

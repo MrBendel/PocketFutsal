@@ -127,6 +127,12 @@ static uint8_t slide_frame(uint8_t t) {
     return t > 61 ? SLIDE_BRAKE : t > 58 ? SLIDE_PLANT : t > 54 ? SLIDE_EXTEND : t > 20 ? SLIDE_CONTACT :
         t > 12 ? SLIDE_DECELERATE : t > 4 ? SLIDE_KNEEL : SLIDE_READY;
 }
+// Knockdowns use three approved grounded poses: catch the fall, sit back on a
+// bracing hand, then tuck a knee under to rise. Keep the head upright throughout.
+// The existing 40-tick recovery and collision rules stay in play.c.
+static uint8_t knockdown_frame(uint8_t t) {
+    return t > 32 ? SLIDE_PLANT : t > 12 ? SLIDE_DECELERATE : SLIDE_KNEEL;
+}
 static void draw_slide(uint8_t i, uint8_t k, int16_t sx, int16_t sy, uint8_t pal, uint8_t left) {
     uint8_t tile = S_SLIDE + (i << 4), c = slide_count[k];
     if (slide_shown[i] != k) {
@@ -289,6 +295,8 @@ void play_draw(void) BANKED {
         int16_t sy = (int16_t)proj_y[PROJ_I(py)] - cam_y - draw_lift;
         uint8_t t = pl_move_timer[i];
         if (m == MOVE_SLIDE && !goal_timer) draw_slide(i, slide_frame(t), sx, sy, pal, pl_slide_vx[i] < 0);
+        else if (m == MOVE_DOWN && !goal_timer)
+            draw_slide(i, knockdown_frame(t), sx, sy, pal, flip);
         else if (m == MOVE_BICYCLE && t > 4 && !goal_timer)
             draw_slide(i, (i == SIDE_YOU ? SLIDE_BIKE_BACK_TUCK : SLIDE_BIKE_FRONT_TUCK) + (t > 20 ? 0 : t > 10 ? 1 : 2), sx, sy, pal, 0);
         else {

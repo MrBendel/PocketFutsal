@@ -62,8 +62,16 @@ Ready poses keep connected arms; detached hand boxes were removed from serves.
 
 Slides now use a dedicated feet-first tackle silhouette: upright head, backward
 lean, bent rear knee, extended leading leg and a bracing hand. The old rotated
-standing sprite is retained only for knockdowns, not intentional slides.
+standing sprite is a legacy tile retained in the atlas; Futnet no longer displays it.
 slide-tackle-preview.png compares the four tackle silhouettes at 8x scale.
+
+Futnet knockdowns now play three grounded poses from the approved slide study:
+plant (catching the fall), decelerate (seated with a bracing hand), and kneel
+(pushing up). These are streamed through the existing slide slots by
+`knockdown_frame` in `src/play_draw.c`: timers 40..33, 32..13 and 12..1.
+The head stays upright, facing follows the player, and both sides retain their
+own palette. Recovery still lasts 40 ticks. No new tiles or sprite slots are
+needed. `build/test-output/knockdown-sequence.png` shows the in-game phases.
 
 Slide heads reuse the original kicking frame's three-quarter profiles pixel-for-pixel,
 mirrored toward the leading foot. No face resampling or generic front-facing redraw
