@@ -62,7 +62,74 @@ function sequence(move,timer,name){
  fs.mkdirSync('build/test-output',{recursive:true});fs.writeFileSync(`build/test-output/${name}-sequence.png`,encodePng(rgb,{width:w,height:144,scale:2}));
 }
 test('bicycle has readable launch, airborne and recovery frames',()=>sequence(4,24,'bicycle'));
+test('all four authored bicycle strikes are fully inverted in both views and stay within six sprites',()=>{
+ const data=JSON.parse(fs.readFileSync(new URL('../artwork/players/bicycle/v2/native-24.json',import.meta.url)));
+ assert.deepEqual(data.characters.map(c=>c.id),CHARACTERS);
+ for(const c of data.characters)for(const view of ['front','back']){
+  const frames=c[view],library=playerAnimations(c.id).animations.find(a=>a.name==='bicycle-'+view);
+  assert.deepEqual(library.frames.map(f=>f.rows),frames.map(f=>f.rows),'canonical sheets use the new study');
+  assert.equal(new Set(frames.map(f=>f.rows.join(''))).size,3);
+  for(const f of frames){assert.equal(f.rows.length,24);f.rows.forEach(r=>assert.match(r,/^[.123]{24}$/));assert.ok(f.spriteColumns8x16.length<=6);}
+  const p=frames[1].rows;
+  const count=(x0,x1,y0,y1,k)=>p.slice(y0,y1).reduce((n,r)=>n+[...r.slice(x0,x1)].filter(v=>v===k).length,0);
+  assert.ok(count(0,24,0,8,'1')>=3,'exposed kicking leg is above the torso');
+  assert.ok(count(6,18,8,16,'2')>=5,'jersey torso lies below the raised leg');
+  assert.ok(count(6,18,18,24,'3')>=10,'head/hair is at the bottom of the inversion');
+  if(view==='front')assert.ok(count(6,18,16,24,'1')>=6,'upside-down face stays visible below the jersey');
+ }
+});
+
+test('front and back inverted bicycles stream all three poses and retain their timing and frame budget',()=>{
+ const e=startGame().idle(60),put=(n,v)=>e.write8(e.symbols.addr(n),v);
+ put('phase',2);put('cpu_idle',1);set16(e,'pl_y',150*16);
+ e.writeBytes(e.symbols.addr('pl_y')+2,[(90*16)&255,(90*16)>>8]);
+ set16(e,'ball_x',20*16);set16(e,'ball_y',120*16);set16(e,'ball_z',40*16);
+ set16(e,'ball_vx',0);set16(e,'ball_vy',0);set16(e,'ball_vz',0);
+ for(let i=0;i<2;i++){e.write8(e.symbols.addr('pl_move')+i,4);e.write8(e.symbols.addr('pl_move_timer')+i,24);}
+ const seen=[new Set(),new Set()],shots=[];let worst=0;
+ for(let f=0;f<24;f++){
+  e.idle();worst=Math.max(worst,e.lastFrameCycles);
+  for(let i=0;i<2;i++)if(at(e,'pl_move_timer',i)>4)seen[i].add(at(e,'slide_shown',i));
+  if([1,8,16,22].includes(f))shots.push(e.frameBuffer().slice());
+ }
+ assert.deepEqual([...seen[0]],[10,11,12]);assert.deepEqual([...seen[1]],[7,8,9]);
+ for(let i=0;i<2;i++)assert.equal(at(e,'pl_move_timer',i),0,'24-tick bicycle duration');
+ assert.ok(worst<65664,`simultaneous bicycle kicks fit frame budget: ${worst}`);
+ const w=160*shots.length,rgb=new Uint8Array(w*144*3);
+ for(let f=0;f<shots.length;f++)for(let y=0;y<144;y++)rgb.set(shots[f].subarray(y*480,(y+1)*480),(y*w+f*160)*3);
+ fs.mkdirSync('build/test-output',{recursive:true});fs.writeFileSync('build/test-output/inverted-bicycle-sequence.png',encodePng(rgb,{width:w,height:144,scale:2}));
+});
+
 test('slide has crouch, extension and get-up frames',()=>sequence(5,64,'slide'));
+
+test('header shows authored takeoff, contact, land and ready in both views without moving its shadow',()=>{
+ const e=startGame().idle(60),put=(n,v)=>e.write8(e.symbols.addr(n),v);
+ put('phase',2);put('cpu_idle',1);
+ set16(e,'pl_y',150*16);e.writeBytes(e.symbols.addr('pl_y')+2,[(90*16)&255,(90*16)>>8]);
+ set16(e,'ball_x',20*16);set16(e,'ball_y',120*16);set16(e,'ball_z',40*16);
+ set16(e,'ball_vx',0);set16(e,'ball_vy',0);set16(e,'ball_vz',0);
+ for(let i=0;i<2;i++){
+  e.write8(e.symbols.addr('pl_move')+i,3);e.write8(e.symbols.addr('pl_move_timer')+i,18);
+  e.write8(e.symbols.addr('pl_face')+i,0);
+ }
+ const seen=[new Set(),new Set()],shadows=[],anchors=[],shots=[];
+ for(let frame=0;frame<18;frame++){
+  e.idle();const base=e.symbols.addr('shadow_OAM');
+  for(let i=0;i<2;i++){
+   const timer=at(e,'pl_move_timer',i),n=at(e,'pl_oam',i),tile=e.read8(base+n*4+2);
+   if(timer){const expected=timer>15?56+i*80:timer>9?48+i*80:timer>4?184+i*8:24+i*80;assert.equal(tile,expected,'correct resident pose at this timer');seen[i].add(tile);}
+   const shadowY=e.read8(base+(15+i*2)*4),worldY=shadowY+e.v('cam_y','i16'),anchor=e.read8(base+n*4)-shadowY;
+   if(frame===0){shadows[i]=worldY;anchors[i]=anchor;}
+   else{assert.equal(worldY,shadows[i],'ground shadow stays fixed as camera scrolls');assert.equal(anchor,anchors[i],'airtime does not add an external body lift');}
+  }
+  if([0,4,10,15].includes(frame))shots.push(e.frameBuffer().slice());
+ }
+ assert.deepEqual([...seen[0]],[56,48,184,24]);assert.deepEqual([...seen[1]],[136,128,192,104]);
+ assert.equal(at(e,'pl_move_timer',0),0);assert.equal(at(e,'pl_move_timer',1),0);
+ const w=160*shots.length,rgb=new Uint8Array(w*144*3);
+ for(let f=0;f<shots.length;f++)for(let y=0;y<144;y++)rgb.set(shots[f].subarray(y*480,(y+1)*480),(y*w+f*160)*3);
+ fs.mkdirSync('build/test-output',{recursive:true});fs.writeFileSync('build/test-output/header-sequence.png',encodePng(rgb,{width:w,height:144,scale:2}));
+});
 
 test('knockdown slips, falls and stays fully down without a get-up frame',()=>{
  const e=startGame().idle(60),put=(n,v)=>e.write8(e.symbols.addr(n),v);
@@ -121,8 +188,15 @@ test('complete sheets cover every character without retired rotated poses or mis
   const height=p=>p.filter(r=>/[123]/.test(r)).length;
   assert.ok(height(fall.frames[2].rows)<height(fall.frames[0].rows),'last frame lies low instead of rising');
   assert.equal(tiles.length,248,'no extra resident VRAM');
-  for(const base of [56,136,216])assert.ok(tiles.slice(base,base+8).every(blank),'retired rotated slots cleared');
-  assert.ok(c.views[0][7].every(r=>/^\.+$/.test(r)),'no synthetic bicycle in base moves');
+  assert.ok(tiles.slice(216,224).every(blank),'retired lying pose remains cleared');
+  const header=JSON.parse(fs.readFileSync(new URL('../artwork/players/header/roster-v1/native.json',import.meta.url))).characters[id];
+  for(const [v,view]of ['front','back'].entries())for(const [slot,name]of [[6,'contact'],[7,'takeoff']]){
+   const rows=header.frames.find(f=>f.view===view&&f.name===name).rows;
+   assert.deepEqual(c.views[v][slot],rows,'resident slots use authored header poses');
+   const last=rows.findLastIndex(r=>/[123]/.test(r));
+   assert.equal(last,name==='contact'?20:22,'airtime comes from canvas pixels');
+   assert.notDeepEqual(rows,c.basic[v?4:0],'header is not a shifted idle');
+  }
   for(let phase=0;phase<3;phase++){
    const actual=Array.from({length:24},()=>Array(24).fill('.'));
    for(let cy=0;cy<2;cy++)for(let cx=0;cx<3;cx++)for(let y=0;y<(cy?8:16);y++)for(let x=0;x<8;x++)

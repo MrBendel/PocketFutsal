@@ -1,5 +1,10 @@
 # Notes for Claude sessions on PocketFutsal
 
+- Authored headers and fully inverted bicycle kicks: read
+  [the animation handoff](docs/claude-header-bicycle-handoff.md) before editing
+  those assets, pose slots or stream generators. It includes regeneration,
+  timing, memory mappings and validation instructions for the integrated main version.
+
 - A Game Boy Color arcade futsal game (Mario Tennis-style shots) on the engine from
   RogueGB (https://github.com/MrBendel/RogueGB), taken over from Danger Noodle
   (../DangerNoodle when checked out beside this one): look there for systems not

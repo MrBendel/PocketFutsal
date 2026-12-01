@@ -15,10 +15,12 @@ uint8_t player_move_pose(uint8_t move, uint8_t timer, uint8_t front, uint8_t *li
         return 24+view;
     }
     if(move==MOVE_HEADER) {
-        if(timer>14) return 24+view;
-        if(timer>8) { *lift=6; return 48+view; }
-        if(timer>4) { *lift=3; return 48+view; }
-        return 184+extra;
+        // 18 ticks: takeoff 0-2, contact 3-8, land 9-13, ready 14-17.
+        // Airtime is drawn inside the contact canvas; shadows never move.
+        if(timer>15) return 56+view;
+        if(timer>9) return 48+view;
+        if(timer>4) return 184+extra;
+        return 24+view;
     }
     if(timer<=4) return 24+view;
     if(timer<=8) return 200+extra;

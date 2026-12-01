@@ -4,11 +4,11 @@ import fs from 'node:fs';
 export const CHARACTERS=['spiky','cap','crop','bandana'];
 export const KNOCKDOWN_BASES=[64,144,168];
 const knockdowns=JSON.parse(fs.readFileSync(new URL('../artwork/players/knockdown/roster-v1/native.json',import.meta.url))).characters;
+const headers=JSON.parse(fs.readFileSync(new URL('../artwork/players/header/roster-v1/native.json',import.meta.url))).characters;
 const reactions=JSON.parse(fs.readFileSync(new URL('../artwork/players/roster/reactions/study-v2/native-16x24.json',import.meta.url))).characters;
 const read=id=>JSON.parse(fs.readFileSync(new URL(`../artwork/players/roster/${id}/player.json`,import.meta.url)));
 const blank=()=>Array.from({length:24},()=>Array(16).fill('.'));
 const clone=p=>p.map(r=>[...r]);
-const shifted=(p,dy)=>{const out=blank();for(let y=0;y<24;y++) if(y+dy>=0&&y+dy<24)out[y+dy]=[...p[y]];return out;};
 export function character(id) {
  const data=read(id),src=data.frames.map(f=>f.rows.map(r=>[...r]));
  const views=[0,4].map(base=>{
@@ -21,14 +21,13 @@ export function character(id) {
   const volley=clone(kick);
   // Lift the extended foot while keeping the planted leg and head readable.
   for(let y=16;y<23;y++) for(let x=11;x<16;x++) {if(kick[y][x]!=='.'){volley[y][x]='.';volley[y-3][x]=kick[y][x];}}
-  // A hop, arms as they are: the raised fists (3x3 boxes stamped beside the head)
-  // floated, the real arms still down at the hips (playtest 2026-11-30: "the one
-  // sprite with the shoulders detached from the hands").
-  const header=shifted(idle,-3);
+  const headerFrames=headers[id].frames.filter(f=>f.view===(base?'back':'front'));
+  const header=headerFrames.find(f=>f.name==='contact').rows.map(r=>[...r]);
+  const takeoff=headerFrames.find(f=>f.name==='takeoff').rows.map(r=>[...r]);
   // Retire the rotated kick. Mini games retain valid authored reaction
   // snapshots in their old ABI slots; full cycles live in the canonical library.
-  const bicycle=blank(),win=reactions[id].win[3].rows.map(r=>[...r]),lose=reactions[id].loss[2].rows.map(r=>[...r]);
-  return [idle,runA,runB,ready,kick,volley,header,bicycle,win,lose].map(p=>p.map(r=>r.join('')));
+  const win=reactions[id].win[3].rows.map(r=>[...r]),lose=reactions[id].loss[2].rows.map(r=>[...r]);
+  return [idle,runA,runB,ready,kick,volley,header,takeoff,win,lose].map(p=>p.map(r=>r.join('')));
  });
  // A tackle is a seated, feet-first lunge, not a rotated standing body.
  const down=Array.from({length:16},()=>'.'.repeat(24));

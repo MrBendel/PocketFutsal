@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {CHARACTERS,character,fullTiles,basicTiles} from './player-art.mjs';
 import './export-player-library.mjs';
 const root=new URL('../artwork/players/roster/',import.meta.url);
-const names=['idle','run-a','run-b','ready','kick','volley','header','reserved-bicycle','win-snapshot','lose-snapshot'];
+const names=['idle','run-a','run-b','ready','kick','volley','header-contact','header-takeoff','win-snapshot','lose-snapshot'];
 function png(file,w,h,pixel) {
  const raw=Buffer.alloc((w*4+1)*h);
  for(let y=0;y<h;y++) for(let x=0;x<w;x++) raw.set(pixel(x,y),(w*4+1)*y+1+x*4);

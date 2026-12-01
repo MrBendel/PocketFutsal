@@ -1,0 +1,33 @@
+{
+  "method": "built-in image generation",
+  "characters": [
+    {
+      "id": "spiky",
+      "styleAndIdentityReference": "../../roster/spiky/preview-8x.png",
+      "source": "spiky/generated-source.png",
+      "prompt": "spiky/prompt.txt",
+      "originalOutput": "Generated images are saved to C:\\Users\\andre\\.codex\\generated_images\\01a201c6-448a-7e51-b993-256555506dea as C:\\Users\\andre\\.codex\\generated_images\\01a201c6-448a-7e51-b993-256555506dea\\exec-4eadbf49-bc21-4f11-a38c-584816dbc99f.png by default.\nIf you need to use a generated image at another path, copy it and leave the original in place unless the user explicitly asks you to delete it.\nThe generated image is already displayed to the user. There is no need to render it in the final response as a Markdown image or file link."
+    },
+    {
+      "id": "cap",
+      "styleAndIdentityReference": "../../roster/cap/preview-8x.png",
+      "source": "cap/generated-source.png",
+      "prompt": "cap/prompt.txt",
+      "originalOutput": "Generated images are saved to C:\\Users\\andre\\.codex\\generated_images\\01a201c6-448a-7e51-b993-256555506dea as C:\\Users\\andre\\.codex\\generated_images\\01a201c6-448a-7e51-b993-256555506dea\\exec-9dc94af3-91d7-4125-acd5-d1332623f021.png by default.\nIf you need to use a generated image at another path, copy it and leave the original in place unless the user explicitly asks you to delete it.\nThe generated image is already displayed to the user. There is no need to render it in the final response as a Markdown image or file link."
+    },
+    {
+      "id": "crop",
+      "styleAndIdentityReference": "../../roster/crop/preview-8x.png",
+      "source": "crop/generated-source.png",
+      "prompt": "crop/prompt.txt",
+      "originalOutput": "Generated images are saved to C:\\Users\\andre\\.codex\\generated_images\\01a201c6-448a-7e51-b993-256555506dea as C:\\Users\\andre\\.codex\\generated_images\\01a201c6-448a-7e51-b993-256555506dea\\exec-8ea6bebf-967a-433d-b7c8-9607fbd42b66.png by default.\nIf you need to use a generated image at another path, copy it and leave the original in place unless the user explicitly asks you to delete it.\nThe generated image is already displayed to the user. There is no need to render it in the final response as a Markdown image or file link."
+    },
+    {
+      "id": "bandana",
+      "styleAndIdentityReference": "../../roster/bandana/preview-8x.png",
+      "source": "bandana/generated-source.png",
+      "prompt": "bandana/prompt.txt",
+      "originalOutput": "Generated images are saved to C:\\Users\\andre\\.codex\\generated_images\\01a201c6-448a-7e51-b993-256555506dea as C:\\Users\\andre\\.codex\\generated_images\\01a201c6-448a-7e51-b993-256555506dea\\exec-d1e3b158-34b8-4719-a3b8-b2766feda1a9.png by default.\nIf you need to use a generated image at another path, copy it and leave the original in place unless the user explicitly asks you to delete it.\nThe generated image is already displayed to the user. There is no need to render it in the final response as a Markdown image or file link."
+    }
+  ]
+}
