@@ -1551,6 +1551,7 @@ void play_update(void) BANKED {
     if (slam_freeze) {  // the power slam's moment: everything holds (play_slam.c)
         slam_tick();
         draw();
+        slam_after_draw();  // the speed lines
         return;
     }
 

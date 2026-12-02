@@ -17,6 +17,7 @@ extern uint8_t slam_freeze;  // frames of the hold left (play_update holds while
 extern uint8_t slam_shake;   // frames of the shake left
 extern uint8_t slam_side;    // whose
 extern uint8_t slam_count;   // held this match (tests)
+extern int16_t slam_sx, slam_sy;  // the slammer on screen, as drawn (play_draw.c sets it)
 
 void slam_start(uint8_t i) BANKED;  // the slam kicked (play.c's strike)
 void slam_tick(void) BANKED;        // a frame of the hold, before its draw

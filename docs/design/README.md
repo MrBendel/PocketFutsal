@@ -59,10 +59,10 @@ to do something to make these shots feel really special." As the power slam is k
 (yours or the CPU's), the match holds for 24 frames (src/play_slam.c): the court's
 palettes go a dark cool grey while the players, the ball and the board keep their
 colours; the slammer's outline flashes white and gold; POWER SLAM! (CPU POWER SLAM!)
-along the bottom on the window; a rising sting. Then the colour snaps back as the ball
+along the bottom on the window; a rising sting; speed lines, five white and gold streaks rushing past the slammer the way the ball will go (sprites 35-39, one 8x16 tile at 30). Then the colour snaps back as the ball
 goes, a fire sound, and the court jolts under the players for 10 frames (the
 background's scroll only). The shot itself is unchanged, and the counter's timing
-starts at the release. Next, maybe: speed lines in the hold, a move name per
+starts at the release. Next, maybe: a move name per
 character, a bigger landing.
 
 ## Character select (2026-11-29)

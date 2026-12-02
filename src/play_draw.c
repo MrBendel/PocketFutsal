@@ -353,6 +353,7 @@ void play_draw(void) BANKED {
             else shadow_OAM[OAM_SLIDE_X].y = shadow_OAM[OAM_SLIDE_X + 1].y = 0;
         }
         if (i == SIDE_YOU) you_sx = sx, you_sy = sy;
+        if (i == slam_side) slam_sx = sx, slam_sy = sy;  // (play_slam.c's speed lines)
         // Ground position never inherits the body's jump lift.
         gfx_player_shadow(OAM_PLAYER_SHADOW + (i << 1), sx,
             (int16_t)proj_y[PROJ_I(py)] - cam_y);
@@ -411,7 +412,7 @@ void play_draw(void) BANKED {
         if (zone_on) zone_off();
     }
     if (play_mode == PM_MACHINE) mini_draw();
-    else if (!play_mode && (hoop_on[0] | hoop_on[1] | hoop_flash | hoop_shown)) ring_draw();  // your ring over the net (play_rings.c)
+    else if (!play_mode && !slam_freeze && (hoop_on[0] | hoop_on[1] | hoop_flash | hoop_shown)) ring_draw();  // your ring over the net (play_rings.c)
 }
 
 

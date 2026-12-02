@@ -1272,6 +1272,9 @@ test('the power slam\'s moment: the match holds, the court grey, POWER SLAM!; th
   assert.equal(emu.v('ball_x', 'i16'), bx, 'the ball holds');
   assert.equal(emu.v('ball_y', 'i16'), by);
   assert.equal(at(emu, 'pl_y', CPU, 'i16'), cy, 'and the CPU');
+  let lines = 0;
+  for (let k = 35; k < 40; k++) if (emu.read8(0xFE00 + k * 4) > 0 && emu.read8(0xFE00 + k * 4 + 2) === 30) lines++;
+  assert.ok(lines >= 3, `speed lines: ${lines}`);
   matchGolden(emu, 'power-slam-moment');
   emu.until((e) => e.v('slam_freeze') === 0, 30, 'let go');
   assert.equal(emu.v('slam_shake') > 0, true, 'a shake');
@@ -1279,6 +1282,7 @@ test('the power slam\'s moment: the match holds, the court grey, POWER SLAM!; th
   assert.ok(emu.v('ball_y', 'i16') < by, 'away up the court');
   emu.until((e) => e.v('slam_shake') === 0, 20, 'the shake done');
   assert.equal(emu.v('hud_mode'), 0, 'the banner off');
+  for (let k = 35; k < 40; k++) assert.equal(emu.read8(0xFE00 + k * 4), 0, 'the speed lines gone');
 });
 
 test("the CPU's power slam: only a press timed to within 5 frames of it reaching you returns it; else down you go", () => {

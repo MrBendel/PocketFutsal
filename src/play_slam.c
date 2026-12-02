@@ -15,6 +15,46 @@ extern volatile uint8_t pal_dirty;
 
 uint8_t slam_freeze, slam_shake, slam_side, slam_count;
 static uint16_t outline;  // the slammer's outline as it was
+int16_t slam_sx, slam_sy;  // the slammer on screen (hardware), as drawn (play_draw.c)
+
+// Speed lines in the hold (playtest 2026-12-01, "let's try it"): five streaks rushing
+// past the slammer the way the ball will go (up the court for you, down for the CPU),
+// white and gold, in the sprites NICE!, the hint and your ring use (none of them shows
+// in the hold: NICE! and the hint are called off, the ring isn't drawn in it). One 8x16
+// tile, the free pair in sprite VRAM bank 0 past the ring's (28-29) and before the
+// bursts' (32-): a bright 2 px head, a dimmer tail.
+#define S_STREAK 30
+#define OAM_STREAK 35
+#define STREAKS 5
+static const uint8_t streak_tile[32] = {
+    0x10, 0x00, 0x18, 0x00, 0x18, 0x00, 0x18, 0x00, 0x18, 0x00, 0x18, 0x00, 0x18, 0x00, 0x18, 0x00,
+    0x18, 0x00, 0x18, 0x00, 0x08, 0x10, 0x00, 0x18, 0x00, 0x18, 0x00, 0x10, 0x00, 0x10, 0x00, 0x10,
+};
+// Beside the slammer (16 px wide), clear of the body; spaced in time so no more than
+// two share a line (ten sprites a line: the players, the ball, the burst).
+static const int8_t streak_dx[STREAKS] = {-12, 22, -26, 36, -40};
+static const uint8_t streak_phase[STREAKS] = {0, 77, 26, 103, 52};
+static void streaks(void) {
+    uint8_t t = (uint8_t)((SLAM_FREEZE - slam_freeze) << 4);  // 16 px a frame
+    for (uint8_t k = 0; k < STREAKS; k++) {
+        uint8_t p = (uint8_t)(t + streak_phase[k]) & 127;
+        int16_t x = slam_sx + streak_dx[k];
+        int16_t y = slam_side == SIDE_YOU ? slam_sy + 72 - p : slam_sy - 56 + p;
+        // (Not over the banner on the bottom row. Its tile and colours each frame too: the ring's drawing sets its two.)
+        set_sprite_tile(OAM_STREAK + k, S_STREAK);
+        set_sprite_prop(OAM_STREAK + k, ((k & 1) ? SPR_PAL_POWER : SPR_PAL_FLASH) |
+                                            ((k & 2) ? S_FLIPX : 0) | (slam_side == SIDE_YOU ? 0 : S_FLIPY));
+        if (x < 8 || x > 160 || y < 8 || y > 136) move_sprite(OAM_STREAK + k, 0, 0);
+        else move_sprite(OAM_STREAK + k, (uint8_t)x, (uint8_t)y);
+    }
+}
+static void streaks_off(void) {  // and the hint's tiles back (NICE!'s are set as it starts)
+    for (uint8_t k = 0; k < STREAKS; k++) move_sprite(OAM_STREAK + k, 0, 0);
+    for (uint8_t g = 0; g < 3; g++) {
+        set_sprite_tile(OAM_HINT + g, S_HINT + (g << 1));
+        set_sprite_prop(OAM_HINT + g, SPR_PAL_UI);
+    }
+}
 
 // The court in a dark cool grey: each colour's brightness (g counted twice), halved,
 // a little blue added. Shifts only. Not the UI's palette: the board and the banner
@@ -42,6 +82,7 @@ void slam_start(uint8_t i) BANKED {
     slam_count++;
     outline = pal_base_obj[((i == SIDE_YOU ? SPR_PAL_YOU : SPR_PAL_CPU) << 2) + 3];
     court_grey();
+    nice_timer = hint_timer = 0;
     sfx_play(SFX_READY);
 }
 
@@ -61,6 +102,7 @@ void slam_tick(void) BANKED {
     if (--slam_freeze) return;
     // Let go: the colour back, the outline as it was (yours: the glow sets it again), the shake.
     court_colour();
+    streaks_off();
     gfx_obj_color(pal, 3, outline);
     if (slam_side == SIDE_YOU) glow_level = 0xFF;
     slam_shake = SLAM_SHAKE;
@@ -68,6 +110,10 @@ void slam_tick(void) BANKED {
 }
 
 void slam_after_draw(void) BANKED {
+    if (slam_freeze) {
+        streaks();
+        return;
+    }
     if (!slam_shake) return;
     if (--slam_shake & 2) scroll_y += 2;  // the court jolts under the players
     if (!slam_shake) hud_draw();          // the banner off
@@ -75,4 +121,5 @@ void slam_after_draw(void) BANKED {
 
 void slam_load(void) BANKED {
     slam_freeze = slam_shake = slam_count = 0;
+    set_sprite_data(S_STREAK, 2, streak_tile);
 }
