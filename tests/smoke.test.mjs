@@ -1255,6 +1255,32 @@ test('the power slam lands in from anywhere in your half, low or high, aimed or 
   }
 });
 
+test('the power slam\'s moment: the match holds, the court grey, POWER SLAM!; then the colour back, the ball away, a shake (playtest: "make these shots feel really special")', () => {
+  const emu = quietRally();
+  placePlayer(emu, CPU, 80, 40);
+  placePlayer(emu, YOU, 80, 190);
+  ballAt(emu, 82, 120, 20, 0, 40);
+  set16(emu, 'ball_vz', 0);
+  emu.write8(emu.symbols.addr('ball_serve'), 0);
+  emu.write8(emu.symbols.addr('pl_power') + YOU, POWER_MAX);
+  emu.hold('A+B', 1);
+  emu.until((e) => { e.idle(1); return at(e, 'pl_shots', YOU) > 0; }, 120, 'the strike');
+  assert.equal(emu.v('slam_count'), 1, 'held');
+  const bx = emu.v('ball_x', 'i16'), by = emu.v('ball_y', 'i16'), cy = at(emu, 'pl_y', CPU, 'i16');
+  emu.idle(10);
+  assert.ok(emu.v('slam_freeze') > 0, 'still held');
+  assert.equal(emu.v('ball_x', 'i16'), bx, 'the ball holds');
+  assert.equal(emu.v('ball_y', 'i16'), by);
+  assert.equal(at(emu, 'pl_y', CPU, 'i16'), cy, 'and the CPU');
+  matchGolden(emu, 'power-slam-moment');
+  emu.until((e) => e.v('slam_freeze') === 0, 30, 'let go');
+  assert.equal(emu.v('slam_shake') > 0, true, 'a shake');
+  emu.idle(4);
+  assert.ok(emu.v('ball_y', 'i16') < by, 'away up the court');
+  emu.until((e) => e.v('slam_shake') === 0, 20, 'the shake done');
+  assert.equal(emu.v('hud_mode'), 0, 'the banner off');
+});
+
 test("the CPU's power slam: only a press timed to within 5 frames of it reaching you returns it; else down you go", () => {
   const comeAt = (pressAt) => {
     const emu = quietRally();

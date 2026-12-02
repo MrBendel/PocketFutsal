@@ -51,6 +51,7 @@
 #include "play_ai.h"
 #include "play_mini.h"
 #include "play_rings.h"
+#include "play_slam.h"
 
 // Sprites: play_draw.c, but for the aim marker (drawn here, with aim_point).
 #define S_AIM 6     // the aim marker
@@ -798,6 +799,7 @@ static void strike(uint8_t i, uint8_t move) {
         pl_special[i] = 0;
         ball_special = 1;
         sp_try[i ^ 1] = 0;
+        slam_start(i);  // the moment: the match held, the court grey (play_slam.c)
     }  // (the power meter fills from rings now: play_rings.c)
     ball_slammed = slam;
     ball_finisher = slam;
@@ -1546,6 +1548,11 @@ void play_update(void) BANKED {
         hud_draw();
     }
     if (note_timer && !--note_timer) hud_draw();
+    if (slam_freeze) {  // the power slam's moment: everything holds (play_slam.c)
+        slam_tick();
+        draw();
+        return;
+    }
 
     if (goal_timer) {
         // The celebration, then the serve: the next set's, or the end of the match.
@@ -1673,4 +1680,5 @@ void play_update(void) BANKED {
     go_cue = last_touch == SIDE_CPU && !pl_shot[SIDE_YOU] && !pl_move_timer[SIDE_YOU] && phase == PHASE_RALLY &&
              !goal_timer && coming(SIDE_YOU);
     draw();
+    slam_after_draw();
 }

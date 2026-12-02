@@ -22,6 +22,7 @@
 #include "play_mini.h"
 #include "play_chars.h"
 #include "play_rings.h"
+#include "play_slam.h"
 
 static int16_t abs16(int16_t v) { return v < 0 ? -v : v; }
 #define PROJ_I(fy) ((uint8_t)((fy) + PROJ_OFS))
@@ -425,6 +426,7 @@ void play_draw_load(void) BANKED {
     }
     zone_on = 0;
     ring_load();
+    slam_load();
     slide_shown[0] = slide_shown[1] = 0xFF;
     knockdown_shown[0] = knockdown_shown[1] = 0xFF;
     for (uint8_t i = 0; i < 2; i++) {  // each side's character's, in its own WRAM banks

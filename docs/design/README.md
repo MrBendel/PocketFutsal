@@ -52,6 +52,19 @@ carried it long, or wide when aimed. It's kicked from the leap now, at least 18 
 and any fast shot (on fire, gold, the power slam) lifted over the net is slowed to keep
 its landing (futnet_core.c's fc_net_clear).
 
+## The power slam's moment (2026-12-01)
+
+Playtest: "when you activate, we pause gameplay, desaturate the background ... I want
+to do something to make these shots feel really special." As the power slam is kicked
+(yours or the CPU's), the match holds for 24 frames (src/play_slam.c): the court's
+palettes go a dark cool grey while the players, the ball and the board keep their
+colours; the slammer's outline flashes white and gold; POWER SLAM! (CPU POWER SLAM!)
+along the bottom on the window; a rising sting. Then the colour snaps back as the ball
+goes, a fire sound, and the court jolts under the players for 10 frames (the
+background's scroll only). The shot itself is unchanged, and the counter's timing
+starts at the release. Next, maybe: speed lines in the hold, a move name per
+character, a bigger landing.
+
 ## Character select (2026-11-29)
 
 FUTNET on the title goes to PLAYER SELECT (src/select.c): the four characters' 16x16
