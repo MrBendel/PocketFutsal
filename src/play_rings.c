@@ -20,6 +20,7 @@ extern uint8_t vfx_kind;
 uint8_t hoop_on[2], hoop_x[2], hoop_z[2];
 uint8_t hoop_hits[2];
 uint8_t hoop_flash;
+uint8_t hoop_fade;  // frames left of yours fading, missed
 uint8_t hoop_earn[2];
 extern uint8_t rally_n;
 uint8_t hoop_shown;
@@ -84,7 +85,7 @@ void ring_cross(int16_t x) BANKED {
             if (s == SIDE_YOU) hoop_flash = RING_FLASH;
             hoop_hits[s]++;
             sfx_play(SFX_TOUCH);
-        }
+        } else if (s == SIDE_YOU) hoop_fade = RING_FADE;  // missed: it fades
     }
     hoop_on[s] = 0;  // one try a shot
     if (s == SIDE_CPU) hoop_cpu_aim = 0;
@@ -105,7 +106,7 @@ void ring_load(void) BANKED {
     VBK_REG = VBK_BANK_1;
     set_sprite_data(T_HOOP, 8, hoop_tiles);
     VBK_REG = VBK_BANK_0;
-    hoop_earn[0] = hoop_earn[1] = hoop_on[0] = hoop_on[1] = hoop_hits[0] = hoop_hits[1] = hoop_flash = hoop_shown = hoop_cpu_aim = 0;
+    hoop_fade = hoop_earn[0] = hoop_earn[1] = hoop_on[0] = hoop_on[1] = hoop_hits[0] = hoop_hits[1] = hoop_flash = hoop_shown = hoop_cpu_aim = 0;
 }
 // A frame (play_draw.c, while either's due or up, or yours flashing or shown): the due
 // ones placed, once their trace is in; yours drawn.
@@ -126,7 +127,8 @@ void ring_draw(void) BANKED {
     }
     // Yours, while the rally's coming to you or your return's on its way (or just
     // kicked through: a moment's flash); not with NICE! / ACE! in its sprites.
-    if (goal_timer || phase != PHASE_RALLY || !(hoop_on[SIDE_YOU] == 1 || hoop_flash)) {
+    if (goal_timer || phase != PHASE_RALLY || !(hoop_on[SIDE_YOU] == 1 || hoop_flash || hoop_fade)) {
+        hoop_fade = 0;
         move_sprite(OAM_RING, 0, 0);
         move_sprite(OAM_RING + 1, 0, 0);
         hoop_shown = 0;
@@ -134,6 +136,13 @@ void ring_draw(void) BANKED {
     }
     hoop_shown = 1;
     uint8_t t = T_HOOP + (spin[((uint8_t)frame_count >> 2) & 7] << 1);
+    // Missed: no more spin, thinner and thinner (the turn's three narrower widths,
+    // RING_FADE / 3 frames each), then gone. (Playtest 2026-12-01: "if you miss it ...
+    // three frames where it just gets thinner and thinner and then it's gone".)
+    if (hoop_fade && hoop_on[SIDE_YOU] != 1) {
+        hoop_fade--;
+        t = T_HOOP + (hoop_fade >= RING_FADE * 2 / 3 ? 2 : hoop_fade >= RING_FADE / 3 ? 4 : 6);
+    } else hoop_fade = 0;
     set_sprite_tile(OAM_RING, t);
     set_sprite_tile(OAM_RING + 1, t);
     uint8_t pal = ((hoop_flash & 4) ? SPR_PAL_UI : SPR_PAL_POWER) | S_BANK;

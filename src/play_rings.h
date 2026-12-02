@@ -15,6 +15,8 @@
 extern uint8_t hoop_on[2], hoop_x[2], hoop_z[2];  // by side: its ring for its next shot
 extern uint8_t hoop_hits[2];  // rings kicked through this match
 extern uint8_t hoop_flash;    // frames left of yours flashing, kicked through
+extern uint8_t hoop_fade;     // frames left of yours fading away, missed
+#define RING_FADE 15     // its three thinner frames, 5 frames each
 extern uint8_t hoop_cpu_aim;  // the CPU going for its ring (play.c aims it)
 extern uint8_t hoop_shown;    // yours drawn last frame (one more call hides it)
 extern uint8_t hoop_earn[2];  // by side: a good touch made (play.c), a ring for its next return

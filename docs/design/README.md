@@ -18,7 +18,7 @@ get a slam ball. This might help progress long rallys." (src/play_rings.c)
   net's tape, its middle 16 px up (a drive's height). (2026-11-30: a ring 20 px over the
   tape read as on the far court, so it came down to the tape; the lob's ring went with
   it. Then "more sonic like, big and gold": a 16 px gold ring, spinning through four
-  widths and bobbing; kicked through, it goes in a sparkle.)
+  widths and bobbing; kicked through, it goes in a sparkle; missed, it stops turning and goes thinner and thinner, its three narrower widths, 5 frames each, then gone: playtest 2026-12-01.)
 - Your return through it as it crosses the net (within 10 px across, 8 up and down):
   a quarter of the meter; four, full, and A+B arms the power slam as before. One try a
   shot. Clean strikes no longer fill the meter; the serve has no ring. Futnet only.

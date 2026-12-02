@@ -97,6 +97,24 @@ test('through your ring: a quarter of the meter; four, full; a miss, nothing; a 
   crossing(m, YOU, 100, 20);
   assert.equal(at(m, 'pl_power', YOU), 0, 'wide of it: nothing');
   assert.equal(at(m, 'hoop_on', YOU), 0, 'and it\'s gone');
+  // ... in a fade: no spin, thinner and thinner (the turn's three narrower frames), then none.
+  assert.ok(m.v('hoop_fade') > 0, 'fading');
+  // (Drawn where it was placed: one put up the real way, then missed.)
+  const fd = rally();
+  fd.write8(fd.symbols.addr('hoop_earn') + YOU, 1);
+  crossing(fd, CPU, 80, 20);
+  fd.until((ee) => at(ee, 'hoop_on', YOU) === 1, 10, 'placed');
+  fd.idle(2);
+  const hx = at(fd, 'hoop_x', YOU);
+  crossing(fd, YOU, hx > 80 ? hx - 40 : hx + 40, 20);
+  const tiles = [];
+  for (let f = 0; f < 18; f++) {
+    fd.idle(1);
+    const y = fd.read8(0xFE00 + OAM_RING * 4), t = fd.read8(0xFE00 + OAM_RING * 4 + 2);
+    tiles.push(y ? t - 248 : '-');
+  }
+  const seq = tiles.filter((t, k) => t !== tiles[k - 1]).join(' ');
+  assert.match(seq, /^(0 )?2 4 6 -$/, `thinner, thinner, gone: ${tiles.join(' ')}`);
   // The CPU's shot coming, and a clean strike back with no ring up: the meter stays.
   const s = rally();
   s.write8(s.symbols.addr('last_touch'), CPU);
