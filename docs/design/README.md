@@ -52,6 +52,13 @@ carried it long, or wide when aimed. It's kicked from the leap now, at least 18 
 and any fast shot (on fire, gold, the power slam) lifted over the net is slowed to keep
 its landing (futnet_core.c's fc_net_clear).
 
+## Progression: easy, medium and hard profiles (2026-12-02)
+
+CPU tiers and human-skill bots crossed with your stat levels, measured by bot points
+(tools/progression.mjs): [progression.md](progression.md). Control is the only stat that
+wins points, Power works backwards, the easy and medium CPUs play alike, and levels 1-4
+can't beat even the easy one.
+
 ## The power slam's moment (2026-12-01)
 
 Playtest: "when you activate, we pause gameplay, desaturate the background ... I want

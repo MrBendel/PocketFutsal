@@ -34,16 +34,29 @@ uint8_t ai_aim;      // J_LEFT, J_RIGHT or 0, held once queued
 uint8_t ai_presses;  // presses still to make
 uint8_t ai_next;     // frames to the next
 uint8_t ai_sp_t;     // the power slam: it presses this many frames out (0-7; within 5 is timed)
+// How well it plays, as a person might (tools/progression.mjs, 2026-12-02: profiles to
+// measure the RPG's progression by): 0 as above; 1 weak, 2 average, 3 strong. How soon
+// it reacts, how far off it reads where it'll meet the ball, how many presses it charges
+// with, how near it times the power slam coming. Bots only: nothing reads it in play.
+uint8_t ai_skill;
+static const uint8_t skill_react[4] = {12, 22, 14, 8};     // frames, + 0-15 (strong: 0-7)
+static const uint8_t skill_misread[4] = {0, 15, 7, 3};     // px either way, across and in depth
+static const uint8_t skill_presses[4] = {1, 0, 1, 2};      // + 0-1 after the first
+static const uint8_t skill_sp_mask[4] = {7, 15, 7, 3};     // the power slam's press, frames out
+static int16_t misread(void) {
+    uint8_t e = skill_misread[ai_skill & 3];
+    return e ? (int16_t)(rand() % (e * 2 + 1)) - e : 0;
+}
 
 void ai_input(void) BANKED {
     uint8_t pad = 0, press = 0;
     if (pl_shots[SIDE_CPU] != ai_seen) {
         ai_seen = pl_shots[SIDE_CPU];
-        ai_wait = play_mode == PM_WALL ? 4 + (rand() & 7) : 12 + (rand() & 15);  // off the wall: quicker, it saw it coming
+        ai_wait = play_mode == PM_WALL ? 4 + (rand() & 7) : skill_react[ai_skill & 3] + (rand() & (ai_skill == 3 ? 7 : 15));  // off the wall: quicker, it saw it coming
         ai_plan = ai_presses = 0;
         ai_btn = (rand() & 3) ? J_A : J_B;
         ai_aim = !(rand() & 3) ? 0 : PX(pl_x[SIDE_CPU]) < CENTER_X ? J_RIGHT : J_LEFT;
-        ai_sp_t = rand() & 7;
+        ai_sp_t = rand() & skill_sp_mask[ai_skill & 3];
     }
     if (phase == PHASE_SERVE) {
         if (server == SIDE_YOU && !serve_timer && !((uint8_t)frame_count & 15)) press = J_A;
@@ -58,12 +71,12 @@ void ai_input(void) BANKED {
         }
         if (ai_wait && !--ai_wait && coming(SIDE_YOU) && !meet_out[SIDE_YOU]) {
             ai_plan = 1;
-            ai_tx = meet_x[SIDE_YOU];
-            ai_ty = clamp16(meet_y[SIDE_YOU], 140, 205);
+            ai_tx = meet_x[SIDE_YOU] + misread();
+            ai_ty = clamp16(meet_y[SIDE_YOU] + misread(), 140, 205);
         }
         if (pl_shot[SIDE_YOU]) {
             pad = ai_aim;
-            if (ai_presses && !--ai_next && !ball_special) press = ai_btn, ai_presses--, ai_next = 8;
+            if (ai_presses && ai_next && !--ai_next && !ball_special) press = ai_btn, ai_presses--, ai_next = 8;
         } else if (loose_here(SIDE_YOU) && !pl_move_timer[SIDE_YOU] && !ball_special) {
             press = ai_btn;  // a loose ball: queue, and the game runs you to it
         } else if (ai_plan) {
@@ -77,7 +90,7 @@ void ai_input(void) BANKED {
                 if (!ball_special && ((abs16(dx) <= 4 && abs16(dy) <= 6) || abs16(PX(ball_y) - PX(pl_y[SIDE_YOU])) < 40)) {
                     pad = 0;
                     press = pl_power[SIDE_YOU] == POWER_MAX ? J_A | J_B : ai_btn;  // full: the power slam
-                    ai_presses = 1 + (rand() & 1);
+                    ai_presses = skill_presses[ai_skill & 3] + (rand() & 1);
                     ai_next = 8;
                     ai_plan = 0;
                 }
