@@ -14,6 +14,7 @@ The design is in [docs/design/README.md](docs/design/README.md).
 
 ## Music workbench
 
+Listen on [Soundcheck](https://mrbendel.github.io/PocketFutsal/music/).
 See [MUSIC.md](MUSIC.md) for the BeatBax pipeline, Soundcheck web audition room,
 UGE/WAV exports and hUGEDriver integration. Run `npm run music:serve` after
 `npm run music:preview` to review tracks before assigning them to game scenes.

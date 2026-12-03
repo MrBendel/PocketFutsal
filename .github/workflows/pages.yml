@@ -56,6 +56,12 @@ jobs:
           cp web/manifest.webmanifest build/pages/manifest.webmanifest
           cp web/sw.js build/pages/sw.js
 
+      - name: Bundle Soundcheck music previews
+        run: |
+          npm run music:preview
+          npm run music:record
+          npm run music:bundle -- build/pages/music
+
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 

@@ -18,7 +18,7 @@ export function bundleMusicSite(destination=path.join(ROOT,'build','music-site')
  });
  fs.copyFileSync(path.join(MUSIC,'instruments','stadium-80s.ins'),path.join(destination,'files','stadium-80s.ins'));
  fs.copyFileSync(path.join(ROOT,'web','music','music.css'),path.join(destination,'music.css'));
- let html=fs.readFileSync(path.join(ROOT,'web','music','index.html'),'utf8').replace('<button id="rebuild">↻ Rebuild from BAX</button>','<button id="rebuild" disabled>Listening edition</button>').replace('LOCAL COMPOSITION WORKBENCH · NO GAME ROM NEEDED FOR PREVIEW','POCKETFUTSAL MUSIC PREVIEW · TAP PLAY TO LISTEN');
+ let html=fs.readFileSync(path.join(ROOT,'web','music','index.html'),'utf8').replace('<button id="rebuild">↻ Rebuild from BAX</button>','<button id="rebuild" disabled>Listening edition</button>').replace('href="/files/', 'href="./files/').replace('LOCAL COMPOSITION WORKBENCH · NO GAME ROM NEEDED FOR PREVIEW','POCKETFUTSAL MUSIC PREVIEW · TAP PLAY TO LISTEN');
  fs.writeFileSync(path.join(destination,'index.html'),html);
  let js=fs.readFileSync(path.join(ROOT,'web','music','music.js'),'utf8').replace("fetch('/api/tracks')","fetch('./catalog.json')").replaceAll("'/audio/'","'./audio/'").replaceAll('`/audio/','`./audio/').replaceAll('`/files/','`./files/').replace('Ready. Press Play, or edit BAX and rebuild.','Ready. Tap Play to listen.');
  const start=js.indexOf("$('rebuild').onclick="),end=js.indexOf("document.addEventListener('keydown'",start);

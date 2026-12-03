@@ -19,9 +19,9 @@ Open http://127.0.0.1:8081/ and press Play. Soundcheck offers seek, looping, arr
 
 ## Listening on a phone
 
-The hosted listening edition is https://pocketfutsal-soundcheck.creamymesa137.chatgpt.site. It is private to the owner account; sign in with the same ChatGPT account if prompted. It serves rendered WAVs and sources independently of the development PC. Runtime rebuilding remains in the local workbench.
+The hosted listening edition is https://mrbendel.github.io/PocketFutsal/music/. It is published alongside the game on GitHub Pages and needs no sign-in. It serves rendered WAVs and sources independently of the development PC. Runtime rebuilding remains in the local workbench.
 
-Run `npm run music:preview` and `npm run music:bundle` to produce a static edition in `build/music-site`. `tools/music-site.mjs` exports only rendered audio, composition downloads, the catalog and UI; it excludes the local rebuild endpoint. Refresh driver captures with `music:record` first if the UGE changed. The separate Sites source checkout is `scratch/soundcheck-site`, with its persistent project ID in `.openai/hosting.json`; retain that identity when republishing rather than creating another Site.
+Run `npm run music:preview` and `npm run music:bundle` to produce a static edition in `build/music-site`. `tools/music-site.mjs` exports only rendered audio, composition downloads, the catalog and UI; it excludes the local rebuild endpoint. Refresh driver captures with `music:record` first if the UGE changed. The Pages workflow renders the composition, records the game driver and effects, then bundles Soundcheck into `build/pages/music` on every main-branch deployment. All bundled asset URLs are relative so the repository subpath works. The older private Sites copy is independent.
 
 ## Files and commands
 
