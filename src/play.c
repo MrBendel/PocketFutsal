@@ -220,6 +220,7 @@ uint8_t meet_slam[2];   // meet_* is the slam spot: a lob or a pop-up, met comin
 uint8_t meet_flight[2]; // the flight each side's meet_* was traced for
 uint8_t predict_frame;  // the frame a trace last ran on
 uint8_t cpu_aim;
+uint8_t cpu_straight;  // eighths of its strikes aimed straight (its Control: play_stats.c)
 uint8_t pl_power[2];    // the power meter (game.h)
 uint8_t pl_special[2];  // the power slam armed
 int16_t you_sx, you_sy;  // where you're drawn this frame (play_hud.c: the meter's sparkle and hint)
@@ -1216,7 +1217,7 @@ static void cpu_update(void) {
     // Its aim: angled away from you (to the side of it you're not), now and then straight.
     // (Its ring up: that way, for the meter, play_rings.c.)
     if (hoop_cpu_aim) cpu_aim = hoop_x[SIDE_CPU] < PX(pl_x[SIDE_CPU]) ? 0 : 2;
-    else if (!pl_shot[SIDE_CPU]) cpu_aim = (rand() & 3) == 0 ? 1 : PX(pl_x[SIDE_YOU]) < PX(pl_x[SIDE_CPU]) ? 2 : 0;
+    else if (!pl_shot[SIDE_CPU]) cpu_aim = (rand() & 7) < cpu_straight ? 1 : PX(pl_x[SIDE_YOU]) < PX(pl_x[SIDE_CPU]) ? 2 : 0;
     if (phase == PHASE_SERVE) {
         if (server == SIDE_CPU) {
             tx = cx;

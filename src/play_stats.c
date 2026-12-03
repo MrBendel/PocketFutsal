@@ -5,10 +5,15 @@
 #include "game.h"
 #include "play_stats.h"
 
+extern uint8_t cpu_straight;
 extern int8_t pl_top[2], pl_rise[2], pl_pace[2], cpu_calm;
 extern uint8_t pl_accel[2], pl_grip[2], pl_fire_meet[2], pl_aim_in[2], pl_wide[2], pl_true[2];
 
-static const int8_t speed_top[8] = { 16, 18, 20, 22, 24, 26, 28, 30 };  // yours (SPEED_YOU at the middle)
+// (2026-12-03, playtest at level 1: "movement is too fast at level 1. If that's the entry
+// level this should be the slowest you'll move in the game": half the middle's, from 16,
+// and slower to get going at 1 and 2.)
+static const int8_t speed_top[8] = { 11, 14, 18, 22, 24, 26, 28, 30 };  // yours (SPEED_YOU at the middle)
+static const uint8_t speed_accel[8] = { 2, 2, ACCEL, ACCEL, ACCEL, ACCEL, ACCEL, ACCEL };
 static const int8_t speed_rise[8] = { -6, -4, -2, 0, 2, 4, 6, 8 };   // sixteenths a frame
 // Speed's recovery (2026-12-02, "one of the things that makes Mario Tennis feel
 // challenging early on is speed and recovery are low so early games are slow and
@@ -28,6 +33,11 @@ static const int8_t control_meet[8] = { 6, 4, 2, 0, -1, -2, -3, -4 }; // + FIRE_
 static const uint8_t control_aim_in[8] = { 20, 16, 12, 8, 6, 4, 2, 1 };
 static const uint8_t control_wide[8] = { 5, 5, 6, 6, 7, 8, 9, 10 };  // fc_wide, eighths: 6 at the middle
 static const uint8_t control_true[8] = { 0, 0, 0, 0, 1, 2, 3, 4 };
+// The CPU's aim: eighths of its strikes straight back down the middle, not angled away
+// from you (2026-12-03, playtest at level 1: "the AI hits a lot of hard to return cross
+// shots that I don't think are realistic for a level 1 player"). A quarter at the middle,
+// the old tuning.
+static const uint8_t control_straight[8] = { 6, 5, 3, 2, 2, 1, 1, 1 };
 // Power (2026-11-28, after measuring Mario Tennis: its drives cross in about 66 frames
 // on Easy, ours 54): how fast a player's drives, headers and serves go, in 64ths up or
 // down (rally heat on top). The difficulty (fn_pace, the title's Futnet option) moves
@@ -53,8 +63,12 @@ void stats_apply(void) BANKED {
         if (p < 1 || p > 8) p = STAT_MID;
         if (i == SIDE_CPU) p += ((int8_t)fn_pace - 1) << 1;
         pl_pace[i] = power_pace[p < 1 ? 0 : p > 8 ? 7 : p - 1];
-        pl_accel[i] = ACCEL;
+        pl_accel[i] = speed_accel[s - 1];
         pl_grip[i] = GRIP;
+    }
+    {
+        uint8_t c = pl_control_lv[SIDE_CPU];
+        cpu_straight = control_straight[(c < 1 || c > 8 ? STAT_MID : c) - 1];
     }
     cpu_calm = PRESSURE_FREE + (int8_t)((pl_control_lv[SIDE_CPU] - STAT_MID) << 2);
     if (pl_control_lv[SIDE_CPU] < 1 || pl_control_lv[SIDE_CPU] > 8) cpu_calm = PRESSURE_FREE;

@@ -153,12 +153,12 @@ test('Speed: recovery, still after a strike a while longer (level 1) or off soon
   assert.ok(slow >= mid + 10 && mid >= fast + 4, `still for ${slow} ${mid} ${fast} frames`);
 });
 
-test('the title\'s playtest level: B on Futnet steps your Speed, Control and Power together, 1-8 round; the CPU\'s stay', () => {
+test('the title\'s playtest level: B on Futnet steps Speed, Control and Power together, 1-8 round, yours and the CPU\'s', () => {
   const emu = bootToTitle();
   const lv = () => [0, 1].map((i) => ['pl_speed_lv', 'pl_control_lv', 'pl_power_lv'].map((n) => at(emu, n, i)).join(''));
   assert.deepEqual(lv(), ['444', '444']);
   emu.tap('B');
-  assert.deepEqual(lv(), ['555', '444']);
+  assert.deepEqual(lv(), ['555', '555']);
   for (let k = 0; k < 4; k++) emu.tap('B');
-  assert.deepEqual(lv(), ['111', '444'], 'past 8, round to 1');
+  assert.deepEqual(lv(), ['111', '111'], 'past 8, round to 1');
 });

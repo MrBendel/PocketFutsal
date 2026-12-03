@@ -81,7 +81,8 @@ static void draw_aux(void) {
         draw(FONT_COMPACT,TEXT_CENTER,ROW_OPT+1,"SELECT: WATCH / PLAY",title_aux_tile,TITLE_PAL_HINT);
     else if(game_mode==MODE_FUTNET) {
         // Your level for a playtest (2026-12-02, to feel how progression plays): B steps
-        // your Speed, Control and Power together, 1-8 (4 the old tuning). The CPU's own.
+        // your Speed, Control and Power together, 1-8 (4 the old tuning), and the CPU's to
+        // match (2026-12-03: a level 1 player meets a level 1 CPU).
         char line[] = "B: LV 4  SEL: YOU PLAY";
         line[6] = '0' + pl_speed_lv[SIDE_YOU];
         if (you_ai) memcpy(line + 14, "AI PLAYS", 8);
@@ -172,7 +173,7 @@ void title_update(void) BANKED {
     }
     if ((joy_pressed & J_B) && game_mode == MODE_FUTNET) {  // your level, 1-8 round
         uint8_t lv = pl_speed_lv[SIDE_YOU] < 8 ? pl_speed_lv[SIDE_YOU] + 1 : 1;
-        pl_speed_lv[SIDE_YOU] = pl_control_lv[SIDE_YOU] = pl_power_lv[SIDE_YOU] = lv;
+        for (uint8_t i = 0; i < 2; i++) pl_speed_lv[i] = pl_control_lv[i] = pl_power_lv[i] = lv;
         sfx_play(SFX_TOUCH);
         draw_aux();
     }
