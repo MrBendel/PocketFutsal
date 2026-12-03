@@ -147,6 +147,32 @@ What it says:
 Control and Power together; the line under the difficulty shows it). The CPU keeps its own
 (the difficulty still moves its Power). The level stays set for the session, career matches too.
 
+## Round 3: a slower level 1, and a CPU at your level (2026-12-03)
+
+Playtest at level 1: "movement is too fast at level 1. If that's the entry level this should be
+the slowest you'll move in the game", and "the AI hits a lot of hard to return cross shots
+that I don't think are realistic for a level 1 player".
+
+- Top speed at levels 1-3 is now 11, 14 and 18 SUB a frame (it was 16, 18 and 20; 22 at the middle).
+  Levels 1 and 2 also get going slower (`speed_accel`, 2 a frame to the middle's 3).
+- The title's playtest level now sets the CPU's levels too, to match yours.
+- The CPU's Control decides how often it plays a strike straight back, not angled away from you
+  (`control_straight`): 6 in 8 at level 1, 5 at 2, 3 at 3, 2 at the middle (the old quarter),
+  1 from 6 up.
+
+The matched CPU (`PROFILES=matched`), points / sets won:
+
+| CPU | you play | L1 | L2 | L4 | L6 | L8 |
+| --- | --- | --- | --- | --- | --- | --- |
+| matched | average | 20% / 0% | 20% / 0% | 28% / 1% | 37% / 11% | 44% / 28% |
+| matched | strong | 32% / 4% | 27% / 1% | 25% / 0% | 38% / 11% | 48% / 44% |
+
+Points last longer at the low levels: a median of 4-5 touches at levels 1-2, against 2 at
+level 8. Low-level points also take longer to play: 131-147 points in 90,000 frames, against
+about 250 at level 8. So the low levels are slower and more deliberate. The bot still loses
+most points at any matched level, so whether level 1 against level 1 feels even is a playtest
+question.
+
 ## A target to tune towards
 
 What progression could feel like: the share of sets an average player takes.

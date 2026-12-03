@@ -29,6 +29,8 @@ export const PROFILES = {
   easy:   { pace: 0, speed: 3, control: 3, power: 4, note: 'Div 3: slow, mishits under pressure, drives at Power 2' },
   medium: { pace: 1, speed: 4, control: 4, power: 4, note: 'Div 2: the old Normal' },
   hard:   { pace: 2, speed: 6, control: 6, power: 5, note: 'Div 1 / Premier: quick, steady, drives at Power 7' },
+  // At your level, as the title's playtest level sets it (2026-12-03).
+  matched: { pace: 1, same: true, note: 'the CPU at your level' },
 };
 // Your side's bot, as a person: ai_skill in src/play_ai.c.
 export const SKILLS = { weak: 1, average: 2, strong: 3 };
@@ -41,7 +43,7 @@ async function runCell({ profile, skill, level, frames, seeds }) {
   const { bootToTitle, startGame, at } = await import(pathToFileURL(path.join(ROOT, 'tests', 'helpers.mjs')).href);
   const p = PROFILES[profile];
   const out = { profile, skill, level, stats: STATS, won: 0, lost: 0, frames: 0, touches: [], slams: [0, 0], how: {} };
-  const lv = (k, cpu) => [STATS.includes(k) ? level : 4, cpu];
+  const lv = (k, cpu) => [STATS.includes(k) ? level : 4, p.same ? level : cpu];
   for (const seed of seeds) {
     const t = bootToTitle();
     t.writeBytes(t.symbols.addr('pl_speed_lv'), lv('speed', p.speed));
