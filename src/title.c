@@ -6,6 +6,7 @@
 #include <gb/cgb.h>
 #include <string.h>
 #include "sfx.h"
+#include "music.h"
 #include "state.h"
 #include "input.h"
 #include "gfx.h"
@@ -130,6 +131,10 @@ void title_enter(void) BANKED {
 }
 
 void title_update(void) BANKED {
+    if((joy&J_SELECT)&&(joy_pressed&J_B)) {
+        music_command=music_active?MUSIC_STOP:MUSIC_PLAY;
+        return; // audition shortcut does not change the menu selection
+    }
     title_timer++;
     if (!(title_timer & (BLINK_MASK - 1))) prompt_ink(!(title_timer & BLINK_MASK));
     if (joy_pressed & (J_UP | J_DOWN)) {

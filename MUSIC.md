@@ -1,0 +1,89 @@
+# PocketFutsal music
+
+The soundtrack is authored as text, exported through BeatBax into hUGETracker, and played by the official hUGEDriver. Start here before changing music, the mixer, or audio build tools.
+
+## Hear it before integration
+
+From this checkout (Node 22+):
+
+```sh
+npm ci --ignore-scripts --omit=optional
+npm run music:tools
+npm run music:preview -- second_wind
+npm run music:serve
+```
+
+Open http://127.0.0.1:8081/ and press Play. Soundcheck offers seek, looping, arrangement sections, master volume, four synchronized channel stems with mute/solo, and source/UGE/WAV downloads. Edit the BAX source and click **Rebuild from BAX**. This regenerates the composition preview without building a ROM. The server binds localhost by default. This is a local workbench, not a hosted phone URL.
+
+**Composition preview** uses BeatBax's renderer. **hUGEDriver recording** uses the actual game ROM in Boytacean. **Music + game effects** captures real SFX interruptions. Channel controls apply to composition stems only. Rebuilding invalidates driver recordings if the UGE hash changes; run `npm run music:record -- second_wind` to refresh them. Recording requires GBDK. Don't regard a software preview as proof of hardware envelope/sweep behavior.
+
+## Files and commands
+
+- `music/second-wind.bax`: authoritative editable composition.
+- `music/instruments/stadium-80s.ins`: shared four-channel native instrument kit.
+- `music/manifest.json`: track catalog, form, native timing, pinned tool versions/checksums.
+- `music/exports/second_wind.uge`: generated editable tracker interchange, versioned.
+- `build/gen/music_*.c`, `music_catalog.h`: generated ROM assets, ignored.
+- `build/music/`: ignored WAV mixes, channel stems, validation/measurement JSON.
+- `third_party/hugedriver/`: official v6.1.3 library, header, reference source and provenance.
+
+```sh
+npm run music:check                  # validate all tracks, no output changes
+npm run music:build -- second_wind   # UGE + ROM C for one track
+npm run music:preview -- second_wind # also listening WAV + four stems
+npm run music:build                  # rebuild entire catalog
+npm run music:preview                # preview entire catalog
+npm run music:record -- second_wind  # build ROM and capture APU + SFX reference
+node tools/test.mjs music            # focused source, mixer, loop and performance tests
+node tools/test.mjs                  # complete project checks
+```
+
+Set `GBDK_HOME` to GBDK 4.5.0, as for normal game builds. The pinned converter is hUGETracker 1.0.11, found via `HUGE2SOURCE`, `HUGETRACKER_HOME`, the local tools cache, or `tools/.hUGETracker-1.0.11-windows`. The supplied Windows copy is reused after SHA-256 verification. `music:tools` can download verified official Windows or Linux archives. Linux bootstrap is implemented but was not run on this Windows host; macOS needs a reviewed checksum. CI installs the pinned npm lockfile without install scripts or optional native audio packages and bootstraps the converter before tests.
+
+BeatBax CLI is pinned to 0.6.2 and engine to 0.28.0. Do not upgrade either silently: regenerate UGE, inspect warnings, listen, rerun playback tests, review converter and driver hashes.
+
+## Compose intentionally
+
+Second Wind is an original E-minor sports-action anthem inspired by the energy of 1980s training montages. It does not quote a film melody. Its 32 bars develop a hook through ignition (4), main hook (8), lifted chorus (8), half-time bridge (4), and final push (8), with a dominant pickup into the loop. Target tempo 149 BPM quantizes to speed 6 / 149.319 BPM on GBC: 512 rows, 3072 frames, 51.4336 seconds.
+
+Use the existing BAX as a complete syntax example. Import the shared kit with `import "local:instruments/stadium-80s.ins"`. Write named phrases and deliberate chord/bass/drum relationships; reuse source patterns, then vary rhythm, register or response across sections. Avoid random note generators. Put the melody on pulse 1, harmonic rhythm on pulse 2, bass on wave, and **one** percussion part on noise. Kicks and snares cannot overlap separate noise voices.
+
+The kit supplies brass/guitar leads, a pulse-1 sweep riser, power-fifth accompaniment and major/minor arpeggios, rubber/metallic bass and an air pad, plus kick/snare/closed/open hat/tom. Duty macros, pitch attacks, native envelopes, arpeggios and sparse vibrato provide movement. Keep the core rhythm recognizable if a lead, harmony or drum voice is briefly borrowed by a game effect.
+
+Each manifest entry needs a unique C-safe id, source filename, rows, ticksPerRow, allowed duration, title and description. Optional sections are `[name,startRow,endRow]`. Rebuild the catalog; generated bank relocations and track-selection code follow manifest order. Keep each compiled song under one 16 KiB bank; the linker enforces bank fit. Current song is 11,712 bytes and is autobanked rather than assigned a hardcoded ROM bank.
+
+Validation rejects non-Game-Boy or wrong-channel instruments, missing voices, unequal channel lengths, notes outside C2–B7, incorrect 32-nibble wave tables, sweep outside pulse 1, invalid/competing hardware macros, lossy export warnings, unsupported note effects, and mismatched UGE loop timing. Global volume, tracker panning, routines, jumps and tempo changes are forbidden until the mixer supports their register ownership. Use native volume envelopes rather than software-only shaping. These checks are guardrails; listening and emulator/hardware checks still matter.
+
+## hUGETracker editing
+
+Open `music/exports/second_wind.uge` in hUGETracker 1.0.11. This is a **one-way export**: tracker changes do not update the BAX. Save experiments under a separate filename before rebuilding; port accepted changes into BAX so future builds reproduce them. The current catalog builds from BAX. A manually edited UGE can be compiled for an experiment with the official converter:
+
+```sh
+uge2source input.uge -b 255 song_symbol output.c
+```
+
+The bank option and number must be separate arguments. Do not replace checked-in exports with unvalidated manual edits and assume the text source matches.
+
+## Runtime and sound-effect ownership
+
+`src/music.c` wraps official hUGEDriver in fixed ROM. Song data is autobanked, and every driver call saves/restores the current ROM bank. Playback ticks once per frame in `wait_frame`, outside the interrupt. Initialization cannot interleave with playback. The title shortcut **SELECT+B** toggles the proof-of-concept without changing menu options. Music starts off while the track is under review; scenes can call `music_start(trackIndex)` / `music_stop()` when their musical assignment is decided.
+
+The public audition command byte accepts 1=start, 2=stop, 3=play `music_effect`; value 4 is the internal running sentinel, not a new user command. A single-byte frame gate minimizes the music-off cost.
+
+Existing SFX priority wins before ownership changes. SFX pulse 1/pulse 2/noise map to driver voices 0/1/3. Accepted SFX mute the borrowed voice through the official API; other music voices continue. On release the residual effect is cut and the voice unmutes. **Restoration occurs at the next authored note**, not by reconstructing a sustained note or restarting the song. Starting/stopping music preserves already sounding effects. Current effects never use wave; any future wave effect needs explicit wave-RAM/reset arbitration. NR51 remains centered for all channels; music cannot repan borrowed effects.
+
+## Measurements and remaining checks
+
+`music:record` produces `build/music/second_wind.hardware.json`, including ROM/UGE hashes, driver timings, loop duration, memory figures and WAV statistics. Optional `--baseline path/to/baseline.gb` compares matching baseline `.noi` and a deterministic 1500-frame gameplay trace. `music/reports/second-wind.json` records the reviewed build; regenerate when source/build changes.
+
+The reviewed Windows build keeps the ROM at 256 KiB. Driver code is 1947 bytes and 100 bytes static RAM; the complete wrapper/driver adds 114 bytes RAM. Song data is 11,712 bytes; the complete added occupied ROM sections are about 14 KiB. Fixed ROM remains under the existing 90% limit, but is close enough that future engine features should recheck banking. The measured driver worst tick is 7948 double-speed CPU cycles (5.66% of a 140448-cycle video frame); average is about 3227 cycles. These are driver-call costs, not a claim that all gameplay takes that little time. Active-music gameplay tests also enforce the existing full-frame guard; the ordinary music-off gameplay tests keep their stricter half-frame guards.
+
+Tests verify two **actual driver** loops, all four APU voices, priority rejection, interruption/restoration, start/stop over live effects, bank restoration and the title shortcut. WAV captures use the same fixed raw-sample gain as the existing web emulator (1/48), not per-track normalization. Boytacean's captured sample clock currently produces about 53.1 seconds for the 51.4336-second hardware-frame loop; this is a known emulator capture timing discrepancy. The reference demonstrates channel behavior and timbre, not calibrated physical-hardware timing. Section seeking scales to the selected recording's length.
+
+Physical GBC testing is still required: long-loop timing, envelope/sweep quirks, clicks around channel mute/restore and wave retriggers, speaker/headphone balance, maximum simultaneous SFX, and gameplay stress. Also audition the melody and transitions critically before assigning this proof-of-concept to shipped scenes. No physical-hardware or subjective listening approval is claimed by automated tests.
+
+## Upstream references
+
+- [BeatBax](https://github.com/kadraman/beatbax), [UGE export](https://beatbax.com/docs/exports/uge/), [CLI](https://beatbax.com/docs/tools/cli/), [instrument macros](https://beatbax.com/docs/language/instrument-macros/).
+- [hUGEDriver integration and channel muting](https://superdisk.github.io/hUGETracker/hUGEDriver/integration.html).
+- [hUGEDriver v6.1.3](https://github.com/SuperDisk/hUGEDriver/releases/tag/v6.1.3), [hUGETracker v1.0.11](https://github.com/SuperDisk/hUGETracker/releases/tag/v1.0.11).

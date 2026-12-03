@@ -1,0 +1,89 @@
+# SECOND WIND — original PocketFutsal sports-action proof of concept.
+# No quoted melody: an original E-minor call/answer hook with an 80s arena feel.
+# 32 bars x 16 sixteenth rows x 6 Game Boy frames = 3072 frames / 51.43 s.
+# 149 BPM quantizes to hUGE speed 6 (~149.32 BPM at the real 59.7275 Hz).
+song name "Second Wind"
+song artist "PocketFutsal"
+song description "80s sports-action anthem: ignition, hook, lifted chorus, half-time bridge, final push"
+chip gameboy
+bpm 149
+import "local:instruments/stadium-80s.ins"
+
+# PULSE 1 — breathing spaces are intentional; bass carries the groove through SFX.
+# Bars 1-4: short, recognizable calls rather than an unrelated count-in.
+pat li1 = E4 _ _ . B4 _ . A4 G4 _ . E4 _ . . .
+pat li2 = G4 _ B4 _ D5 _ . B4 A4 _ G4 _ E4 _ . .
+pat li3 = E5 _ . B4 D5 _ E5 _ . . G5 _ F#5 E5 . .
+pat li4 = B4 _ D5 _ E5 _ F#5 _ A5 G5 F#5 E5 D5 B4 D#5 _
+
+# Bars 5-12: hook A, a two-bar call answered by a rising fourth and falling third.
+pat la1 = E5 _ . B4 D5 _ E5 _ G5 _ F#5 E5 D5 _ B4 _
+pat la2 = G4 _ B4 _ D5 E5 _ . B4 _ A4 G4 E4 _ . .
+pat la3 = E5 _ G5 _ A5 _ G5 E5 D5 _ E5 _ B4 _ . .
+pat la4 = B4 _ D5 E5 F#5 _ A5 _ G5 F#5 E5 D5 B4 _ D#5 _
+pat la4v = D5 _ F#5 _ A5 G5 F#5 E5 D5 _ B4 _ F#5 _ D#5 _
+
+# Bars 13-20: chorus B, wider register and longer tones over C-D-Em-B.
+# Sparse vibrato is carried by native tracker effects/subpatterns, never a layer.
+pat lb1 = G5<vib:4,2> _ _ . E5 _ G5 _ B5 _ A5 G5 E5 _ D5 _
+pat lb2 = F#5 _ A5 _ D6 _ C6 B5 A5 _ F#5 _ E5 D5 _ .
+pat lb3 = B5 _ _ G5 E6 _ D6 B5 G5 _ A5 _ B5 _ G5 _
+pat lb4 = F#5 _ D#5 _ B4 _ F#5 _ A5 _ G5 F#5 D#5 _ B4 _
+pat lb1v = E5 _ G5 _ B5 _ _ A5 G5 _ E5 _ D5 E5 G5 _
+pat lb2v = A5 _ F#5 _ E5 D5 _ . F#5 _ A5 _ C6 B5 A5 _
+pat lb3v = E6<vib:4,2> _ _ B5 G5 _ E5 _ G5 A5 B5 _ D6 B5 G5 _
+pat lb4v = A5 _ F#5 _ D#5 _ B4 _ D#5 F#5 A5 B5 A5 F#5 D#5 _
+
+# Bars 21-24: half-time bridge, thinner lead and a dominant turnaround.
+pat lc1 = E5 _ _ _ C5 _ _ . A4 _ C5 _ E5 _ . .
+pat lc2 = G4 _ _ . E5 _ _ . D5 _ E5 _ G5 _ . .
+pat lc3 = F#5 _ _ . E5 _ D#5 _ B4 _ _ . F#5 _ . .
+pat lc4 = D#5 _ F#5 _ A5 _ B5 _ A5 F#5 D#5 B4 . B4 D#5 _
+
+# Bars 25-32: A returns with a higher answer, then a pickup into the first E.
+pat lf1 = E5 _ . B4 D5 _ E5 _ G5 _ F#5 E5 D5 B4 E5 _
+pat lf2 = G4 _ B4 _ D5 E5 _ G5 B5 _ A5 G5 E5 _ D5 _
+pat lf3 = E5 _ G5 A5 B5 _ A5 G5 E5 _ D5 _ B4 _ E5 _
+pat lf4 = D5 _ F#5 _ A5 _ G5 F#5 E5 D5 B4 _ D#5 _ _ .
+
+# PULSE 2 — chugging fifths, with minor/major chord colors in the chorus.
+pat re = E3 . E3 E3 . E3 . E3 E3 . B2 . D3 . E3 .
+pat rc = C3 . C3 C3 . C3 . G3 C3 . E3 . G3 . C3 .
+pat rg = G3 . G3 G3 . D3 . G3 G3 . B3 . D4 . G3 .
+pat rd = D3 . D3 D3 . D3 . A3 D3 . F#3 . A3 . D3 .
+pat rb = B2 . B2 B2 . F#3 . B2 B2 . D#3 . F#3 . B2 .
+pat ra = A3 . A3 _ . E3 . A3 A3 . C4 . E4 . A3 .
+pat pad_c = C4 _ _ _ . . G3 _ C4 _ _ _ G3 _ . .
+pat pad_d = D4 _ _ _ . . A3 _ D4 _ _ _ A3 _ . .
+pat pad_e = E4 _ _ _ . . B3 _ E4 _ _ _ B3 _ . .
+pat pad_b = B3 _ _ _ . . F#3 _ B3 _ _ _ F#3 _ . .
+
+# WAVE — syncopated root/fifth line, not a straight on-the-beat ostinato.
+pat be = E2 . E2 _ . E2 B2 . D3 . E2 . G2 . B2 .
+pat bev = E2 . E2 E2 . B2 . D3 E2 _ . G2 . B2 D3 .
+pat bc = C3 . C3 _ . C3 G2 . B2 . C3 . E3 . G2 .
+pat bg = G2 . G2 _ . G2 D3 . F#3 . G2 . B2 . D3 .
+pat bd = D3 . D3 _ . D3 A2 . C3 . D3 . F#3 . A2 .
+pat bb = B2 . B2 _ . B2 F#3 . A2 . B2 . D#3 . F#3 .
+pat ba = A2 _ . . A2 . E3 . G2 _ . . C3 . E3 .
+pat bc_half = C3 _ . . C3 . G2 . B2 _ . . E3 . G2 .
+pat bb_half = B2 _ . . B2 . F#3 . A2 _ . . D#3 . F#3 .
+
+# NOISE — one voice: kick/snare/hat/tom replace one another, never overlap.
+pat di = kick . . hat snare . hat . kick . . hat snare . hat .
+pat da = kick . hat . snare . hat kick . hat kick . snare . hat open_hat
+pat dav = kick . hat kick snare . hat . kick hat . kick snare . hat hat
+pat df = kick . hat . snare . kick hat kick . snare hat tom tom snare open_hat
+pat db = kick . hat hat snare . hat kick . hat kick hat snare . hat open_hat
+pat dh = kick . hat . . . hat . snare . hat . kick . open_hat .
+pat turn = kick . hat . snare . hat kick tom . tom tom snare snare tom open_hat
+
+seq lead = li1 li2 li3 li4 la1 la2 la3 la4 la1 la2 la3 la4v lb1:inst(open_brass) lb2 lb3 lb4 lb1v lb2v lb3v:inst(open_brass) lb4v lc1 lc2 lc3 lc4 lf1 lf2 lf3 lf4 la1 la2 lf3 la4
+seq rhythm = re rc rg rb re rc rg rd re rc rg rb pad_c:inst(major_glass) pad_d:inst(major_glass) pad_e:inst(minor_glass) pad_b re:inst(power_chug) rd re rb ra rc rb rb re rc rg rd re rc rg rb
+seq bass = be bc bg bb be bc bg bd bev bc bg bb bc bd be bb bc bd bev bb ba bc_half bb_half bb bev bc bg bd be bc bg bb
+seq drums = di di di df da da dav df da dav da df db db dav df db dav db turn dh dh dh turn da db dav df da dav db turn
+
+channel 1 => inst victory_brass seq lead
+channel 2 => inst power_chug seq rhythm
+channel 3 => inst rubber_bass seq bass
+channel 4 => inst kick seq drums

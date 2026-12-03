@@ -10,6 +10,7 @@
 // the channel.
 #include <gb/gb.h>
 #include "sfx.h"
+#include "music.h"
 
 // A step: how many frames before the next one (for the last step: how long the
 // sound holds its channel against lower priorities), then the channel's registers:
@@ -80,7 +81,7 @@ void sfx_init(void) BANKED {
     prio0 = prio1 = prio2 = 0;
 }
 
-#define START(n, st, prio, count)     if (prio##n > (prio)) return;     step##n = (st); more##n = (count) - 1; left##n = (st)->frames; prio##n = (prio);     sfx_busy |= 1 << n;     WRITE##n(st)
+#define START(n, st, prio, count)     if (prio##n > (prio)) return;     if(music_active) music_claim((n)==2?3:(n));     step##n = (st); more##n = (count) - 1; left##n = (st)->frames; prio##n = (prio);     sfx_busy |= 1 << n;     WRITE##n(st)
 
 void sfx_play(uint8_t id) BANKED {
     const Step *st = snd_steps[id];
@@ -96,7 +97,7 @@ void sfx_play(uint8_t id) BANKED {
 
 // One channel's frame: count down its step; then the next step, or free the
 // channel (the hardware envelope fades what's left).
-#define STEP(n)     if ((sfx_busy & (1 << n)) && !--left##n) {         if (!more##n) {             sfx_busy &= ~(1 << n);             prio##n = 0;         } else {             more##n--;             step##n++;             left##n = step##n->frames;             WRITE##n(step##n);         }     }
+#define STEP(n)     if ((sfx_busy & (1 << n)) && !--left##n) {         if (!more##n) {             sfx_busy &= ~(1 << n);             prio##n = 0;             if(music_active) music_release((n)==2?3:(n));         } else {             more##n--;             step##n++;             left##n = step##n->frames;             WRITE##n(step##n);         }     }
 
 void sfx_update(void) BANKED {
     if (!sfx_busy) return;

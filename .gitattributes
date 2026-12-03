@@ -1,0 +1,3 @@
+# Keep verified upstream bytes identical on Windows and Linux checkouts.
+third_party/hugedriver/hUGEDriver.* -text
+music/exports/*.uge -text

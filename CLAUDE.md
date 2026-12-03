@@ -1,5 +1,8 @@
 # Notes for Claude sessions on PocketFutsal
 
+- Music pipeline and mixer ownership: read [MUSIC.md](MUSIC.md) before editing
+  BAX tracks, shared instruments, hUGEDriver integration or music build tools.
+
 - Authored headers and fully inverted bicycle kicks: read
   [the animation handoff](docs/claude-header-bicycle-handoff.md) before editing
   those assets, pose slots or stream generators. It includes regeneration,

@@ -1,0 +1,82 @@
+{
+  "source": "Actual Boytacean CGB emulation of the game ROM and official hUGEDriver 6.1.3",
+  "romSha256": "6ba0aa5e4338108904762e1f3df64881e29a984bbeef652a25f489710cbd2f2b",
+  "ugeSha256": "4706e66acdedf2c01476a17759c0a601537310216189451785e58c224c4f16f7",
+  "id": "second_wind",
+  "requestedBpm": 149,
+  "hardwareBpm": 149.31875142401458,
+  "ticksPerRow": 6,
+  "rows": 512,
+  "loopFrames": 3072,
+  "seconds": 51.43359375,
+  "orders": 32,
+  "patterns": 55,
+  "orderReferences": 128,
+  "ugeBytes": 124306,
+  "sourceSha256": "953bcbe0939559f914b9aa59ddf0ede6b23c88d6c2ba5a8235e93f8c982dfeab",
+  "hardware": {
+    "file": "build\\music\\second_wind.hardware.wav",
+    "peak": 0.77081298828125,
+    "rms": 0.10921144648973698,
+    "seconds": 53.101133786848074,
+    "emulatorRawSampleFullScale": 48,
+    "frames": 3072,
+    "sampleRate": 44100,
+    "channels": 2,
+    "driverAverageCycles": 3227.1119791666665,
+    "driverWorstCycles": 7948,
+    "driverWorstPercentOfDoubleSpeedFrame": 5.659033948507633
+  },
+  "effects": {
+    "file": "build\\music\\second_wind.sfx-demo.wav",
+    "peak": 0.791656494140625,
+    "rms": 0.11021829464948787,
+    "seconds": 53.09401360544218,
+    "emulatorRawSampleFullScale": 48,
+    "frames": 3072,
+    "sampleRate": 44100,
+    "channels": 2,
+    "driverAverageCycles": 3218.3671875,
+    "driverWorstCycles": 7948,
+    "driverWorstPercentOfDoubleSpeedFrame": 5.659033948507633
+  },
+  "memory": {
+    "romBytes": 262144,
+    "usedROMSectionsBytes": 204782,
+    "fixedBankBytes": 14286,
+    "staticRamEnd": 55448
+  },
+  "frameBudget": {
+    "frames": 1500,
+    "onWorst": 69988,
+    "offWorst": 65344,
+    "limit": 131328
+  },
+  "baseline": {
+    "romBytes": 262144,
+    "usedROMSectionsBytes": 190557,
+    "fixedBankBytes": 11875,
+    "staticRamEnd": 55334,
+    "worstGameplayFrameCycles": 65312
+  },
+  "delta": {
+    "romBytes": 0,
+    "usedROMSectionsBytes": 14225,
+    "fixedBankBytes": 2411,
+    "staticRamBytes": 114
+  },
+  "songROMBytes": 11712,
+  "limitations": [
+    "Boytacean sample-clock capture lasts ~53.1 seconds for a hardware-frame loop of 51.4336 seconds.",
+    "No physical GBC audio or subjective listening approval performed.",
+    "Unmuted music voices resume at the next authored note."
+  ],
+  "validation": {
+    "tests": 235,
+    "passed": 235,
+    "failed": 0,
+    "command": "node tools/test.mjs",
+    "balancedWatchWorstCycles": 65656,
+    "balancedWatchLimit": 65664
+  }
+}

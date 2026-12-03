@@ -12,6 +12,12 @@ best of three). Proportions measured from Mario Tennis (GBC), rules from futnet:
 the design doc.
 The design is in [docs/design/README.md](docs/design/README.md).
 
+## Music workbench
+
+See [MUSIC.md](MUSIC.md) for the BeatBax pipeline, Soundcheck web audition room,
+UGE/WAV exports and hUGEDriver integration. Run `npm run music:serve` after
+`npm run music:preview` to review tracks before assigning them to game scenes.
+
 ## Main menu and 2-on-2 futsal
 
 UP/DOWN chooses **Futnet Singles**, **2v2 Futsal**, or **Mini Games**.

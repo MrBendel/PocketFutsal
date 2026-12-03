@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "songBank": 255,
+  "beatbaxCli": "0.6.2",
+  "beatbaxEngine": "0.28.0",
+  "driver": {
+    "version": "6.1.3",
+    "archive": "https://github.com/SuperDisk/hUGEDriver/releases/download/v6.1.3/hUGEDriver-6.1.3.zip",
+    "archiveSha256": "587f108681d49104349d8f9ea4db4be5fbeca70b09d66a3037db767b2e1c2c82"
+  },
+  "tracker": {
+    "version": "1.0.11",
+    "archive": "https://github.com/SuperDisk/hUGETracker/releases/download/v1.0.11/hUGETracker-1.0.11-windows.zip",
+    "archiveSha256": "4d2a2b4baa17d06fe85f61717719a2544c33948b59e5816903cb511dc7a53bfe",
+    "converterSha256": "a7e2d96f999888ccc0eea3cbea454024a360342870e832649db4c603478e8971",
+    "linuxArchive": "https://github.com/SuperDisk/hUGETracker/releases/download/v1.0.11/hUGETracker-1.0.11-linux.zip",
+    "linuxArchiveSha256": "9e2e21d50d2ebbeb5653168c483279b188ff1b01b908b685172b0b353e506e24",
+    "linuxConverterSha256": "98db59d5eae36d5956017e6ace01694e4e30e51795aa10ffa64e810ed64d4d0c"
+  },
+  "tracks": [
+    {
+      "id": "second_wind",
+      "source": "second-wind.bax",
+      "title": "Second Wind",
+      "rows": 512,
+      "ticksPerRow": 6,
+      "minSeconds": 45,
+      "maxSeconds": 60,
+      "description": "Original 80s sports-action anthem; E minor, 32 bars, call-and-response hook, lifted chorus and half-time bridge.",
+      "sections": [
+        [
+          "Ignition",
+          0,
+          64
+        ],
+        [
+          "Hook",
+          64,
+          192
+        ],
+        [
+          "Lift",
+          192,
+          320
+        ],
+        [
+          "Half-time",
+          320,
+          384
+        ],
+        [
+          "Final push",
+          384,
+          512
+        ]
+      ]
+    }
+  ]
+}

@@ -30,7 +30,11 @@ jobs:
         run: curl -fSL -o tools/gbdk-linux64.tar.gz https://github.com/gbdk-2020/gbdk-2020/releases/download/4.5.0/gbdk-linux64.tar.gz
 
       - name: Build ROM and run headless tests
-        run: node tools/test.mjs
+        # Tool versions and checksums are pinned by the music pipeline.
+        run: |
+          npm ci --ignore-scripts --omit=optional
+          npm run music:tools
+          node tools/test.mjs
 
       - name: Bundle the standalone playtest page
         run: node tools/bundle.mjs --standalone

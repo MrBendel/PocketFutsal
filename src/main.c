@@ -10,6 +10,7 @@
 #include <gb/gb.h>
 #include <gb/cgb.h>
 #include "sfx.h"
+#include "music.h"
 #include "state.h"
 #include "input.h"
 #include "gfx.h"
@@ -34,6 +35,7 @@ void state_change(uint8_t state) {
 void wait_frame(void) {
     gfx_commit();  // hand this frame's queued VRAM updates to the next vblank
     sfx_update();  // step any sound that has more than one note
+    if(music_command) music_update();
     frame_count++;
     vsync();
 }

@@ -1,0 +1,28 @@
+# STADIUM 80 — original reusable Game Boy patches.
+# One live voice per native APU channel. No samples or non-native layers.
+# Hardware envelopes provide dynamics without a volume FX/duty FX collision.
+
+# PULSE 1: brass lead, guitar attack, and sweep accent.
+inst victory_brass type=pulse1 duty=50 env=gb:11,down,3 duty_env=[2,2,2,1,1,1,1,1|3]
+inst stadium_guitar type=pulse1 duty=12 env=gb:10,down,2 pitch_env=[2,1,0,0,0,0|2]
+inst open_brass type=pulse1 duty=50 env=gb:10,down,4
+inst sweep_riser type=pulse1 duty=25 env=gb:8,down,2 sweep=2,up,2
+
+# PULSE 2: power-fifth chug, minor/major glass chords, and short harmony.
+inst power_chug type=pulse2 duty=25 env=gb:7,down,1 arp_env=[0,7,12|0]
+inst minor_glass type=pulse2 duty=50 env=gb:6,down,3 arp_env=[0,3,7|0]
+inst major_glass type=pulse2 duty=50 env=gb:6,down,3 arp_env=[0,4,7|0]
+inst harmony_stab type=pulse2 duty=12 env=gb:6,down,1
+
+# WAVE: fixed 32-nibble patches; no PCM playback or rapid wave-RAM abuse.
+inst rubber_bass type=wave volume=50 wave=[15,15,15,15,14,13,12,11,10,9,8,7,6,5,4,3,0,0,0,0,1,2,3,4,5,6,7,8,9,10,11,12]
+inst metallic_bass type=wave volume=50 wave=[15,10,6,3,7,11,8,4,2,5,9,6,3,1,4,7,0,5,9,12,8,4,7,11,13,10,6,9,12,14,11,8]
+inst air_pad type=wave volume=25 wave=[8,9,11,12,13,14,15,15,15,15,14,13,12,11,9,8,7,6,4,3,2,1,0,0,0,0,1,2,3,4,6,7]
+
+# NOISE: named tokens make a single-channel drum kit, never a layered kit.
+# Explicit uge_note keeps BeatBax and hUGE's noise-clock mapping aligned.
+inst kick type=noise gb:width=7 uge_note=C-6 pitch_env=[0,-2,-4,-6,-6] vol_env=[15,12,8,4,0]
+inst snare type=noise gb:width=15 uge_note=D-7 env=gb:12,down,1
+inst hat type=noise gb:width=15 uge_note=C-8 env=gb:5,down,1 length=8
+inst open_hat type=noise gb:width=15 uge_note=A-7 env=gb:6,down,2 length=20
+inst tom type=noise gb:width=7 uge_note=G-6 pitch_env=[0,-1,-2,-3,-4] vol_env=[11,10,7,4,0]

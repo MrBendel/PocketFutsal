@@ -17,6 +17,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { buildAssets, GEN_DIR } from './assets.mjs';
 import { buildFonts } from './fonts.mjs';
+import { prepareMusic } from './music.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -149,7 +150,8 @@ export function build({ clean = false, quiet = false } = {}) {
   // Generated sources (artwork -> tiles, fonts) live in build/gen/ and are never committed.
   buildFonts({ quiet });  // a header, included by src/text.c
   const genSources = buildAssets({ quiet });
-  const sources = [...walk(srcDir, ['.c', '.s']), ...genSources];
+  const music = prepareMusic();
+  const sources = [...walk(srcDir, ['.c', '.s']), ...genSources, ...music.sources];
   if (!sources.length) throw new Error('no sources in src/');
   const newestHeader = Math.max(0, ...walk(srcDir, ['.h', '.inc']).map(mtime), ...walk(GEN_DIR, ['.h']).map(mtime), mtime(fileURLToPath(import.meta.url)));
 
@@ -161,7 +163,7 @@ export function build({ clean = false, quiet = false } = {}) {
     objs.push(obj);
     if (mtime(obj) > Math.max(mtime(src), newestHeader)) continue;
     if (!quiet) console.log(`[build] cc ${path.relative(ROOT, src)}`);
-    const r = run(lcc, [...CONFIG.cflags, '-debug', `-I${srcDir}`, `-I${GEN_DIR}`, '-c', '-o', obj, src], quiet);
+    const r = run(lcc, [...CONFIG.cflags, '-debug', `-I${srcDir}`, `-I${GEN_DIR}`, `-I${music.include}`, '-c', '-o', obj, src], quiet);
     if (!r.ok) return { ok: false, ms: Date.now() - t0, error: r.out };
     compiled++;
   }
@@ -179,7 +181,7 @@ export function build({ clean = false, quiet = false } = {}) {
     else if (CONFIG.cgb) flags.push('-Wm-yc');
     if (CONFIG.sgb) flags.push('-Wm-ys');
     if (!quiet) console.log(`[build] link ${path.relative(ROOT, out)}`);
-    const r = run(lcc, [...flags, '-o', out, ...objs], quiet);
+    const r = run(lcc, [...flags, '-o', out, ...objs, `-Wl-l${music.library}`], quiet);
     if (!r.ok) return { ok: false, ms: Date.now() - t0, error: r.out };
 
     const bank0 = checkBank0(out.replace(/\.gb$/, '.noi'));

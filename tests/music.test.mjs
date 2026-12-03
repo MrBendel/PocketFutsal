@@ -1,0 +1,63 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {bootToTitle,startGame,served,FRAME_LIMIT} from './helpers.mjs';
+import {PLAN,compileTrack,validateModel} from '../tools/music.mjs';
+const put=(e,n,v)=>e.write8(e.symbols.addr(n),v);
+function audition(){const e=bootToTitle().idle(20);put(e,'music_command',1);e.idle();return e;}
+function effect(e,id){put(e,'music_effect',id);put(e,'music_command',3);e.idle();}
+
+test('music sources resolve to four legal voices, a native tempo, equal loop lengths and repeatable UGE',()=>{
+ const track=PLAN.tracks[0],a=compileTrack(track,{compile:false}),b=compileTrack(track,{compile:false});
+ assert.equal(a.summary.ugeSha256,b.summary.ugeSha256);
+ assert.equal(a.summary.loopFrames,3072);assert.ok(a.summary.seconds>45&&a.summary.seconds<60);
+ assert.ok(a.summary.patterns<a.summary.orderReferences,'repeated patterns are shared');
+ const invalid=structuredClone(a.song);invalid.channels[0].events[0].token='C1';assert.throws(()=>validateModel(invalid,track),/Out-of-range/);
+ const wave=structuredClone(a.song);wave.insts.rubber_bass.wave='[0,1]';assert.throws(()=>validateModel(wave,track),/32 nibbles/);
+ const fx=structuredClone(a.song);fx.channels[0].events[0].effects=[{type:'retrig',params:[2]}];assert.throws(()=>validateModel(fx,track),/Unsupported/);
+});
+
+test('music loops in the actual driver twice with all four voices and bank restoration',()=>{
+ const e=audition(),driver=e.symbols.get('hUGE_dosound'),mute=e.symbols.addr('hUGE_mute_mask');
+ assert.equal(driver.bank,0,'established driver is always visible');
+ assert.ok(e.v('music_bank')>0,'song lives in a switchable ROM bank');
+ let heard=0;
+ for(let i=1;i<6144;i++){e.idle();heard|=e.read8(0xff26)&15;}
+ assert.equal(e.v('music_loops','u16'),2);assert.equal(e.v('music_frame','u16'),0);assert.equal(heard,15);
+ // These offsets are pinned hUGEDriver 6.1.3's RAM layout (see vendored asm).
+ assert.equal(e.read8(mute+2),0,'driver tick wrapped');assert.equal(e.read8(mute+5),0,'driver row wrapped');assert.equal(e.read8(mute+6),0,'driver order wrapped');
+ assert.equal(e.v('music_sfx_mask'),0);assert.equal(e.v('hUGE_mute_mask'),0);
+});
+
+test('sound effects borrow only their own voices, retain priority and return music without restarting',()=>{
+ const e=audition();e.idle(20);const beginning=e.v('music_frame','u16');
+ effect(e,3);assert.equal(e.v('music_sfx_mask'),1);assert.equal(e.v('hUGE_mute_mask'),1);assert.equal(e.read8(0xff12),0xf6);
+ e.idle(2);assert.equal(e.read8(0xff12),0xf6,'music never overwrites the owned pulse envelope');
+ effect(e,1);assert.equal(e.v('music_sfx_mask'),9,'noise is native channel 4, not wave');
+ const played=e.v('sfx_played','u16');effect(e,2);assert.equal(e.v('sfx_played','u16'),played,'low-priority touch cannot steal kick');
+ effect(e,4);assert.equal(e.v('music_sfx_mask')&2,2);const before=e.v('sfx_played','u16');effect(e,0);assert.equal(e.v('sfx_played','u16'),before,'goal chime has priority over start chime');
+ let live=0;for(let i=0;i<120;i++){e.idle();if(!e.v('music_sfx_mask'))live|=e.read8(0xff26)&11;}
+ assert.equal(e.v('music_sfx_mask'),0);assert.equal(e.v('hUGE_mute_mask'),0);assert.equal(live,11,'both pulses and noise resume on subsequent notes');
+ assert.ok(e.v('music_frame','u16')>beginning,'song timeline continues through effects');
+});
+
+test('starting and stopping music preserves an already sounding effect',()=>{
+ const e=bootToTitle().idle(20);effect(e,4);const env=e.read8(0xff17);assert.equal(e.v('music_active'),0);
+ put(e,'music_command',1);e.idle();assert.equal(e.read8(0xff17),env);assert.equal(e.v('hUGE_mute_mask')&2,2);
+ put(e,'music_command',2);e.idle();assert.equal(e.v('music_active'),0);assert.equal(e.read8(0xff17),env,'stop does not silence the effect');
+});
+
+test('title music audition shortcut toggles without changing game options',()=>{
+ const e=bootToTitle().idle(20),mode=e.v('game_mode'),ai=e.v('you_ai');
+ e.tap('SELECT+B');assert.equal(e.v('music_active'),1);assert.equal(e.v('game_mode'),mode);assert.equal(e.v('you_ai'),ai);
+ e.tap('SELECT+B');assert.equal(e.v('music_active'),0);
+});
+
+test('active music preserves deterministic gameplay and remains inside the full frame budget',()=>{
+ const a=served(startGame()),b=served(startGame());put(b,'music_command',1);
+ const pads=['A','RIGHT','RIGHT+A','UP','LEFT+B','DOWN',''];let onWorst=0,offWorst=0;
+ for(let i=0;i<1500;i++){const pad=pads[Math.floor(i/25)%pads.length];a.hold(pad,1);b.hold(pad,1);onWorst=Math.max(onWorst,b.lastFrameCycles);offWorst=Math.max(offWorst,a.lastFrameCycles);}
+ for(const name of ['ball_x','ball_y','pl_x','pl_y'])assert.equal(a.v(name,'i16'),b.v(name,'i16'),name+' is unchanged by playback');
+ assert.ok(onWorst<FRAME_LIMIT,`music-on worst frame ${onWorst}/${FRAME_LIMIT}`);
+ fs.mkdirSync('build/music',{recursive:true});fs.writeFileSync('build/music/frame-budget.json',JSON.stringify({frames:1500,onWorst,offWorst,limit:FRAME_LIMIT},null,2));
+});
