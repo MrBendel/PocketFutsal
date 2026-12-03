@@ -3,8 +3,8 @@
 // Supports BOTH:
 //   - SOLO   (mg_vs == 0, default): 40m Time Trial! Start slow and build
 //     sprint speed with every consecutive clean move. Hitting a cone resets
-//     your momentum back to slow (no time penalty). Beat GOLD (<=12.0s),
-//     SILVER (<=16.0s), or BRONZE (<=21.0s)!
+//     your momentum back to slow (no time penalty). Beat GOLD (<=6.0s),
+//     SILVER (<=8.0s), or BRONZE (<=11.0s)!
 //   - VS CPU (mg_vs == 1): Head-to-head 40m Slalom Race! YOU weave down the
 //     left track while the CPU weaves down the right track in real time —
 //     first across the 40m finish tape wins!
@@ -60,9 +60,9 @@
 #define MEDAL_SILVER 2
 #define MEDAL_GOLD 3
 
-#define GOLD_TENTHS 120    // 12.0s
-#define SILVER_TENTHS 160  // 16.0s
-#define BRONZE_TENTHS 210  // 21.0s
+#define GOLD_TENTHS 60     // 6.0s (about 8 clean taps a second; flat out is under 5)
+#define SILVER_TENTHS 80   // 8.0s
+#define BRONZE_TENTHS 110  // 11.0s
 
 // Sprite tiles in VRAM bank 0 (loaded at MG_SPR_TILES = 16, 2 tiles per 8x16).
 #define T_CONE (MG_SPR_TILES + 0)
@@ -229,7 +229,7 @@ static void finish_solo(void) {
     }
     put_time(mg_detail, at, mg_slalom_tenths);
 
-    uint16_t sc = mg_slalom_tenths < 260 ? ((280 - mg_slalom_tenths) >> 2) : 5;
+    uint16_t sc = mg_slalom_tenths < 140 ? ((160 - mg_slalom_tenths) >> 2) : 5;
     if (mg_slalom_medal == MEDAL_GOLD) sc += 10;
     else if (mg_slalom_medal == MEDAL_SILVER) sc += 5;
     mg_finish(sc);
@@ -253,8 +253,8 @@ static void finish_vs(uint8_t you_won) {
 }
 
 // Compute step cadence (frames between steps) from current clean streak:
-// starts slow (24 frames/step, ~2.5 steps/s) and gradually accelerates by 1 frame
-// per consecutive clean move down to blazing top speed (3 frames/step; 2 with high REFLEX).
+// starts at 12 frames a step (5 a second) and quickens a frame each clean move, down to
+// a frame a step: from there, only your tapping limits it.
 static uint8_t pace_for_streak(uint8_t streak) {
     uint8_t span = mg_slalom_pace_start - mg_slalom_pace_min;
     if (streak >= span) return mg_slalom_pace_min;
@@ -389,6 +389,14 @@ static void step_dribble(uint8_t side) {
 }
 
 // Step CPU racer on the right-hand track in VS mode!
+// The CPU's cadence: like yours it starts at 12 frames a step and quickens with its
+// streak, to 7 (about 8.5 steps a second: a quick, steady tapper).
+#define CPU_PACE_START 12
+#define CPU_PACE_MIN 7
+static uint8_t cpu_pace(void) {
+    return cpu_streak < CPU_PACE_START - CPU_PACE_MIN ? CPU_PACE_START - cpu_streak : CPU_PACE_MIN;
+}
+
 static void cpu_step(void) {
     if (!mg_vs) return;
     if (cpu_drib) cpu_drib--;
@@ -434,7 +442,7 @@ static void cpu_step(void) {
         mg_slalom_hop[1] = 0;
     } else {
         if (cpu_streak < 255) cpu_streak++;
-        uint8_t cpace = cpu_streak < 14 ? (22 - cpu_streak) : 8;
+        uint8_t cpace = cpu_pace();
         cpu_cd = cpace + ((uint8_t)rand() & 1);
         kick_ball(1, cpu_slide, cside ? VS_CPU_R : VS_CPU_L, cpace);
     }
@@ -696,10 +704,11 @@ void mg_slalom_enter(void) BANKED {
         mg_slalom_stumble_max = 14 - (lv_ref >> 2);
         if (mg_slalom_stumble_max < 8) mg_slalom_stumble_max = 8;
     }
-    // CONTROL improves starting pace (24 down to 20); REFLEX improves top speed (3 down to 2).
-    mg_slalom_pace_start = 24 - (lv_ctl >> 2);
-    if (mg_slalom_pace_start < 20) mg_slalom_pace_start = 20;
-    mg_slalom_pace_min = lv_ref >= 12 ? 2 : 3;
+    // CONTROL improves the starting pace (12 frames a step down to 9). No top speed to
+    // speak of: a frame a step, so a clean streak goes as fast as you can tap.
+    mg_slalom_pace_start = 12 - (lv_ctl >> 2);
+    if (mg_slalom_pace_start < 9) mg_slalom_pace_start = 9;
+    mg_slalom_pace_min = 1;
     mg_slalom_pace = mg_slalom_pace_start;
     mg_slalom_step_cd = 0;
 
@@ -762,7 +771,7 @@ void mg_slalom_update(void) BANKED {
     scroll_y -= moved;
     ball_tick(0, moved, mg_slalom_dist > 0, mg_slalom_lane ? lane_r : lane_l);
     if (mg_vs) {
-        uint8_t cpace = cpu_streak < 14 ? (22 - cpu_streak) : 8;
+        uint8_t cpace = cpu_pace();
         ball_tick(1, glide(&cpu_slide, cpace), mg_slalom_cdist > 0, mg_slalom_clane ? VS_CPU_R : VS_CPU_L);
     }
     if (mg_slalom_drib_anim) mg_slalom_drib_anim--;

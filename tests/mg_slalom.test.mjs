@@ -149,8 +149,8 @@ test('consecutive clean moves ramp up speed; hitting a cone resets momentum with
   const startPace = e.v('mg_slalom_pace_start');
   const minPace = e.v('mg_slalom_pace_min');
   assert.equal(e.v('mg_slalom_pace'), startPace, 'starts at slow pace');
-  assert.ok(startPace >= 20 && minPace <= 4,
-    `wide speed range from slow start (${startPace}) to blazing top speed (${minPace})`);
+  assert.ok(startPace >= 9 && startPace <= 12 && minPace === 1,
+    `a brisk start (${startPace} frames a step) and no real top speed (${minPace}): as fast as you tap`);
 
   // Clear steps cleanly: each consecutive good move gradually speeds you up by 1 frame/step all the way to top speed!
   const rows = e.symbols.addr('mg_slalom_row');
@@ -209,8 +209,9 @@ test('Solo 40m medals (GOLD / SILVER / BRONZE) and 1v1 VS CPU head-to-head race'
     assert.equal(u.v('mg_slalom_medal'), expectedMedal);
     assert.ok(readDetail(u).startsWith(prefix));
   };
-  checkTier(145, MEDAL.SILVER, 'SILVER! 14.5S');
-  checkTier(190, MEDAL.BRONZE, 'BRONZE! 19.0S');
+  checkTier(72, MEDAL.SILVER, 'SILVER! 7.2S');
+  checkTier(105, MEDAL.BRONZE, 'BRONZE! 10.5S');
+  checkTier(115, MEDAL.NONE, 'TIME 11.5S');
 
   // 3) 1v1 VS CPU Slalom Race: side-by-side split track (40/64 vs 96/120), first to 40m wins!
   const vs = liveSlalom(4242, true);
@@ -259,7 +260,7 @@ test('REFLEX & CONTROL scale speed/recovery and VS 2-track race fits well inside
 
   assert.equal(high.v('mg_vs'), 1);
   assert.ok(high.v('mg_slalom_pace_start') < startLow, 'CONTROL speeds up starting pace');
-  assert.ok(high.v('mg_slalom_pace_min') < minLow, 'REFLEX raises top sprint speed');
+  assert.equal(high.v('mg_slalom_pace_min'), minLow, 'top speed is your tapping, whatever the stats');
   const lowVs = liveSlalom(303, true);
   assert.ok(high.v('mg_slalom_stumble_max') < lowVs.v('mg_slalom_stumble_max'), 'stats shorten VS stumble');
 

@@ -449,10 +449,11 @@ The RPG side: your player has four stats, raised by playing training mini games,
 - **Cone Slalom** (REFLEX + CONTROL): Timberman for dribbling (src/mg_slalom.c). A 40 m
   sprint up two lanes: LEFT or RIGHT (B or A) takes a step into that lane, and the cones
   come down at you, so you weave to whichever side is clear. Clean steps in a row build
-  sprint speed; a cone stops you a moment and resets it (no time added). Two modes, on
-  the brief's L/R: SOLO, practice against the clock for bronze (21 s), silver (16) or
-  gold (12); VS CPU, the same course mirrored on a second track beside yours, first over
-  the tape wins: the story's races against other players. (2026-11-29 to 12-03 it was
+  sprint speed (from 12 frames a step down to 1: past about ten clean steps only your
+  tapping limits it); a cone stops you a moment and resets it (no time added). Two modes, on
+  the brief's L/R: SOLO, practice against the clock for bronze (11 s), silver (8) or
+  gold (6; flat out is under 5); VS CPU, the same course mirrored on a second track beside yours, first over
+  the tape wins (the CPU quickens to 7 frames a step, about 8.5 a second): the story's races against other players. (2026-11-29 to 12-03 it was
   replaced by a gates-and-shoot run on the futsal engine; that changed the game, so it's
   back as designed.)
 - **Crossbar Challenge** (AIM + POWER): chip from distance to ring the crossbar; wind
