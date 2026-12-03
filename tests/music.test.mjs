@@ -11,10 +11,11 @@ function effect(e,id){put(e,'music_effect',id);put(e,'music_command',3);e.idle()
 for(const track of PLAN.tracks)test('music sources resolve to four legal voices, a native tempo, equal loop lengths and repeatable UGE: '+track.title,()=>{
  const a=compileTrack(track,{compile:false}),b=compileTrack(track,{compile:false});
  assert.equal(a.summary.ugeSha256,b.summary.ugeSha256);
- assert.equal(a.summary.loopFrames,track.rows*track.ticksPerRow);assert.ok(a.summary.seconds>45&&a.summary.seconds<60);
+ assert.equal(a.summary.loopFrames,track.rows*track.ticksPerRow);assert.ok(a.summary.seconds>=track.minSeconds&&a.summary.seconds<=track.maxSeconds);
  assert.ok(a.summary.patterns<a.summary.orderReferences,'repeated patterns are shared');
  const invalid=structuredClone(a.song);invalid.channels[0].events[0].token='C1';assert.throws(()=>validateModel(invalid,track),/Out-of-range/);
  const wave=structuredClone(a.song);wave.insts.rubber_bass.wave='[0,1]';assert.throws(()=>validateModel(wave,track),/32 nibbles/);
+ const macro=structuredClone(a.song);macro.insts.power_chug.arp_env='['+Array(32).fill(0).join(',')+']';assert.throws(()=>validateModel(macro,track),/at most 31 ticks/);
  const fx=structuredClone(a.song);fx.channels[0].events[0].effects=[{type:'retrig',params:[2]}];assert.throws(()=>validateModel(fx,track),/Unsupported/);
 });
 
@@ -63,25 +64,47 @@ test('active music preserves deterministic gameplay and remains inside the full 
  fs.mkdirSync('build/music',{recursive:true});fs.writeFileSync('build/music/frame-budget.json',JSON.stringify({frames:1500,onWorst,offWorst,limit:FRAME_LIMIT},null,2));
 });
 
-// This fixture is the supplied MIDI's pitches/onsets, not an expectation
-// transcribed from the BAX arrangement. Check the actual tracker export too.
-test('MIDI arrangement preserves all chorus and verse melody and bass notes on the sixteenth grid',()=>{
+// Compare all quoted phrases to the supplied MIDI, including both chorus repeats.
+test('MIDI arrangement preserves every quoted chorus and verse note, gate and rest',()=>{
  const ref=JSON.parse(fs.readFileSync('music/references/six-bar-midi.json'));
  const t=PLAN.tracks.find(t=>t.id==='stride_midi_melody');compileTrack(t,{compile:false});
  const uge=parseUGE(fs.readFileSync('music/exports/stride_midi_melody.uge'));
  for(const [voice,channel]of [['melody','duty1'],['bass','wave']]){
-  const expected=ref[voice].map(n=>({row:n.row,midi:n.midi})),actual=[],gates=[];let active=null;
-  for(let row=0;row<ref.rows;row++){
+  const allNotes=[],allGates=[];let active=null;
+  for(let row=0;row<t.rows;row++){
    const id=uge.orders[channel][Math.floor(row/16)],c=uge.patterns.find(p=>p.index===id).rows[row%16];
-   // The wave APU is one octave below pulse for a shared period. BeatBax
-   // compensates by adding 12 to UGE wave indices (ugeWriter.js).
-   if(c.note<90){active=c.note+(channel==='wave'?24:36);actual.push({row,midi:active});}
+   // Wave plays an octave below pulse for the same period; BeatBax compensates.
+   if(c.note<90){active=c.note+(channel==='wave'?24:36);allNotes.push({row,midi:active});}
    if(c.effectCode===14&&c.effectParam===0)active=null;
-   gates.push(active);
+   allGates.push(active);
   }
-  assert.deepEqual(actual,expected,voice+' pitches and attack positions');
-  const expectedGates=Array(ref.rows).fill(null);
-  ref[voice].forEach((n,i)=>{const end=Math.min(n.row+n.gateRows,ref[voice][i+1]?.row??ref.rows);for(let r=n.row;r<end;r++)expectedGates[r]=n.midi;});
-  assert.deepEqual(gates,expectedGates,voice+' held notes, retriggers and rests');
+  for(const [phrase,range]of [['chorus',ref.chorusRows],['verse',ref.verseRows]]){
+   const [lo,hi]=range,length=hi-lo,notes=ref[voice].filter(n=>n.row>=lo&&n.row<hi);
+   const expected=notes.map(n=>({row:n.row-lo,midi:n.midi})),expectedGates=Array(length).fill(null);
+   notes.forEach((n,i)=>{const end=Math.min(n.row+n.gateRows,notes[i+1]?.row??hi,hi);for(let r=n.row;r<end;r++)expectedGates[r-lo]=n.midi;});
+   for(const start of t.midiReference[phrase+'Starts']){
+    const actual=allNotes.filter(n=>n.row>=start&&n.row<start+length).map(n=>({row:n.row-start,midi:n.midi}));
+    assert.deepEqual(actual,expected,`${voice} ${phrase} at ${start}: pitches and attacks`);
+    assert.deepEqual(allGates.slice(start,start+length),expectedGates,`${voice} ${phrase} at ${start}: gates and rests`);
+   }
+  }
  }
+ for(const section of t.sections.filter(s=>s[0].includes('chorus x2')||s[0]==='Chorus x2')){
+  assert.equal(section[2]-section[1],128,'two four-bar chorus phrases');
+  assert.ok(t.midiReference.chorusStarts.includes(section[1]));
+  assert.ok(t.midiReference.chorusStarts.includes(section[1]+64));
+ }
+});
+
+test('expanded MIDI arrangement swells the background pulse and changes verse/chorus duty in the actual APU',()=>{
+ const index=PLAN.tracks.findIndex(t=>t.id==='stride_midi_melody'),t=PLAN.tracks[index],e=audition(index),levels=[];
+ for(let i=0;i<64;i++){levels.push(e.read8(0xff17)>>4);e.idle();}
+ const peak=Math.max(...levels),at=levels.indexOf(peak);
+ assert.ok(peak>=4&&peak<=5,'background swell stays gently capped');
+ assert.ok(levels.slice(0,at).some(v=>v<peak),'background rises');
+ assert.ok(levels.slice(at+1).some(v=>v===0),'background falls back to silence');
+ const verse=t.midiReference.verseStarts[0]*t.ticksPerRow+1;
+ e.idle(verse-e.v('music_frame','u16'));assert.equal(e.read8(0xff11)&0xc0,0x40,'verse uses 25% duty');
+ const chorus=(t.midiReference.chorusStarts[0]+2)*t.ticksPerRow+1;
+ e.idle(chorus-e.v('music_frame','u16'));assert.equal(e.read8(0xff11)&0xc0,0x80,'chorus uses fuller 50% duty');
 });

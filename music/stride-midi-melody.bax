@@ -1,17 +1,23 @@
-# FIND YOUR STRIDE — MIDI MELODY ARRANGEMENT.
+# FIND YOUR STRIDE - EXPANDED MIDI ARRANGEMENT.
 # Lead and bass retain the supplied MIDI's actual notes and onset rhythm.
-# The first four bars are its chorus; the next two are its verse.
+# The supplied chorus and verse recur intact after a sparse intro and original build.
 # Onsets are lightly quantized to sixteenths; overlapping same-voice notes retrigger.
 song name "Find Your Stride - MIDI Melody"
 song artist "PocketFutsal arrangement"
-song description "Supplied MIDI melody with the softer Find Your Stride sound and restrained backing"
+song description "Expanded 90-second arrangement: sparse intro, original pre-chorus, chorus twice, background swells and drum transitions"
 chip gameboy
 bpm 128
 import "local:instruments/stadium-80s.ins"
 
-inst training_lead type=pulse1 duty=50 env=gb:8,down,3
+# Verse is narrower/softer; the chorus opens to a fuller pulse without raising pitch.
+inst verse_lead type=pulse1 duty=25 env=gb:7,down,2
+inst chorus_lead type=pulse1 duty=50 env=gb:8,down,3
+inst pre_lead type=pulse1 duty=25 env=gb:7,down,3
 inst training_reply type=pulse2 duty=25 env=gb:5,down,1
+# 31 native ticks: a capped rise/fall, holding zero in the pinned driver format.
+inst background_swell type=pulse2 duty=50 env=gb:1,down,0 vol_env=[1,1,1,2,2,2,3,3,3,4,4,4,4,4,3,3,3,3,2,2,2,2,1,1,1,0,0,0,0,0,0]
 inst soft_hat type=noise gb:width=15 uge_note=C-8 env=gb:3,down,1 length=4
+inst brush_snare type=noise gb:width=15 uge_note=D-7 env=gb:8,down,1
 
 # m1-m4 / b1-b4 are the four-bar chorus; m5-m6 / b5-b6 are the verse.
 pat m1 = . . F#4 _ F#4 _ D4 _ D4 _ A3 A3 A3 _ F#3 _
@@ -39,13 +45,44 @@ pat push = kick . soft_hat . snare . soft_hat kick kick . soft_hat . snare . sof
 pat light = kick . . . snare . soft_hat . kick . . . snare . soft_hat .
 pat fill = kick . soft_hat . snare . soft_hat . kick . soft_hat . snare . tom soft_hat
 
-# Start with the actual chorus; four-bar instrumental breaks keep the loop relaxed.
-seq lead = m1 m2 m3 m4 m5 m6 m5 m6 m1 m2 m3 m4 space space space space m5 m6 m5 m6 m1 m2 m3 m4 space space space space
-seq backing = under_d under_g under_d under_ga verse_d verse_ga verse_d verse_ga under_d under_g under_d under_ga under_d under_g verse_d verse_ga verse_d verse_ga verse_d verse_ga under_d under_g under_d under_ga under_d under_g verse_d verse_ga
-seq bass = b1 b2 b3 b4 b5 b6 b5 b6 b1 b2 b3 b4 b1 b2 b5 b6 b5 b6 b5 b6 b1 b2 b3 b4 b1 b2 b3 b4
-seq drums = beat beat push fill light light beat fill beat beat push fill light light light fill light light beat fill beat beat push fill light light light fill
+# Original pre-chorus: Em -> G -> Asus -> A. The supplied phrases stay unchanged.
+pat p1 = . . B3 _ E4 _ _ _ . . G4 _ F#4 _ E4 _
+pat p2 = D4 _ _ _ B3 _ D4 _ E4 _ _ _ . . . .
+pat p3 = E4 _ . . D4 _ . . B3 _ D4 _ E4 _ _ _
+pat p4 = C#4 _ _ _ E4 _ . . A3 _ . . . . E4 _
+pat pre_e = E2 _ . . E2 _ . . B2 _ . . E3 _ . .
+pat pre_g = G2 _ . . G2 _ . . D3 _ . . G2 _ . .
+pat pre_a = A2 _ . . A2 _ . . E3 _ . . A2 _ . .
 
-channel 1 => inst training_lead seq lead
-channel 2 => inst training_reply seq backing
+# A single pulse-2 voice swells under the groove; no additional hardware channels.
+pat swell_d = D3 _ _ _ _ _ _ _ . . . . . . . .
+pat swell_g = G3 _ _ _ _ _ _ _ . . . . . . . .
+pat swell_e = E3 _ _ _ _ _ _ _ . . . . . . . .
+pat swell_a = A3 _ _ _ _ _ _ _ . . . . . . . .
+pat swell_ga = G3 _ _ _ _ _ _ _ A3 _ _ _ _ _ _ _
+pat late_d = . . . . D3 _ _ _ _ _ _ _ . . . .
+pat late_ga = G3 _ _ _ _ _ _ _ A3 _ _ _ _ _ _ _
+
+# Thin opening, brushed verse backbeat, then hats/fills carry section transitions.
+pat intro_beat = kick . . . . . soft_hat . kick . . . . . soft_hat .
+pat verse_beat = kick . soft_hat . brush_snare . soft_hat . kick . soft_hat . brush_snare . soft_hat .
+pat verse_push = kick . soft_hat . brush_snare . soft_hat kick kick . soft_hat . brush_snare . soft_hat .
+pat into_pre = kick . soft_hat . brush_snare . soft_hat . kick . soft_hat . brush_snare . tom soft_hat
+pat pre_beat = kick . soft_hat . snare . soft_hat . kick . soft_hat kick snare . soft_hat .
+pat pre_push = kick . soft_hat . snare . soft_hat kick kick . soft_hat . snare soft_hat soft_hat .
+pat into_chorus = kick . soft_hat . snare . soft_hat . kick . tom . snare tom tom open_hat
+pat chorus_entry = kick . open_hat . snare . soft_hat . kick . soft_hat . snare . soft_hat .
+pat chorus_turn = kick . soft_hat . snare . soft_hat kick kick . tom soft_hat snare . tom open_hat
+pat into_verse = kick . soft_hat . snare . soft_hat . kick . soft_hat . brush_snare . soft_hat .
+
+# 48 bars / ~90 seconds. Each chorus is the same four-bar MIDI phrase twice.
+# Intro 4, verse 8, pre 4, chorus 8, verse 8, pre 4, chorus 8, outro 4.
+seq lead = space space space space m5:inst(verse_lead) m6 m5 m6 m5 m6 m5 m6 p1:inst(pre_lead) p2 p3 p4 m1:inst(chorus_lead) m2 m3 m4 m1:inst(chorus_lead) m2 m3 m4 m5:inst(verse_lead) m6 m5 m6 m5 m6 m5 m6 p1:inst(pre_lead) p2 p3 p4 m1:inst(chorus_lead) m2 m3 m4 m1:inst(chorus_lead) m2 m3 m4 space space space space
+seq backing = swell_d:inst(background_swell) swell_g swell_d swell_a verse_d:inst(training_reply) verse_ga verse_d verse_ga swell_d:inst(background_swell) swell_ga swell_d swell_ga swell_e swell_g swell_a swell_a under_d:inst(training_reply) under_g under_d under_ga swell_d:inst(background_swell) swell_g swell_d swell_ga verse_d:inst(training_reply) verse_ga verse_d verse_ga late_d:inst(background_swell) late_ga late_d late_ga swell_e swell_g swell_a swell_a under_d:inst(training_reply) under_g under_d under_ga swell_d:inst(background_swell) swell_g swell_d swell_ga swell_d swell_g swell_d swell_a
+seq bass = b5 b6 b5 b6 b5 b6 b5 b6 b5 b6 b5 b6 pre_e pre_g pre_a pre_a b1 b2 b3 b4 b1 b2 b3 b4 b5 b6 b5 b6 b5 b6 b5 b6 pre_e pre_g pre_a pre_a b1 b2 b3 b4 b1 b2 b3 b4 b1 b2 b3 b4
+seq drums = intro_beat intro_beat light into_pre verse_beat verse_beat verse_beat verse_push verse_beat verse_push verse_beat into_pre pre_beat pre_beat pre_push into_chorus chorus_entry beat push fill beat beat push into_verse verse_beat light verse_beat verse_push verse_beat verse_push verse_beat into_pre pre_beat pre_push pre_push into_chorus chorus_entry beat push chorus_turn beat push beat into_verse light intro_beat intro_beat intro_beat
+
+channel 1 => inst verse_lead seq lead
+channel 2 => inst background_swell seq backing
 channel 3 => inst rubber_bass seq bass
 channel 4 => inst kick seq drums

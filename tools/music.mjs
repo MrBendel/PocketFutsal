@@ -52,7 +52,7 @@ export function validateModel(song,track){
   if(inst.type==='noise')assert.ok(inst.uge_note,'Noise instruments need explicit uge_note');
   assert.ok(!(inst.vol_env&&inst.duty_env),'Volume/duty macros compete for the same tracker FX column');
   assert.ok(!(inst.pitch_env&&inst.arp_env),'Pitch/arpeggio macros compete for the same offset column');
-  for(const [name,lo,hi]of [['vol_env',0,15],['duty_env',0,3],['pitch_env',-35,35],['arp_env',-35,35]])if(inst[name]){const m=parseMacro(inst[name]);assert.ok(m&&m.values.length&&m.values.length<=63,`Invalid/oversized ${name}`);assert.ok(m.loopPoint>=-1&&m.loopPoint<m.values.length);m.values.forEach(v=>assert.ok(Number.isInteger(v)&&v>=lo&&v<=hi,`Out-of-range ${name}`));}
+  for(const [name,lo,hi]of [['vol_env',0,15],['duty_env',0,3],['pitch_env',-35,35],['arp_env',-35,35]])if(inst[name]){const m=parseMacro(inst[name]);assert.ok(m&&m.values.length&&m.values.length<=31,`Invalid/oversized ${name}: pinned uge2source supports terminal-safe macros of at most 31 ticks`);assert.ok(m.loopPoint>=-1&&m.loopPoint<m.values.length);m.values.forEach(v=>assert.ok(Number.isInteger(v)&&v>=lo&&v<=hi,`Out-of-range ${name}`));}
  }
  const seconds=track.rows*track.ticksPerRow/GB_HZ;assert.ok(seconds>=track.minSeconds&&seconds<=track.maxSeconds,'Loop duration outside target');
  return seconds;
@@ -73,7 +73,7 @@ export function compileTrack(track,{compile=true,write=true}={}){
    for(let i=0;i<64;i++){const c=pat.rows[i];assert.ok(![5,6,8,0xB,0xF].includes(c.effectCode),'Global volume, routines, panning, jumps and tempo changes require mixer review');if(c.effectCode===0xD){assert.equal(c.effectParam,1,'Only next-order row-zero breaks are supported');end=Math.min(end,i+1);}}
   }rows+=end;
  }assert.equal(rows,track.rows,'UGE timing differs from resolved source');
- for(const inst of [...parsed.dutyInstruments,...parsed.waveInstruments,...parsed.noiseInstruments])for(const c of inst.rows??[])assert.ok(![5,6,8,0xB,0xD,0xF].includes(c.effectCode),'Global effects are not allowed in instrument programs');
+ for(const inst of [...parsed.dutyInstruments,...parsed.waveInstruments,...parsed.noiseInstruments])for(const [row,c]of (inst.rows??[]).entries()){assert.ok(![5,6,8,0xB,0xD,0xF].includes(c.effectCode),'Global effects are not allowed in instrument programs');assert.ok(c.jump<=31,'Instrument jump exceeds pinned converter format');if(row>=32)assert.ok(c.note===90&&c.jump===0&&c.effectCode===0&&c.effectParam===0,'Instrument program would be truncated by pinned uge2source');}
  const ugePath=path.join(MUSIC,'exports',`${track.id}.uge`);if(write)writeChanged(ugePath,uge);
  const cPath=path.join(ROOT,'build','gen',`music_${track.id}.c`);
  if(compile){const tmp=cPath+'.tmp.c';fs.mkdirSync(path.dirname(tmp),{recursive:true});run(findConverter(),[ugePath,'-b',String(PLAN.songBank),track.id,tmp]);let c=fs.readFileSync(tmp,'utf8');assert.ok(c.includes(`const hUGESong_t ${track.id}`),'Converter did not produce a song descriptor');writeChanged(cPath,c);fs.unlinkSync(tmp);}

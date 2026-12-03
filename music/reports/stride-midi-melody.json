@@ -1,49 +1,49 @@
 {
   "source": "Actual Boytacean CGB emulation of the game ROM and official hUGEDriver 6.1.3",
-  "romSha256": "31b076825974847142fec0ad1b28f7d86f5f106897c1ac46dd1a9e635a887122",
-  "ugeSha256": "06f9781b5756f01a78fd0b54d5fc5c9955d881ecf1ee27220d572601408078e6",
+  "romSha256": "95a0a7cf098bf48783f6629b13c674839f0f5a4c2712730dbdf066983709d0a0",
+  "ugeSha256": "4d5d5e451e1e07f435735997c09dc7af55736550d486da420504e117b62b2e39",
   "id": "stride_midi_melody",
   "requestedBpm": 128,
   "hardwareBpm": 127.98750122058392,
   "ticksPerRow": 7,
-  "rows": 448,
-  "loopFrames": 3136,
-  "seconds": 52.505126953125,
-  "orders": 28,
-  "patterns": 19,
-  "orderReferences": 112,
-  "ugeBytes": 84930,
-  "sourceSha256": "a34183cc82c239e4a0505c620e810804ee78aad0df94f2aad7ae6d642ff81c71",
+  "rows": 768,
+  "loopFrames": 5376,
+  "seconds": 90.0087890625,
+  "orders": 48,
+  "patterns": 43,
+  "orderReferences": 192,
+  "ugeBytes": 111458,
+  "sourceSha256": "c20481d600c0dd6e8e2ceedddfbe16e458787d640cedf4d327dc053eb9c82efa",
   "hardware": {
     "file": "build\\music\\stride_midi_melody.hardware.wav",
-    "peak": 0.604156494140625,
-    "rms": 0.06718343258523538,
-    "seconds": 54.20739229024943,
+    "peak": 0.64581298828125,
+    "rms": 0.06294498666005892,
+    "seconds": 92.92739229024943,
     "emulatorRawSampleFullScale": 48,
-    "frames": 3136,
+    "frames": 5376,
     "sampleRate": 44100,
     "channels": 2,
-    "driverAverageCycles": 1891.9859693877552,
-    "driverWorstCycles": 5648,
-    "driverWorstPercentOfDoubleSpeedFrame": 4.021417179311916
+    "driverAverageCycles": 2620.816964285714,
+    "driverWorstCycles": 6748,
+    "driverWorstPercentOfDoubleSpeedFrame": 4.804625199362041
   },
   "effects": {
     "file": "build\\music\\stride_midi_melody.sfx-demo.wav",
     "peak": 0.687469482421875,
-    "rms": 0.07037448336885395,
-    "seconds": 54.2002947845805,
+    "rms": 0.0650931378375015,
+    "seconds": 92.9202947845805,
     "emulatorRawSampleFullScale": 48,
-    "frames": 3136,
+    "frames": 5376,
     "sampleRate": 44100,
     "channels": 2,
-    "driverAverageCycles": 1889.422193877551,
-    "driverWorstCycles": 5648,
-    "driverWorstPercentOfDoubleSpeedFrame": 4.021417179311916
+    "driverAverageCycles": 2614.8102678571427,
+    "driverWorstCycles": 6748,
+    "driverWorstPercentOfDoubleSpeedFrame": 4.804625199362041
   },
   "memory": {
     "romBytes": 262144,
-    "usedROMSectionsBytes": 231093,
-    "fixedBankBytes": 14376,
+    "usedROMSectionsBytes": 235980,
+    "fixedBankBytes": 14375,
     "staticRamEnd": 55449
   },
   "frameBudget": {
@@ -52,34 +52,48 @@
     "offWorst": 65344,
     "limit": 131328
   },
-  "songROMBytes": 4792,
+  "songROMBytes": 9680,
   "validation": {
     "fullSuite": {
       "command": "node tools/test.mjs",
-      "tests": 242,
-      "passed": 242,
+      "tests": 243,
+      "passed": 243,
       "failed": 0
     },
-    "finalArrangement": {
-      "command": "node tools/test.mjs \"music|MIDI\"",
-      "passed": true
-    },
     "referenceParity": {
-      "melodyAttacks": 36,
-      "bassAttacks": 24,
+      "allQuotedChoruses": true,
+      "allQuotedVerses": true,
       "pitches": true,
       "onsets": true,
       "gatesAndRests": true,
-      "grid": "sixteenth notes"
+      "chorusRepeatsPerSection": 2
+    },
+    "nativeAPU": {
+      "backgroundSwellRiseAndFade": true,
+      "verseDutyPercent": 25,
+      "chorusDutyPercent": 50
     }
+  },
+  "arrangement": {
+    "bars": 48,
+    "sections": [
+      "Sparse intro: 4",
+      "Verse: 8",
+      "Original pre-chorus: 4",
+      "Chorus x2: 8",
+      "Verse return: 8",
+      "Pre-chorus: 4",
+      "Chorus x2: 8",
+      "Outro: 4"
+    ]
   },
   "reference": {
     "path": "music/references/six-bar-midi.json",
-    "arrangement": "Uses the supplied melody and bass; pitches retained, timing lightly quantized."
+    "arrangement": "Quoted chorus and verse pitches/rhythms retained; original pre-chorus and varied backing."
   },
   "limitations": [
     "Physical GBC listening remains pending.",
     "Native fixed tempo is ~128 BPM; reference MIDI is 120 BPM.",
-    "Emulator sample-clock capture lasts longer than the 52.505-second hardware-frame loop."
+    "Emulator sample-clock capture is longer than the 90.009-second hardware-frame loop."
   ]
 }
