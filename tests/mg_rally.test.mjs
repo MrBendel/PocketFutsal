@@ -123,3 +123,17 @@ test('SOLO: the AI keeps a rally going off the wall', () => {
   assert.ok(e.v('wall_best') >= 5, `a rally of 5 or more (${e.v('wall_best')})`);
   assert.ok(peak < FRAME_LIMIT, `peak ${peak} < ${FRAME_LIMIT}`);
 });
+
+test('SOLO: the wall sends it away from you, so standing still and mashing A loses', () => {
+  // (It came straight back off the wall: stood near a sideline, a plain A ran forever.)
+  for (const [x, y] of [[20, 150], [128, 165], [80, 180]]) {
+    const e = goLive(startMinigame(MG.RALLY, 4242, { vs: false }));
+    let f = 0;
+    for (; f < 5000 && e.v('mg_run') === MG_RUN.LIVE; f++) {
+      if (e.v('phase') !== PHASE_RALLY && f % 2) placePlayer(e, YOU, x, y);
+      if (f % 4 === 0) e.tap('A'); else e.idle(1);
+    }
+    assert.equal(e.v('mg_run'), MG_RUN.OVER, `from ${x},${y}: three misses end it (rally ${e.v('wall_best')})`);
+    assert.ok(e.v('wall_best') < 40, `from ${x},${y}: no endless rally (${e.v('wall_best')})`);
+  }
+});

@@ -155,6 +155,27 @@ static void panels_update(void) {
 }
 
 // --- the ball at the wall (PM_WALL: play.c, as it comes back) ---
+// The rally's rebound, as an opponent's shot: not straight back off the wall (stood in
+// the one spot, a plain A came back to it forever) but to a spot away from where you
+// are, further the longer the rally: 16 px off to start, 64 by rally 24, and a bit
+// either side of that; the other way if that's off the court. Its pace across lands
+// it there as it gets back to your line (play.c flips it, three quarters as fast). A
+// division: only as it meets the wall. Not the serve's: it has its box to land in.
+#define RETURN_MIN 16
+#define RETURN_MAX 64
+static void wall_return(int16_t x) {
+    int16_t vy = ball_vy < 0 ? -ball_vy : ball_vy;
+    vy -= vy >> 2;
+    if (vy < 1) vy = 1;
+    int16_t t = (pl_y[SIDE_YOU] - HALFWAY * SUB) / vy;
+    if (t < 12) t = 12;
+    uint8_t r = (uint8_t)rand();
+    int16_t off = RETURN_MIN + (wall_streak < 24 ? wall_streak << 1 : RETURN_MAX - RETURN_MIN) + (r & 15) - 8;
+    int16_t you = PX(pl_x[SIDE_YOU]), tx = (r & 0x80) ? you + off : you - off;
+    if (tx < COURT_X0 + 8 || tx > COURT_X1 - 8) tx = (tx < you) ? you + off : you - off;
+    tx = tx < COURT_X0 + 8 ? COURT_X0 + 8 : tx > COURT_X1 - 8 ? COURT_X1 - 8 : tx;
+    ball_vx = (TO_SUB(tx) - x) / t;
+}
 void wall_cross(int16_t x) BANKED {
     if (last_touch != SIDE_YOU) return;  // (play.c makes it the wall's after this)
     wall_shots++;
@@ -162,6 +183,7 @@ void wall_cross(int16_t x) BANKED {
         wall_streak++;
         if (wall_streak > wall_best) wall_best = wall_streak;
         wall_points += ball_power ? 2 : 1;
+        if (!serve_box) wall_return(x);  // (a serve comes back as it would: it must land in the box)
         return;
     }
     int16_t fx = PX(x), z = PX(ball_z);
