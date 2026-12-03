@@ -1,0 +1,382 @@
+{
+  "sourceSha256": "ceb9f72852e2a3a34a4877928d2b4515f7f943d4e21ff18aade19c4b62d767c4",
+  "referenceBpm": 120,
+  "timeSignature": [
+    4,
+    4
+  ],
+  "grid": "16th notes; lightly quantized from the supplied performance",
+  "rows": 96,
+  "chorusRows": [
+    0,
+    64
+  ],
+  "verseRows": [
+    64,
+    96
+  ],
+  "melody": [
+    {
+      "row": 2,
+      "pitch": "F#4",
+      "midi": 66,
+      "gateRows": 2
+    },
+    {
+      "row": 4,
+      "pitch": "F#4",
+      "midi": 66,
+      "gateRows": 2
+    },
+    {
+      "row": 6,
+      "pitch": "D4",
+      "midi": 62,
+      "gateRows": 2
+    },
+    {
+      "row": 8,
+      "pitch": "D4",
+      "midi": 62,
+      "gateRows": 2
+    },
+    {
+      "row": 10,
+      "pitch": "A3",
+      "midi": 57,
+      "gateRows": 2
+    },
+    {
+      "row": 11,
+      "pitch": "A3",
+      "midi": 57,
+      "gateRows": 2
+    },
+    {
+      "row": 12,
+      "pitch": "A3",
+      "midi": 57,
+      "gateRows": 2
+    },
+    {
+      "row": 14,
+      "pitch": "F#3",
+      "midi": 54,
+      "gateRows": 2
+    },
+    {
+      "row": 18,
+      "pitch": "B3",
+      "midi": 59,
+      "gateRows": 2
+    },
+    {
+      "row": 20,
+      "pitch": "B3",
+      "midi": 59,
+      "gateRows": 2
+    },
+    {
+      "row": 22,
+      "pitch": "D4",
+      "midi": 62,
+      "gateRows": 2
+    },
+    {
+      "row": 24,
+      "pitch": "D4",
+      "midi": 62,
+      "gateRows": 2
+    },
+    {
+      "row": 26,
+      "pitch": "G4",
+      "midi": 67,
+      "gateRows": 2
+    },
+    {
+      "row": 27,
+      "pitch": "G4",
+      "midi": 67,
+      "gateRows": 2
+    },
+    {
+      "row": 28,
+      "pitch": "G4",
+      "midi": 67,
+      "gateRows": 2
+    },
+    {
+      "row": 34,
+      "pitch": "F#4",
+      "midi": 66,
+      "gateRows": 2
+    },
+    {
+      "row": 36,
+      "pitch": "F#4",
+      "midi": 66,
+      "gateRows": 2
+    },
+    {
+      "row": 38,
+      "pitch": "D4",
+      "midi": 62,
+      "gateRows": 2
+    },
+    {
+      "row": 40,
+      "pitch": "D4",
+      "midi": 62,
+      "gateRows": 2
+    },
+    {
+      "row": 42,
+      "pitch": "A3",
+      "midi": 57,
+      "gateRows": 2
+    },
+    {
+      "row": 43,
+      "pitch": "A3",
+      "midi": 57,
+      "gateRows": 2
+    },
+    {
+      "row": 44,
+      "pitch": "A3",
+      "midi": 57,
+      "gateRows": 2
+    },
+    {
+      "row": 46,
+      "pitch": "F#3",
+      "midi": 54,
+      "gateRows": 2
+    },
+    {
+      "row": 48,
+      "pitch": "G4",
+      "midi": 67,
+      "gateRows": 2
+    },
+    {
+      "row": 51,
+      "pitch": "F#4",
+      "midi": 66,
+      "gateRows": 2
+    },
+    {
+      "row": 54,
+      "pitch": "E4",
+      "midi": 64,
+      "gateRows": 2
+    },
+    {
+      "row": 56,
+      "pitch": "D4",
+      "midi": 62,
+      "gateRows": 2
+    },
+    {
+      "row": 60,
+      "pitch": "E4",
+      "midi": 64,
+      "gateRows": 2
+    },
+    {
+      "row": 64,
+      "pitch": "A3",
+      "midi": 57,
+      "gateRows": 2
+    },
+    {
+      "row": 67,
+      "pitch": "A3",
+      "midi": 57,
+      "gateRows": 2
+    },
+    {
+      "row": 68,
+      "pitch": "A3",
+      "midi": 57,
+      "gateRows": 2
+    },
+    {
+      "row": 80,
+      "pitch": "B3",
+      "midi": 59,
+      "gateRows": 2
+    },
+    {
+      "row": 83,
+      "pitch": "B3",
+      "midi": 59,
+      "gateRows": 2
+    },
+    {
+      "row": 86,
+      "pitch": "B3",
+      "midi": 59,
+      "gateRows": 2
+    },
+    {
+      "row": 88,
+      "pitch": "C#4",
+      "midi": 61,
+      "gateRows": 2
+    },
+    {
+      "row": 92,
+      "pitch": "C#4",
+      "midi": 61,
+      "gateRows": 2
+    }
+  ],
+  "bass": [
+    {
+      "row": 0,
+      "pitch": "D3",
+      "midi": 50,
+      "gateRows": 2
+    },
+    {
+      "row": 4,
+      "pitch": "D3",
+      "midi": 50,
+      "gateRows": 2
+    },
+    {
+      "row": 8,
+      "pitch": "D3",
+      "midi": 50,
+      "gateRows": 2
+    },
+    {
+      "row": 12,
+      "pitch": "D3",
+      "midi": 50,
+      "gateRows": 2
+    },
+    {
+      "row": 16,
+      "pitch": "G2",
+      "midi": 43,
+      "gateRows": 2
+    },
+    {
+      "row": 20,
+      "pitch": "G2",
+      "midi": 43,
+      "gateRows": 2
+    },
+    {
+      "row": 24,
+      "pitch": "G2",
+      "midi": 43,
+      "gateRows": 2
+    },
+    {
+      "row": 28,
+      "pitch": "G2",
+      "midi": 43,
+      "gateRows": 2
+    },
+    {
+      "row": 32,
+      "pitch": "D3",
+      "midi": 50,
+      "gateRows": 2
+    },
+    {
+      "row": 36,
+      "pitch": "D3",
+      "midi": 50,
+      "gateRows": 2
+    },
+    {
+      "row": 40,
+      "pitch": "D3",
+      "midi": 50,
+      "gateRows": 2
+    },
+    {
+      "row": 44,
+      "pitch": "D3",
+      "midi": 50,
+      "gateRows": 2
+    },
+    {
+      "row": 48,
+      "pitch": "G2",
+      "midi": 43,
+      "gateRows": 2
+    },
+    {
+      "row": 52,
+      "pitch": "G2",
+      "midi": 43,
+      "gateRows": 2
+    },
+    {
+      "row": 56,
+      "pitch": "G2",
+      "midi": 43,
+      "gateRows": 2
+    },
+    {
+      "row": 60,
+      "pitch": "A2",
+      "midi": 45,
+      "gateRows": 2
+    },
+    {
+      "row": 64,
+      "pitch": "D3",
+      "midi": 50,
+      "gateRows": 2
+    },
+    {
+      "row": 68,
+      "pitch": "D3",
+      "midi": 50,
+      "gateRows": 2
+    },
+    {
+      "row": 72,
+      "pitch": "D3",
+      "midi": 50,
+      "gateRows": 2
+    },
+    {
+      "row": 76,
+      "pitch": "D3",
+      "midi": 50,
+      "gateRows": 2
+    },
+    {
+      "row": 80,
+      "pitch": "G2",
+      "midi": 43,
+      "gateRows": 2
+    },
+    {
+      "row": 84,
+      "pitch": "G2",
+      "midi": 43,
+      "gateRows": 2
+    },
+    {
+      "row": 88,
+      "pitch": "A2",
+      "midi": 45,
+      "gateRows": 2
+    },
+    {
+      "row": 92,
+      "pitch": "A2",
+      "midi": 45,
+      "gateRows": 2
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+# FIND YOUR STRIDE — MIDI MELODY ARRANGEMENT.
+# Lead and bass retain the supplied MIDI's actual notes and onset rhythm.
+# The first four bars are its chorus; the next two are its verse.
+# Onsets are lightly quantized to sixteenths; overlapping same-voice notes retrigger.
+song name "Find Your Stride - MIDI Melody"
+song artist "PocketFutsal arrangement"
+song description "Supplied MIDI melody with the softer Find Your Stride sound and restrained backing"
+chip gameboy
+bpm 128
+import "local:instruments/stadium-80s.ins"
+
+inst training_lead type=pulse1 duty=50 env=gb:8,down,3
+inst training_reply type=pulse2 duty=25 env=gb:5,down,1
+inst soft_hat type=noise gb:width=15 uge_note=C-8 env=gb:3,down,1 length=4
+
+# m1-m4 / b1-b4 are the four-bar chorus; m5-m6 / b5-b6 are the verse.
+pat m1 = . . F#4 _ F#4 _ D4 _ D4 _ A3 A3 A3 _ F#3 _
+pat m2 = . . B3 _ B3 _ D4 _ D4 _ G4 G4 G4 _ . .
+pat m3 = . . F#4 _ F#4 _ D4 _ D4 _ A3 A3 A3 _ F#3 _
+pat m4 = G4 _ . F#4 _ . E4 _ D4 _ . . E4 _ . .
+pat m5 = A3 _ . A3 A3 _ . . . . . . . . . .
+pat m6 = B3 _ . B3 _ . B3 _ C#4 _ . . C#4 _ . .
+pat b1 = D3 _ . . D3 _ . . D3 _ . . D3 _ . .
+pat b2 = G2 _ . . G2 _ . . G2 _ . . G2 _ . .
+pat b3 = D3 _ . . D3 _ . . D3 _ . . D3 _ . .
+pat b4 = G2 _ . . G2 _ . . G2 _ . . A2 _ . .
+pat b5 = D3 _ . . D3 _ . . D3 _ . . D3 _ . .
+pat b6 = G2 _ . . G2 _ . . A2 _ . . A2 _ . .
+pat space = . . . . . . . . . . . . . . . .
+
+# Quiet backing follows the MIDI's D, G, and A bass harmony.
+pat under_d = D4 _ . . . . . . . . . . A3 _ . .
+pat under_g = B3 _ . . . . . . . . . . D4 _ . .
+pat under_ga = B3 _ . . . . . . . . . . C#4 _ . .
+pat verse_d = D4 _ . . . . . . . . . . A3 _ F#3 _
+pat verse_ga = . . . . . . . . . . D4 _ . . E4 _
+pat beat = kick . soft_hat . snare . soft_hat . kick . soft_hat . snare . soft_hat .
+pat push = kick . soft_hat . snare . soft_hat kick kick . soft_hat . snare . soft_hat .
+pat light = kick . . . snare . soft_hat . kick . . . snare . soft_hat .
+pat fill = kick . soft_hat . snare . soft_hat . kick . soft_hat . snare . tom soft_hat
+
+# Start with the actual chorus; four-bar instrumental breaks keep the loop relaxed.
+seq lead = m1 m2 m3 m4 m5 m6 m5 m6 m1 m2 m3 m4 space space space space m5 m6 m5 m6 m1 m2 m3 m4 space space space space
+seq backing = under_d under_g under_d under_ga verse_d verse_ga verse_d verse_ga under_d under_g under_d under_ga under_d under_g verse_d verse_ga verse_d verse_ga verse_d verse_ga under_d under_g under_d under_ga under_d under_g verse_d verse_ga
+seq bass = b1 b2 b3 b4 b5 b6 b5 b6 b1 b2 b3 b4 b1 b2 b5 b6 b5 b6 b5 b6 b1 b2 b3 b4 b1 b2 b3 b4
+seq drums = beat beat push fill light light beat fill beat beat push fill light light light fill light light beat fill beat beat push fill light light light fill
+
+channel 1 => inst training_lead seq lead
+channel 2 => inst training_reply seq backing
+channel 3 => inst rubber_bass seq bass
+channel 4 => inst kick seq drums

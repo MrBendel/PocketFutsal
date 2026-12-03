@@ -128,6 +128,53 @@
           448
         ]
       ]
+    },
+    {
+      "id": "stride_midi_melody",
+      "source": "stride-midi-melody.bax",
+      "title": "Find Your Stride - MIDI Melody",
+      "rows": 448,
+      "ticksPerRow": 7,
+      "minSeconds": 45,
+      "maxSeconds": 60,
+      "description": "The supplied MIDI chorus and verse melody, with its bass notes and a softer, restrained Game Boy backing.",
+      "sections": [
+        [
+          "MIDI chorus",
+          0,
+          64
+        ],
+        [
+          "MIDI verse",
+          64,
+          128
+        ],
+        [
+          "Hook",
+          128,
+          192
+        ],
+        [
+          "Break",
+          192,
+          256
+        ],
+        [
+          "Verse return",
+          256,
+          320
+        ],
+        [
+          "Final chorus",
+          320,
+          384
+        ],
+        [
+          "Outro",
+          384,
+          448
+        ]
+      ]
     }
   ]
 }

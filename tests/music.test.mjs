@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import {parseUGE} from '@beatbax/engine/import/uge/uge.reader';
 import {bootToTitle,startGame,served,FRAME_LIMIT} from './helpers.mjs';
 import {PLAN,compileTrack,validateModel} from '../tools/music.mjs';
 const put=(e,n,v)=>e.write8(e.symbols.addr(n),v);
@@ -60,4 +61,27 @@ test('active music preserves deterministic gameplay and remains inside the full 
  for(const name of ['ball_x','ball_y','pl_x','pl_y'])assert.equal(a.v(name,'i16'),b.v(name,'i16'),name+' is unchanged by playback');
  assert.ok(onWorst<FRAME_LIMIT,`music-on worst frame ${onWorst}/${FRAME_LIMIT}`);
  fs.mkdirSync('build/music',{recursive:true});fs.writeFileSync('build/music/frame-budget.json',JSON.stringify({frames:1500,onWorst,offWorst,limit:FRAME_LIMIT},null,2));
+});
+
+// This fixture is the supplied MIDI's pitches/onsets, not an expectation
+// transcribed from the BAX arrangement. Check the actual tracker export too.
+test('MIDI arrangement preserves all chorus and verse melody and bass notes on the sixteenth grid',()=>{
+ const ref=JSON.parse(fs.readFileSync('music/references/six-bar-midi.json'));
+ const t=PLAN.tracks.find(t=>t.id==='stride_midi_melody');compileTrack(t,{compile:false});
+ const uge=parseUGE(fs.readFileSync('music/exports/stride_midi_melody.uge'));
+ for(const [voice,channel]of [['melody','duty1'],['bass','wave']]){
+  const expected=ref[voice].map(n=>({row:n.row,midi:n.midi})),actual=[],gates=[];let active=null;
+  for(let row=0;row<ref.rows;row++){
+   const id=uge.orders[channel][Math.floor(row/16)],c=uge.patterns.find(p=>p.index===id).rows[row%16];
+   // The wave APU is one octave below pulse for a shared period. BeatBax
+   // compensates by adding 12 to UGE wave indices (ugeWriter.js).
+   if(c.note<90){active=c.note+(channel==='wave'?24:36);actual.push({row,midi:active});}
+   if(c.effectCode===14&&c.effectParam===0)active=null;
+   gates.push(active);
+  }
+  assert.deepEqual(actual,expected,voice+' pitches and attack positions');
+  const expectedGates=Array(ref.rows).fill(null);
+  ref[voice].forEach((n,i)=>{const end=Math.min(n.row+n.gateRows,ref[voice][i+1]?.row??ref.rows);for(let r=n.row;r<end;r++)expectedGates[r]=n.midi;});
+  assert.deepEqual(gates,expectedGates,voice+' held notes, retriggers and rests');
+ }
 });

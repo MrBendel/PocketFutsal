@@ -60,6 +60,12 @@ BeatBax CLI is pinned to 0.6.2 and engine to 0.28.0. Do not upgrade either silen
 
 The new original arrangement uses G-major / E-minor harmony, a G3–G4 lead, repeated-note hooks, quiet pulse-2 replies, steady bass and a restrained backbeat. Four-bar chorus phrases contrast with two-bar verse statements. It uses native speed 7 (~128 BPM), the closest supported fixed native tempo to the reference; the 28-bar loop is 52.505 seconds. Open Soundcheck with `#find_your_stride`. Track-local gentle pulse/noise patches keep the other tracks’ instrument tables unchanged.
 
+## Find Your Stride - MIDI Melody
+
+`music/stride-midi-melody.bax` is the version that uses the supplied MIDI’s actual melody and bass notes. It starts with the four-bar chorus, followed by the two-bar verse repeated once, so the reference is audible immediately. The pitches are retained without transposition. Human timing offsets are lightly quantized to the sixteenth-note grid; overlapping monophonic notes retrigger, while native tempo remains ~128 BPM. Quiet backing stabs and the softer groove follow D/G/A harmony.
+
+`music/references/six-bar-midi.json` records the 36 melody and 24 bass attacks from the supplied six-bar MIDI, plus its source hash. The music test compares every pitch, attack position, held note and rest against the actual UGE export. This is an arrangement of the supplied melody; the earlier Find Your Stride track is the separate original phrasing study. Open Soundcheck with `#stride_midi_melody`.
+
 ## Compose intentionally
 
 Second Wind is an original E-minor sports-action anthem inspired by the energy of 1980s training montages. It does not quote a film melody. Its 32 bars develop a hook through ignition (4), main hook (8), lifted chorus (8), half-time bridge (4), and final push (8), with a dominant pickup into the loop. Target tempo 149 BPM quantizes to speed 6 / 149.319 BPM on GBC: 512 rows, 3072 frames, 51.4336 seconds.
