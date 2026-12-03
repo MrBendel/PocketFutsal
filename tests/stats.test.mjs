@@ -136,3 +136,19 @@ test('Power: a stronger player drives faster, landing sooner; the difficulty mov
   assert.equal(at(driveWithPower(4, 0), 'pl_pace', CPU, 'i8'), -12, 'Casual: two levels down');
   assert.equal(at(driveWithPower(4, 2), 'pl_pace', CPU, 'i8'), 8, 'Expert: two up');
 });
+
+test('Speed: recovery, still after a strike a while longer (level 1) or off sooner (level 8): the early game slow and deliberate', () => {
+  const still = (lv) => {
+    const emu = quiet(withStats({ speed: [lv, 4] }));
+    placeBall(emu, 80, 150);
+    set16(emu, 'ball_vy', 30);
+    emu.tap('A');
+    emu.until((e) => at(e, 'pl_shots', YOU) > 0, 80, 'the strike');
+    const x0 = at(emu, 'pl_x', YOU, 'i16');
+    let f = 0;
+    while (at(emu, 'pl_x', YOU, 'i16') === x0 && f < 60) { emu.hold('RIGHT', 1); f++; }
+    return f;
+  };
+  const slow = still(1), mid = still(4), fast = still(8);
+  assert.ok(slow >= mid + 10 && mid >= fast + 4, `still for ${slow} ${mid} ${fast} frames`);
+});

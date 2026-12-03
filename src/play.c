@@ -52,6 +52,7 @@
 #include "play_mini.h"
 #include "play_rings.h"
 #include "play_slam.h"
+#include "play_stats.h"
 
 // Sprites: play_draw.c, but for the aim marker (drawn here, with aim_point).
 #define S_AIM 6     // the aim marker
@@ -64,10 +65,6 @@
 // push the other way. Each player's speed, push and grip are their own (pl_top,
 // pl_accel, pl_grip), to upgrade. The game running you to the ball, and the CPU, brake
 // firmly instead (BRAKE): they stop where they mean to.
-#define SPEED_YOU 22      // a frame, in SUB
-#define SPEED_CPU 20
-#define ACCEL 3           // SUB a frame each frame: about 8 frames to full speed
-#define GRIP 1            // letting go: a coast of 22 frames from full speed (about 15 px)
 #define BRAKE 4           // firm: about 6 frames to a stop
 #define SKID_FRAMES 9     // turning round: this long at the grip, then the full push
 #define HOLD_MAX 90       // frames at a full meter before the CPU gives up the strike
@@ -93,8 +90,6 @@
 #define DROP_HOP 16       // a drop shot's: about 11 px, 43 frames
 #define BOUNCE_DEAD 4     // a bounce lower than this: it rolls
 #define POWER_FADE 20     // a ball on fire burns out below this speed (|vx| + |vy|)
-#define FIRE_MEET 12      // the charge it takes to meet a ball on fire cleanly (the CPU's)
-#define FIRE_MEET_YOU 8   // yours: two presses (playtests: people press two or three times before it arrives)
 #define SLAM_CHARGE FC_SLAM_CHARGE  // your charge for a slam off a pop-up or a lob: four presses (the CPU's: half a meter)
 #define SLAM_LEAP_X 28    // px across: your slam's reach, charged, at a lob or a pop-up coming down (a strike's 16)
 #define SLAM_LEAP_FWD 20  // px either way in depth (a strike's 4 behind, 8 in front); 12 px of it a leap
@@ -119,34 +114,13 @@
 // mishits (PRESSURE_FREE, 4 more a level). The CPU's side keeps its old handicaps
 // at every level: 2 SUB a frame slower (SPEED_YOU - SPEED_CPU), and FIRE_MEET to your
 // FIRE_MEET_YOU (its meter fills by itself).
-#define STAT_MID 4
 uint8_t pl_speed_lv[2] = { STAT_MID, STAT_MID };
 uint8_t pl_control_lv[2] = { STAT_MID, STAT_MID };
-static const int8_t speed_top[8] = { 16, 18, 20, 22, 24, 26, 28, 30 };  // yours (SPEED_YOU at the middle)
-static const int8_t speed_rise[8] = { -6, -4, -2, 0, 2, 4, 6, 8 };   // sixteenths a frame
-static const int8_t control_meet[8] = { 6, 4, 2, 0, -1, -2, -3, -4 }; // + FIRE_MEET(_YOU)
-// Control's reach to the sidelines (2026-11-27, playtest: "if you're a player that has
-// maxed out control, you should be able to hit shots right to the line"): how far
-// inside them a strike can be aimed, the sharpest angle it takes, and how true across
-// it flies (quarters: none at the middle, where a strike lands short of its aim, ~10%,
-// a curve more; all of it at the top, landing within a few px of the line).
-// (2026-11-29, playtest: "on the right and aiming right, I can't hit to the line, it
-// goes almost straight": it was aimed 16 px inside at the middle, from where you
-// stood, at most half its length across. Now LEFT and RIGHT aim at the line, 8 px
-// inside at the middle, as much as three quarters of its length across.)
-static const uint8_t control_aim_in[8] = { 20, 16, 12, 8, 6, 4, 2, 1 };
-static const uint8_t control_wide[8] = { 5, 5, 6, 6, 7, 8, 9, 10 };  // fc_wide, eighths: 6 at the middle
-// Power (2026-11-28, after measuring Mario Tennis: its drives cross in about 66 frames
-// on Easy, ours 54): how fast a player's drives, headers and serves go, in 64ths up or
-// down (rally heat on top). The difficulty (fn_pace, the title's Futnet option) moves
-// the CPU's Power two levels: Casual's drives cross in about Mario Tennis's time,
-// Expert's an eighth faster than Normal (the old fixed tuning). Lobs, drop shots,
-// curves (their arcs and bends are timed), slams and gold aren't touched.
 uint8_t pl_power_lv[2] = { STAT_MID, STAT_MID };
-static const int8_t power_pace[8] = { -18, -12, -6, 0, 4, 8, 12, 16 };
-int8_t pl_pace[2];   // power_pace for each side, the CPU's moved by the difficulty
+int8_t pl_pace[2];   // Power's pace for each side, the CPU's moved by the difficulty
 uint8_t fn_pace = 1; // the difficulty: 0 Casual, 1 Normal, 2 Expert
-static const uint8_t control_true[8] = { 0, 0, 0, 0, 1, 2, 3, 4 };
+int8_t pl_recover[2];
+uint8_t pl_lag[2];
 uint8_t pl_fire_meet[2];  // the charge that meets a ball on fire cleanly
 uint8_t pl_aim_in[2];     // px: how far inside the sidelines a strike can be aimed (control_aim_in)
 uint8_t pl_wide[2];       // the widest it angles, eighths of its length (control_wide)
@@ -173,7 +147,8 @@ int8_t cpu_calm;          // PRESSURE_FREE by the CPU's Control
 #define HOME_CPU 24       // the CPU's depth, waiting
 #define CPU_PLANT 96      // px: the CPU readies when the ball's this close and it's in place
 #define CPU_LATE 40       // px: and this close, in place or not
-#define CPU_START 8       // its meter as it readies
+#define CPU_REREAD 16     // px: planted, its spot moved this far in depth: it unreadies and runs
+#define CPU_START 8      // its meter as it readies
 #define CONTROL_LIFT 28   // a control touch: about 32 px up, 74 frames
 #define CONTROL_FRAMES 8  // its pose: then you can ready your second touch
 
@@ -297,7 +272,6 @@ uint8_t ball_air;
 uint8_t go_cue;       // the ball's coming to you, nothing queued (watched by tests: no blink now)
 // Under pressure the CPU mishits: how far it ran for your shot (from where it stood
 // as you struck it) and how fast the shot came, past PRESSURE_FREE, out of 64.
-#define PRESSURE_FREE 30
 int16_t cpu_from_x, cpu_from_y;
 uint8_t cpu_rattled;  // the CPU's mishits so far (a pop-up, or scuffed)
 uint8_t shot_seen;    // what your last touch was (SHOT_* or SEEN_*)
@@ -592,7 +566,11 @@ static void struck(uint8_t i, uint8_t move, uint8_t frames) {
     if (move != MOVE_SLIDE) {
         pl_face[i] = PX(ball_x) < PX(pl_x[i]);
         pl_move[i] = move;
-        pl_move_timer[i] = frames;
+        // Speed's recovery: low, still a while after it (the early game slow and
+        // deliberate, as Mario Tennis's is); high, the pose cut short.
+        int8_t r = pl_recover[i];
+        pl_move_timer[i] = r < 0 ? frames + r : frames;
+        pl_lag[i] = r > 0 ? r : 0;
     }
     pl_last_move[i] = move;
     unready(i);
@@ -992,6 +970,12 @@ static void player_update(uint8_t i, int8_t dx, int8_t dy) {
         }
         return;
     }
+    // Recovering from a strike (Speed, play_stats.c): standing, a little longer.
+    if (pl_lag[i]) {
+        pl_lag[i]--;
+        dx = dy = 0;
+        pl_auto[i] = 0;
+    }
     // Planted, readying a strike: still, and the d-pad only aims. You from the press
     // (playtest: "powering up doesn't feel like it's locking correctly"; the other
     // button calls it off, so pressing early no longer leaves you stuck); the CPU
@@ -1271,14 +1255,22 @@ static void cpu_update(void) {
             }
             // There: lined up across, near enough in depth (where to meet it moves
             // with where it stands: exactly there, it readied late, scuffing).
-            uint8_t there = abs16(tx - cx) <= 3 && abs16(ty - cy) <= 10;
+            int16_t ox = abs16(tx - cx), oy = abs16(ty - cy);
+            uint8_t there = ox <= 3 && oy <= 10;
+            // Off: its spot far off in depth (a slow drive arcs high, its spot first read
+            // near the net, then deep: planted on the first read, it was locked there and
+            // the ball went over it, so Power ran backwards: progression 2026-12-02), or
+            // off across with the ball too high to slide for. Then it runs on, unreadied.
+            uint8_t off = oy > CPU_REREAD || (ox > REACH_X && PX(ball_z) >= SLIDE_Z);
             if (meet_out[SIDE_CPU]) {
                 if (pl_shot[SIDE_CPU]) unready(SIDE_CPU);
             } else if (!pl_shot[SIDE_CPU]) {
                 // By your rules: it gets there first, then readies (locked, as you
                 // are); the ball close and not there yet, it readies anyway and
                 // slides for it if it must.
-                if (there || dist < CPU_LATE) cpu_ready();
+                if (there || (dist < CPU_LATE && !off)) cpu_ready();
+            } else if (off && !loose && !pl_move_timer[SIDE_CPU]) {
+                unready(SIDE_CPU);
             } else if (!((uint8_t)frame_count & (ball_power ? 3 : 15)) && (rand() & 3)) {  // on fire: taps hard (to meet it clean)
                 ready(SIDE_CPU, pl_shot[SIDE_CPU] == SHOT_CURVE);  // a tap
             }
@@ -1496,25 +1488,7 @@ void play_enter(void) BANKED {
     hud_init();  // the score board in the court art, the faces, the gauges
     proj_init();
     initrand(game_seed);
-    for (uint8_t i = 0; i < 2; i++) {
-        uint8_t s = pl_speed_lv[i], c = pl_control_lv[i];
-        if (s < 1 || s > 8) s = STAT_MID;
-        if (c < 1 || c > 8) c = STAT_MID;
-        pl_top[i] = speed_top[s - 1] - (i ? SPEED_YOU - SPEED_CPU : 0);
-        pl_rise[i] = speed_rise[s - 1];
-        pl_fire_meet[i] = (i ? FIRE_MEET : FIRE_MEET_YOU) + control_meet[c - 1];
-        pl_aim_in[i] = control_aim_in[c - 1];
-        pl_wide[i] = control_wide[c - 1];
-        pl_true[i] = control_true[c - 1];
-        int8_t p = (int8_t)pl_power_lv[i];
-        if (p < 1 || p > 8) p = STAT_MID;
-        if (i == SIDE_CPU) p += ((int8_t)fn_pace - 1) << 1;
-        pl_pace[i] = power_pace[p < 1 ? 0 : p > 8 ? 7 : p - 1];
-        pl_accel[i] = ACCEL;
-        pl_grip[i] = GRIP;
-    }
-    cpu_calm = PRESSURE_FREE + (int8_t)((pl_control_lv[SIDE_CPU] - STAT_MID) << 2);
-    if (pl_control_lv[SIDE_CPU] < 1 || pl_control_lv[SIDE_CPU] > 8) cpu_calm = PRESSURE_FREE;
+    stats_apply();  // play_stats.c
     score[0] = score[1] = 0;
     sets[0] = sets[1] = 0;
     set_won = 0;

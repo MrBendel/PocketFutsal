@@ -87,6 +87,62 @@ One stat at a time (the others at 4), an average player against the medium CPU, 
    is only a little above average. The levels are doing most of the work, which is fine for an RPG
    if the curve is smooth. Right now it's a cliff at level 5-6.
 
+## Round 2: Power's direction, and recovery (2026-12-02)
+
+Asked: fix Power first. "One of the things that makes Mario tennis feel challenging early on
+is speed and recovery are low so early games are slow and deliberate."
+
+**Why slow drives beat the CPU.** A slow drive aimed at the same spot flies longer, so it arcs
+higher. The trace first reads it as met at the CPU's own depth, about head height near the net.
+The CPU planted there and readied. Then the read moved deep, but a readied player is locked, and
+by then the ball was too high to slide for, so it sailed over. Now the CPU only readies, and
+stays readied, while its spot is within 16 px of it in depth (`CPU_REREAD`) and, with the ball
+above slide height, lined up across. Otherwise it unreadies and keeps running.
+
+A stricter fix kept the CPU back until the ball crossed the net. It made the CPU far too good: an
+average player at level 4 fell from 28% of points to 15%, and the CPU stopped losing points the
+tests rely on. It's out.
+
+**Recovery (Speed).** After a strike's pose (a kick, 14 frames), a player stands still for
+`speed_recover` frames more: 12, 8, 4 at levels 1-3, none at 4. From level 5 up the pose itself
+is cut short by 2, 3, 4 and 5 frames. Slides keep their own floor time (`speed_rise`). The stat
+tables moved to `src/play_stats.c` (play.c's bank was full).
+
+One stat at a time again, an average player against the medium CPU, points won:
+
+| your level | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| all three | 30% | 24% | 19% | 28% | 43% | 50% | 52% | 39% |
+| Control | 21% | 16% | 30% | 28% | 41% | 47% | 54% | 56% |
+| Power | 39% | 36% | 25% | 28% | 39% | 36% | 39% | 33% |
+| Speed | 33% | 33% | 38% | 28% | 33% | 24% | 23% | 21% |
+
+The full grid (3 seeds x 30,000 frames a cell), points / sets won:
+
+| CPU | you play | L1 | L2 | L4 | L6 | L8 |
+| --- | --- | --- | --- | --- | --- | --- |
+| easy | weak | 22% / 0% | 13% / 0% | 8% / 0% | 29% / 2% | 25% / 0% |
+| easy | average | 27% / 1% | 19% / 0% | 24% / 0% | 56% / 74% | 42% / 20% |
+| easy | strong | 24% / 0% | 23% / 0% | 31% / 3% | 48% / 40% | 43% / 26% |
+| medium | weak | 18% / 0% | 15% / 0% | 13% / 0% | 22% / 0% | 31% / 3% |
+| medium | average | 30% / 2% | 24% / 0% | 28% / 1% | 50% / 51% | 39% / 14% |
+| medium | strong | 27% / 1% | 25% / 0% | 26% / 1% | 51% / 55% | 44% / 29% |
+| hard | weak | 14% / 0% | 16% / 0% | 16% / 0% | 24% / 0% | 29% / 1% |
+| hard | average | 17% / 0% | 20% / 0% | 31% / 3% | 40% / 16% | 33% / 4% |
+| hard | strong | 20% / 0% | 28% / 1% | 32% / 4% | 42% / 23% | 32% / 4% |
+
+What it says:
+
+1. **Power is no longer backwards, but it doesn't help yet.** Power 1 used to win 52% of points.
+   Now every level sits at 25-39%, which is inside this harness's noise (about ±5 points).
+   The CPU is a little steadier overall: an average player at level 4 went from 33% to 28%.
+2. **The bot can't measure Speed or recovery.** It reads every ball from the trace and is never
+   short of reach, so standing still longer costs it nothing, and running faster only makes it
+   overshoot (Speed 8 now wins 21%). Recovery is meant to be felt by a person.
+   Judging it needs a playtest at low levels.
+3. **The tiers now line up in order** (hard below medium below easy at level 6), but the
+   low-level wall is still there, and easy is still too hard at levels 1-4.
+
 ## A target to tune towards
 
 What progression could feel like: the share of sets an average player takes.
