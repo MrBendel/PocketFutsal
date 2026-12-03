@@ -33,7 +33,7 @@ static uint8_t mode_tile;
 static const char *const names[MG_COUNT] = {
     "BALL MACHINE", "TARGET WALL", "KEEPY-UPPY", "SHOOTOUT", "CONE SLALOM", "WALL RALLY",
 };
-static const uint8_t has_vs[MG_COUNT] = {0, 0, 0, 0, 0, 1};  // (keepy-uppy: solo, on the match, for now)
+static const uint8_t has_vs[MG_COUNT] = {0, 0, 0, 0, 1, 1};  // (keepy-uppy: solo, on the match, for now)
 // The stats each trains: the first takes all the XP, the second half.
 static const uint8_t trains[MG_COUNT][2] = {
     {STAT_REFLEX, STAT_CONTROL},  // the machine: get to it, put it back in
@@ -58,8 +58,8 @@ static const char *const brief[MG_COUNT][4] = {
      "IT TOUCHES DOWN, IT'S OVER!"},
     {"FIVE PENALTIES EACH. SHOOTING:", "HOLD A, D-PAD AIMS, LET GO.", "IN GOAL: D-PAD + A DIVES",
      "THAT WAY. READ THE KICKER!"},
-    {"DRIBBLE THROUGH THE SIX GATES", "AND SCORE! CLIP A CONE AND YOU", "LOSE THE BALL. MISS A GATE: +2S.",
-     "GOLD 6S  SILVER 8S  BRONZE 11S"},
+    {"LEFT/RIGHT DRIBBLES 40M SPRINT!", "CLEAN MOVES BUILD SPRINT SPEED!", "HITTING A CONE RESETS MOMENTUM.",
+     "SOLO MEDALS OR 1V1 CPU RACE!"},
     {"SQUASH! 1V1 TO 5, OR SOLO.", "PLAY FUTNET OFF THE WALL: TAKE", "TURNS, ONE BOUNCE EACH.",
      "KEEP IT ABOVE THE RED TIN!"},
 };
@@ -113,8 +113,8 @@ static void game_enter(void) {
         case MG_JUGGLE:
         case MG_WALL:
         case MG_RALLY: mini_enter(); break;
-        case MG_SHOOTOUT:  // on the futsal engine (futsal_mini.c)
-        case MG_SLALOM: fs_mini_enter(); break;
+        case MG_SHOOTOUT: fs_mini_enter(); break;  // on the futsal engine (futsal_mini.c)
+        case MG_SLALOM: mg_slalom_enter(); break;   // its own two-lane dribble (mg_slalom.c)
     }
 }
 static void game_update(void) {
@@ -123,8 +123,8 @@ static void game_update(void) {
         case MG_JUGGLE:
         case MG_WALL:
         case MG_RALLY: mini_update(); break;
-        case MG_SHOOTOUT:
-        case MG_SLALOM: fs_mini_update(); break;
+        case MG_SHOOTOUT: fs_mini_update(); break;
+        case MG_SLALOM: mg_slalom_update(); break;
     }
 }
 
@@ -143,7 +143,7 @@ static void draw_mode_row(void) {
     VBK_REG = 1;
     fill_bkg_rect(0, 5, SCREEN_TW, 1, TITLE_PAL_TEXT);
     VBK_REG = 0;
-    draw(FONT_COMPACT, TEXT_CENTER, 5, mg_vs ? "< MODE: VS CPU >" : "< MODE: SOLO >", mode_tile, TITLE_PAL_GOLD);
+    draw(FONT_COMPACT, TEXT_CENTER, 5, mg_vs ? "< MODE: VS CPU >" : "< MODE: SOLO >", mode_tile, TITLE_PAL_TEXT);  // (gold is the display font's: compact text in it is too dark to read)
 }
 
 static void brief_enter(void) {
