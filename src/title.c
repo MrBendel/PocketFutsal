@@ -17,6 +17,7 @@
 #include "sprites.h"
 
 #include "scene_text.h"
+#include "play_stats.h"
 
 uint8_t game_mode;  // MODE_*
 
@@ -78,8 +79,14 @@ static void draw_aux(void) {
     fill_bkg_rect(0, ROW_OPT+1, SCREEN_TW, 1, 0);
     if(game_mode==MODE_FUTSAL)
         draw(FONT_COMPACT,TEXT_CENTER,ROW_OPT+1,"SELECT: WATCH / PLAY",title_aux_tile,TITLE_PAL_HINT);
-    else if(game_mode==MODE_FUTNET)
-        draw(FONT_COMPACT,TEXT_CENTER,ROW_OPT+1,you_ai?"SELECT: AI PLAYS":"SELECT: YOU PLAY",title_aux_tile,TITLE_PAL_HINT);
+    else if(game_mode==MODE_FUTNET) {
+        // Your level for a playtest (2026-12-02, to feel how progression plays): B steps
+        // your Speed, Control and Power together, 1-8 (4 the old tuning). The CPU's own.
+        char line[] = "B: LV 4  SEL: YOU PLAY";
+        line[6] = '0' + pl_speed_lv[SIDE_YOU];
+        if (you_ai) memcpy(line + 14, "AI PLAYS", 8);
+        draw(FONT_COMPACT,TEXT_CENTER,ROW_OPT+1,line,title_aux_tile,TITLE_PAL_HINT);
+    }
 }
 
 static void draw_hint(void) {
@@ -123,7 +130,7 @@ void title_enter(void) BANKED {
     t += draw(FONT_COMPACT, 4, 17, "v0.3", t, TITLE_PAL_HINT);
     title_opt_tile = t;
     t += 20;  // room for the longest option line ("< EXPERT  3 SETS >")
-    title_aux_tile=t;t+=12;
+    title_aux_tile=t;t+=16;
     title_hint_tile = t;
     draw_length();
     draw_hint();
@@ -162,6 +169,12 @@ void title_update(void) BANKED {
         sfx_play(SFX_TOUCH);
         if (game_mode == MODE_FUTNET && (joy_pressed & J_SELECT)) draw_aux();
         else draw_length();
+    }
+    if ((joy_pressed & J_B) && game_mode == MODE_FUTNET) {  // your level, 1-8 round
+        uint8_t lv = pl_speed_lv[SIDE_YOU] < 8 ? pl_speed_lv[SIDE_YOU] + 1 : 1;
+        pl_speed_lv[SIDE_YOU] = pl_control_lv[SIDE_YOU] = pl_power_lv[SIDE_YOU] = lv;
+        sfx_play(SFX_TOUCH);
+        draw_aux();
     }
     if (joy_pressed & (J_START | J_A)) {
         // The frame START lands on seeds the match: different every time for a

@@ -143,6 +143,10 @@ What it says:
 3. **The tiers now line up in order** (hard below medium below easy at level 6), but the
    low-level wall is still there, and easy is still too hard at levels 1-4.
 
+**Playtesting it.** On the title, with Futnet Singles picked, B steps your level 1-8 (Speed,
+Control and Power together; the line under the difficulty shows it). The CPU keeps its own
+(the difficulty still moves its Power). The level stays set for the session, career matches too.
+
 ## A target to tune towards
 
 What progression could feel like: the share of sets an average player takes.
