@@ -198,6 +198,63 @@
           480
         ]
       }
+    },
+    {
+      "id": "under_the_lights",
+      "source": "under-the-lights.bax",
+      "title": "Under the Lights",
+      "rows": 896,
+      "ticksPerRow": 7,
+      "minSeconds": 100,
+      "maxSeconds": 115,
+      "description": "Original tournament synthwave: driving octave bass, short midrange hooks, gentle pad swells and evolving drum transitions.",
+      "sections": [
+        [
+          "Set the pace",
+          0,
+          64
+        ],
+        [
+          "Drive",
+          64,
+          192
+        ],
+        [
+          "Rise",
+          192,
+          256
+        ],
+        [
+          "Lift",
+          256,
+          384
+        ],
+        [
+          "Drive return",
+          384,
+          512
+        ],
+        [
+          "Open court",
+          512,
+          576
+        ],
+        [
+          "Lift return",
+          576,
+          704
+        ],
+        [
+          "Home stretch",
+          704,
+          832
+        ],
+        [
+          "Loop return",
+          832,
+          896
+        ]
+      ]
     }
   ]
 }

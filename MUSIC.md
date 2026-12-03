@@ -58,7 +58,7 @@ BeatBax CLI is pinned to 0.6.2 and engine to 0.28.0. Do not upgrade either silen
 
 `music/find-your-stride.bax` responds to the six-bar MIDI reference supplied in chat: a four-bar chorus followed by a two-bar verse, in 4/4 at 120 BPM. The file contains a piano part combining short bass taps on quarter-note beats and a middle-register melody; the verse is much sparser than the chorus. Its highest note is G4.
 
-The new original arrangement uses G-major / E-minor harmony, a G3â€“G4 lead, repeated-note hooks, quiet pulse-2 replies, steady bass and a restrained backbeat. Four-bar chorus phrases contrast with two-bar verse statements. It uses native speed 7 (~128 BPM), the closest supported fixed native tempo to the reference; the 28-bar loop is 52.505 seconds. Open Soundcheck with `#find_your_stride`. Track-local gentle pulse/noise patches keep the other tracksâ€™ instrument tables unchanged.
+The new original arrangement uses G-major / E-minor harmony, a G3Ã¢â‚¬â€œG4 lead, repeated-note hooks, quiet pulse-2 replies, steady bass and a restrained backbeat. Four-bar chorus phrases contrast with two-bar verse statements. It uses native speed 7 (~128 BPM), the closest supported fixed native tempo to the reference; the 28-bar loop is 52.505 seconds. Open Soundcheck with `#find_your_stride`. Track-local gentle pulse/noise patches keep the other tracksÃ¢â‚¬â„¢ instrument tables unchanged.
 
 ## Find Your Stride - MIDI Melody
 
@@ -70,6 +70,14 @@ The new pre-chorus is an original Em/G/Asus/A build. The verse uses a softer 25%
 
 Track duration is an arrangement choice, not a 50-second hardware limit. Each manifest track has its own duration bounds; pattern reuse keeps this longer arrangement within one song bank. Soundcheck versions its decoded audio, WAV fetches and source downloads by UGE hash, so an updated arrangement loads fresh audio under the same track id.
 
+## Under the Lights: tournament gameplay draft
+
+`music/under-the-lights.bax` is an original 56-bar / 105.010-second D-minor synthwave cue for tournament matches. Its broad groove/texture reference is the verse around 0:32 in the supplied [CFC compilation](https://www.youtube.com/watch?v=N8_4SpF4Huw&t=32s), identified as [Night Ride by Aries Beats](https://www.youtube.com/watch?v=AOvr_57BMZo). The artist lists 120 BPM and the verse at 0:31; analysis of the excerpt's onset pulse also found 120 BPM. The new score uses native ~128 BPM, its own notes, and no sampled source audio.
+
+The protected wave-bass channel supplies eighth-note momentum through every bar. Pulse 1 alternates short, low-register calls with substantial instrumental passages; pulse 2 switches between offbeat chord tones and capped 31-tick pad swells. The noise voice varies backbeats, open-hat accents and short transition fills. Form: Set the pace (4 bars), Drive (8), Rise (4), Lift (8), Drive return (8), Open court (4), Lift return (8), Home stretch (8), Loop return (4). The rhythm continues through the lighter passages so it supports play while keeping the melody from becoming intrusive.
+
+Build/preview/record this cue with `under_the_lights`; open Soundcheck with `#under_the_lights`. It is a separate tournament candidate alongside the MIDI-based montage arrangement. Reference audio and analysis caches stay in ignored development output and are not included in the exported listening site.
+
 ## Compose intentionally
 
 Second Wind is an original E-minor sports-action anthem inspired by the energy of 1980s training montages. It does not quote a film melody. Its 32 bars develop a hook through ignition (4), main hook (8), lifted chorus (8), half-time bridge (4), and final push (8), with a dominant pickup into the loop. Target tempo 149 BPM quantizes to speed 6 / 149.319 BPM on GBC: 512 rows, 3072 frames, 51.4336 seconds.
@@ -80,7 +88,7 @@ The kit supplies brass/guitar leads, a pulse-1 sweep riser, power-fifth accompan
 
 Each manifest entry needs a unique C-safe id, source filename, rows, ticksPerRow, allowed duration, title and description. Optional sections are `[name,startRow,endRow]`. Rebuild the catalog; generated bank relocations and track-selection code follow manifest order. Keep each compiled song under one 16 KiB bank; the linker enforces bank fit. Second Wind's initial measured build was 11,712 bytes; recheck each revision. Songs are autobanked rather than assigned hardcoded ROM banks.
 
-Validation rejects non-Game-Boy or wrong-channel instruments, missing voices, unequal channel lengths, notes outside C2Ã¢â‚¬â€œB7, incorrect 32-nibble wave tables, sweep outside pulse 1, invalid/competing hardware macros, lossy export warnings, unsupported note effects, and mismatched UGE loop timing. Global volume, tracker panning, routines, jumps and tempo changes are forbidden until the mixer supports their register ownership. Use native volume envelopes rather than software-only shaping. The pinned uge2source converter emits only 32 instrument ticks, with a 5-bit jump field. Author macros of at most 31 ticks so a final-value hold is representable; later UGE rows and out-of-range jumps are rejected instead of silently truncating. These checks are guardrails; listening and emulator/hardware checks still matter.
+Validation rejects non-Game-Boy or wrong-channel instruments, missing voices, unequal channel lengths, notes outside C2ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Å“B7, incorrect 32-nibble wave tables, sweep outside pulse 1, invalid/competing hardware macros, lossy export warnings, unsupported note effects, and mismatched UGE loop timing. Global volume, tracker panning, routines, jumps and tempo changes are forbidden until the mixer supports their register ownership. Use native volume envelopes rather than software-only shaping. The pinned uge2source converter emits only 32 instrument ticks, with a 5-bit jump field. Author macros of at most 31 ticks so a final-value hold is representable; later UGE rows and out-of-range jumps are rejected instead of silently truncating. These checks are guardrails; listening and emulator/hardware checks still matter.
 
 ## hUGETracker editing
 

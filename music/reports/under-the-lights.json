@@ -1,0 +1,77 @@
+{
+  "source": "Actual Boytacean CGB emulation of the game ROM and official hUGEDriver 6.1.3",
+  "romSha256": "7182f5274f76d57020f99208c8f84921a000b385a4215a8b25c95260932866c4",
+  "ugeSha256": "2e0737985956d62324e184ce6d1d4c38073b2ca6e274deff61b5a719a7d3fd4c",
+  "id": "under_the_lights",
+  "requestedBpm": 128,
+  "hardwareBpm": 127.98750122058392,
+  "ticksPerRow": 7,
+  "rows": 896,
+  "loopFrames": 6272,
+  "seconds": 105.01025390625,
+  "orders": 56,
+  "patterns": 49,
+  "orderReferences": 224,
+  "ugeBytes": 118138,
+  "sourceSha256": "a440f9bd656a9ff1feb356ad5299691cd24a1b872988fa61e35d5293c51f0645",
+  "hardware": {
+    "file": "build\\music\\under_the_lights.hardware.wav",
+    "peak": 0.58331298828125,
+    "rms": 0.05880077047402582,
+    "seconds": 108.41539682539683,
+    "emulatorRawSampleFullScale": 48,
+    "frames": 6272,
+    "sampleRate": 44100,
+    "channels": 2,
+    "driverAverageCycles": 2637.9457908163267,
+    "driverWorstCycles": 6748,
+    "driverWorstPercentOfDoubleSpeedFrame": 4.804625199362041
+  },
+  "effects": {
+    "file": "build\\music\\under_the_lights.sfx-demo.wav",
+    "peak": 0.687469482421875,
+    "rms": 0.06075353752822207,
+    "seconds": 108.40834467120182,
+    "emulatorRawSampleFullScale": 48,
+    "frames": 6272,
+    "sampleRate": 44100,
+    "channels": 2,
+    "driverAverageCycles": 2632.846301020408,
+    "driverWorstCycles": 6748,
+    "driverWorstPercentOfDoubleSpeedFrame": 4.804625199362041
+  },
+  "memory": {
+    "romBytes": 262144,
+    "usedROMSectionsBytes": 247403,
+    "fixedBankBytes": 14400,
+    "staticRamEnd": 55453
+  },
+  "frameBudget": {
+    "frames": 1500,
+    "onWorst": 71012,
+    "offWorst": 67928,
+    "limit": 131328
+  },
+  "songROMBytes": 10890,
+  "validation": {
+    "command": "node tools/test.mjs",
+    "tests": 248,
+    "passed": 248,
+    "failed": 0
+  },
+  "role": "Tournament gameplay candidate",
+  "reference": {
+    "url": "https://www.youtube.com/watch?v=N8_4SpF4Huw&t=32s",
+    "identifiedTrack": "Night Ride - Aries Beats",
+    "approach": "Original notes and arrangement guided by broad synthwave groove and texture; no source audio included."
+  },
+  "articulation": {
+    "leadAttacksPerBar": 2.3214285714285716,
+    "leadFreeBars": 24
+  },
+  "limitations": [
+    "Physical GBC listening and subjective musical approval remain pending.",
+    "Native fixed tempo is ~128 BPM; reference track is 120 BPM.",
+    "Emulator sample-clock recording runs longer than the 105.010-second hardware-frame loop."
+  ]
+}

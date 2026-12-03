@@ -1,0 +1,92 @@
+# UNDER THE LIGHTS - original tournament gameplay loop.
+# Broad groove/texture reference: Night Ride by Aries Beats, around 0:32
+# in the supplied CFC compilation. New notes, harmony and arrangement; no samples.
+# 56 bars at native speed 7 (~128 BPM) = 105.010 seconds.
+song name "Under the Lights"
+song artist "PocketFutsal"
+song description "Tournament synthwave: driving bass, restrained hooks, breathing room and evolving drums"
+chip gameboy
+bpm 128
+import "local:instruments/stadium-80s.ins"
+
+inst court_mute type=pulse1 duty=25 env=gb:6,down,2
+inst rally_lead type=pulse1 duty=50 env=gb:7,down,3
+inst court_stab type=pulse2 duty=25 env=gb:4,down,1
+inst court_pad type=pulse2 duty=50 env=gb:1,down,0 vol_env=[1,1,1,2,2,2,3,3,3,4,4,4,4,4,3,3,3,3,2,2,2,2,1,1,1,0,0,0,0,0,0]
+inst court_hat type=noise gb:width=15 uge_note=C-8 env=gb:3,down,1 length=4
+inst court_snare type=noise gb:width=15 uge_note=D-7 env=gb:10,down,1
+
+pat space = . . . . . . . . . . . . . . . .
+
+# A: short midrange calls. Alternate a statement with groove-only bars.
+pat a_dm = D4 _ . . A3 _ . . . . C4 _ D4 _ . .
+pat a_bb = F4 _ _ _ D4 _ . . . . C4 _ . . . .
+pat a_f = C4 _ . . A3 _ . . F4 _ _ _ . . . .
+pat a_c = E4 _ _ _ D4 _ . . C4 _ . . . . . .
+pat ar_dm = . . D4 _ A3 _ . . C4 _ D4 _ . . . .
+pat ar_bb = D4 _ . . F4 _ _ _ . . D4 _ C4 _ . .
+pat ar_f = A3 _ . . C4 _ . . F4 _ _ _ . . . .
+pat ar_c = E4 _ . . C4 _ _ _ . . D4 _ E4 _ . .
+
+# Four-bar rise: Gm, Bb, C, A; a dominant pickup back into D minor.
+pat r_gm = . . D4 _ G4 _ _ _ F4 _ D4 _ . . . .
+pat r_bb = F4 _ _ _ D4 _ F4 _ G4 _ _ _ . . . .
+pat r_c = E4 _ . . D4 _ . . C4 _ D4 _ E4 _ . .
+pat r_a = C#4 _ _ _ E4 _ . . A3 _ . . . . E4 _
+
+# B: a restrained four-bar hook, repeated with accompaniment changes.
+pat h_dm = F4 _ _ _ E4 _ D4 _ . . D4 _ . . . .
+pat h_bb = D4 _ F4 _ G4 _ _ _ F4 _ D4 _ . . . .
+pat h_f = C4 _ _ _ F4 _ _ _ E4 _ C4 _ . . . .
+pat h_c = E4 _ D4 _ C4 _ _ _ . . A3 _ C4 _ . .
+
+# Pulse 2: offbeat chord tones and soft one-voice pad swells.
+pat st_dm = . . F3 _ . . A3 _ . . D4 _ . . A3 _
+pat st_bb = . . D3 _ . . F3 _ . . Bb3 _ . . F3 _
+pat st_f = . . A3 _ . . C4 _ . . F3 _ . . C4 _
+pat st_c = . . E3 _ . . G3 _ . . C4 _ . . G3 _
+pat pad_dm = D3 _ _ _ _ _ _ _ . . . . . . . .
+pat pad_bb = Bb3 _ _ _ _ _ _ _ . . . . . . . .
+pat pad_f = F3 _ _ _ _ _ _ _ . . . . . . . .
+pat pad_c = C4 _ _ _ _ _ _ _ . . . . . . . .
+pat pad_gm = G3 _ _ _ _ _ _ _ . . . . . . . .
+pat pad_a = A3 _ _ _ _ _ _ _ . . . . . . . .
+pat late_dm = . . . . D3 _ _ _ _ _ _ _ . . . .
+pat late_bb = . . . . Bb3 _ _ _ _ _ _ _ . . . .
+pat late_f = . . . . F3 _ _ _ _ _ _ _ . . . .
+pat late_c = . . . . C4 _ _ _ _ _ _ _ . . . .
+
+# Wave bass carries continuous momentum through lead gaps and borrowed SFX voices.
+# Even eighths, short gates and a few anticipations rather than a busy bass solo.
+pat b_dm = D2 . D2 . A2 . D3 . D2 . D2 . C3 . A2 .
+pat b_bb = Bb2 . Bb2 . F2 . Bb2 . Bb2 . Bb2 . A2 . F2 .
+pat b_f = F2 . F2 . C3 . F2 . F2 . F2 . E3 . C3 .
+pat b_c = C3 . C3 . G2 . C3 . C3 . C3 . Bb2 . G2 .
+pat bv_dm = D2 . D3 . A2 . C3 D3 . D2 . A2 . C3 A2 .
+pat bv_bb = Bb2 . Bb2 . F2 . A2 Bb2 . Bb2 . F2 . A2 F2 .
+pat bv_f = F2 . F3 . C3 . E3 F3 . F2 . C3 . E3 C3 .
+pat bv_c = C3 . C3 . G2 . Bb2 C3 . C3 . G2 . A2 G2 .
+pat b_gm = G2 . G2 . D3 . G2 . G2 . G2 . F3 . D3 .
+pat b_a = A2 . A2 . E3 . A2 . A2 . A2 . G2 . C#3 .
+
+# Single noise voice: hats alternate with kicks/snares. Fills mark phrase boundaries.
+pat d_intro = kick . . court_hat court_snare . court_hat . kick . . court_hat court_snare . court_hat .
+pat d_drive = kick . court_hat . court_snare . court_hat . kick . court_hat kick court_snare . court_hat .
+pat d_push = kick . court_hat kick court_snare . court_hat . kick . court_hat . court_snare . court_hat court_hat
+pat d_half = kick . court_hat . . . court_hat . court_snare . court_hat . kick . court_hat .
+pat d_open = kick . open_hat . court_snare . court_hat . kick . court_hat kick court_snare . court_hat .
+pat d_fill = kick . court_hat . court_snare . court_hat . kick . tom . court_snare tom tom court_hat
+pat d_turn = kick . court_hat . court_snare . court_hat kick kick . tom court_hat court_snare . tom open_hat
+pat d_out = kick . court_hat . court_snare . . . kick . court_hat . court_snare . . .
+
+# Intro 4 / Drive 8 / Rise 4 / Lift 8 / Drive return 8 / Open court 4 /
+# Lift return 8 / Home stretch 8 / Outro 4. The beat keeps moving throughout.
+seq lead = space space space space a_dm a_bb a_f a_c space space space space r_gm r_bb r_c r_a h_dm:inst(rally_lead) h_bb h_f h_c h_dm:inst(rally_lead) h_bb h_f h_c ar_dm:inst(court_mute) ar_bb ar_f ar_c space space space space space space space space h_dm:inst(rally_lead) h_bb h_f h_c h_dm:inst(rally_lead) h_bb h_f h_c a_dm:inst(court_mute) a_bb a_f a_c space space space space space space space space
+seq texture = pad_dm pad_bb pad_f pad_c st_dm:inst(court_stab) st_bb st_f st_c pad_dm:inst(court_pad) pad_bb pad_f pad_c pad_gm pad_bb pad_c pad_a st_dm:inst(court_stab) st_bb st_f st_c pad_dm:inst(court_pad) pad_bb pad_f pad_c st_dm:inst(court_stab) st_bb st_f st_c late_dm:inst(court_pad) late_bb late_f late_c pad_dm pad_bb pad_f pad_c st_dm:inst(court_stab) st_bb st_f st_c pad_dm:inst(court_pad) pad_bb pad_f pad_c st_dm:inst(court_stab) st_bb st_f st_c late_dm:inst(court_pad) late_bb late_f late_c pad_dm pad_bb pad_f pad_c
+seq bass = b_dm b_bb b_f b_c b_dm b_bb b_f b_c b_dm b_bb b_f b_c b_gm b_bb b_c b_a bv_dm bv_bb bv_f bv_c bv_dm bv_bb bv_f bv_c b_dm b_bb b_f b_c bv_dm bv_bb bv_f bv_c b_dm b_bb b_f b_c bv_dm bv_bb bv_f bv_c bv_dm bv_bb bv_f bv_c b_dm b_bb b_f b_c bv_dm bv_bb bv_f bv_c b_dm b_bb b_f b_c
+seq drums = d_intro d_intro d_drive d_fill d_drive d_drive d_push d_fill d_drive d_push d_drive d_fill d_drive d_push d_push d_turn d_open d_drive d_push d_fill d_drive d_push d_drive d_turn d_drive d_drive d_push d_fill d_drive d_push d_drive d_fill d_half d_half d_drive d_fill d_open d_drive d_push d_fill d_drive d_push d_drive d_turn d_drive d_push d_drive d_fill d_open d_drive d_push d_fill d_out d_out d_intro d_intro
+
+channel 1 => inst court_mute seq lead
+channel 2 => inst court_pad seq texture
+channel 3 => inst rubber_bass seq bass
+channel 4 => inst kick seq drums

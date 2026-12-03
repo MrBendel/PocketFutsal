@@ -108,3 +108,16 @@ test('expanded MIDI arrangement swells the background pulse and changes verse/ch
  const chorus=(t.midiReference.chorusStarts[0]+2)*t.ticksPerRow+1;
  e.idle(chorus-e.v('music_frame','u16'));assert.equal(e.read8(0xff11)&0xc0,0x80,'chorus uses fuller 50% duty');
 });
+
+
+test('tournament cue keeps the bass moving through genuine lead breaks',()=>{
+ const t=PLAN.tracks.find(t=>t.id==='under_the_lights'),{song}=compileTrack(t,{compile:false});
+ const lead=song.channels.find(c=>c.id===1).events,bass=song.channels.find(c=>c.id===3).events;
+ let quietBars=0;
+ for(let row=0;row<t.rows;row+=16){
+  if(lead.slice(row,row+16).every(e=>e.type==='rest'))quietBars++;
+  assert.ok(bass.slice(row,row+16).some(e=>e.type==='note'),'bass anchors bar '+(row/16+1));
+ }
+ assert.ok(quietBars>=8,'instrumental passages give the foreground melody room to breathe');
+ assert.ok(t.rows*t.ticksPerRow/59.7275>100,'a developed tournament loop');
+});
