@@ -1,0 +1,76 @@
+# FIND YOUR STRIDE — original response to the user's six-bar MIDI sketch.
+# Phrase guidance: repeated midrange notes, quarter-note bass, two-bar verse
+# statements and a four-bar chorus. New melody and harmonic arrangement.
+# 28 bars at native speed 7 (~128 BPM); lead G3-G4, never a high continuous solo.
+song name "Find Your Stride"
+song artist "PocketFutsal"
+song description "Grounded sports-pop groove: short midrange calls, steady bass and space between phrases"
+chip gameboy
+bpm 128
+import "local:instruments/stadium-80s.ins"
+
+# Track-local gentle patches keep the existing tracks' instrument tables unchanged.
+inst training_lead type=pulse1 duty=50 env=gb:8,down,3
+inst training_reply type=pulse2 duty=25 env=gb:5,down,1
+inst soft_hat type=noise gb:width=15 uge_note=C-8 env=gb:3,down,1 length=4
+
+# One full bar of lead silence is a real arrangement choice, not a missing part.
+pat space = . . . . . . . . . . . . . . . .
+pat intro_g = . . . . D4 _ . . B3 _ . . . . . .
+pat intro_d = . . . . A3 _ . . . . . . . . A3 _
+
+# Verse: a two-bar statement, repeated with a small response and plenty of space.
+pat v_g = D4 _ . . D4 _ . . . . . . B3 _ . .
+pat v_c = E4 _ . . . . G3 _ . . . . . . . .
+pat v_e = B3 _ . . B3 _ . . . . . . G3 _ . .
+pat v_d = A3 _ . . . . C4 _ . . . . . . . .
+
+# Chorus: four-bar hook. Repeated notes carry rhythm; the gaps carry the groove.
+pat c_g = B3 _ B3 _ D4 _ _ _ D4 _ _ _ . . . .
+pat c_c = E4 _ _ _ E4 _ _ _ D4 _ C4 _ . . . .
+pat c_e = B3 _ _ _ D4 _ D4 _ E4 _ _ _ . . . .
+pat c_d = D4 _ _ _ C4 _ A3 _ . . . . . . A3 _
+pat c_g2 = B3 _ B3 _ D4 _ _ _ E4 _ D4 _ . . . .
+pat c_d2 = C4 _ _ _ A3 _ _ _ D4 _ _ _ . . . .
+
+# The last chorus lifts only a few notes, without changing into a running solo.
+pat lift_g = D4 _ D4 _ G4 _ _ _ E4 _ D4 _ . . . .
+pat lift_c = E4 _ _ _ G4 _ _ _ E4 _ C4 _ . . . .
+pat lift_e = E4 _ _ _ D4 _ D4 _ B3 _ _ _ . . . .
+pat last_d = C4 _ _ _ A3 _ _ _ D4 _ _ _ . . . .
+
+# Pulse 2 answers during lead gaps. No constant arpeggio under every melody note.
+pat reply_g = . . . . . . . . . . . . G3 _ B3 _
+pat reply_c = . . . . . . . . . . . . G3 _ C4 _
+pat reply_e = . . . . . . . . . . . . E3 _ G3 _
+pat reply_d = . . . . . . . . . . D3 _ . . . .
+pat soft_g = G3 _ . . . . . . . . . . B3 _ . .
+pat soft_c = C4 _ . . . . . . . . . . G3 _ . .
+pat soft_e = E3 _ . . . . . . . . . . G3 _ . .
+pat soft_d = D3 _ . . . . . . . . . . A3 _ . .
+
+# Wave bass: short grounded quarter-note pulses, with one pickup at a phrase end.
+pat bass_g = G2 _ . . G2 _ . . G2 _ . . G2 _ . .
+pat bass_c = C3 _ . . C3 _ . . C3 _ . . C3 _ . .
+pat bass_e = E2 _ . . E2 _ . . E2 _ . . E2 _ . .
+pat bass_d = D3 _ . . D3 _ . . D3 _ . . D3 _ . .
+pat bass_turn = D3 _ . . D3 _ . . A2 _ . . D3 _ A2 _
+pat bass_g_lift = G2 _ . . G2 _ . . D3 _ . . G2 _ . .
+pat bass_c_lift = C3 _ . . C3 _ . . G2 _ . . C3 _ . .
+
+# Restrained single-noise-channel backbeat; fills appear at section boundaries.
+pat beat = kick . soft_hat . snare . soft_hat . kick . soft_hat . snare . soft_hat .
+pat push = kick . soft_hat . snare . soft_hat kick kick . soft_hat . snare . soft_hat .
+pat light = kick . . . snare . soft_hat . kick . . . snare . soft_hat .
+pat fill = kick . soft_hat . snare . soft_hat . kick . soft_hat . snare . tom soft_hat
+
+# Four bars in, four-bar verse, two chorus statements, four-bar break, final chorus.
+seq lead = space space intro_g intro_d v_g v_c v_e v_d c_g c_c c_e c_d c_g2 c_c c_e c_d2 space space v_e v_d c_g c_c c_e c_d lift_g lift_c lift_e last_d
+seq replies = soft_g soft_c soft_e soft_d reply_g reply_c reply_e reply_d reply_g reply_c reply_e reply_d reply_g reply_c reply_e reply_d soft_e soft_c reply_e reply_d reply_g reply_c reply_e reply_d reply_g reply_c reply_e reply_d
+seq bass = bass_g bass_c bass_e bass_turn bass_g bass_c bass_e bass_turn bass_g bass_c bass_e bass_d bass_g bass_c bass_e bass_turn bass_e bass_c bass_e bass_turn bass_g bass_c bass_e bass_d bass_g_lift bass_c_lift bass_e bass_turn
+seq drums = light light beat fill light light beat fill beat beat push beat beat beat push fill light light light fill beat beat push beat push beat push fill
+
+channel 1 => inst training_lead seq lead
+channel 2 => inst training_reply seq replies
+channel 3 => inst rubber_bass seq bass
+channel 4 => inst kick seq drums

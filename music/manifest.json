@@ -91,6 +91,43 @@
           448
         ]
       ]
+    },
+    {
+      "id": "find_your_stride",
+      "source": "find-your-stride.bax",
+      "title": "Find Your Stride",
+      "rows": 448,
+      "ticksPerRow": 7,
+      "minSeconds": 45,
+      "maxSeconds": 60,
+      "description": "Original groove study guided by the MIDI reference: a lower G3-G4 lead, repeated-note hooks, steady bass and real gaps between phrases.",
+      "sections": [
+        [
+          "Settle in",
+          0,
+          64
+        ],
+        [
+          "Verse",
+          64,
+          128
+        ],
+        [
+          "Chorus",
+          128,
+          256
+        ],
+        [
+          "Breathing room",
+          256,
+          320
+        ],
+        [
+          "Final chorus",
+          320,
+          448
+        ]
+      ]
     }
   ]
 }
