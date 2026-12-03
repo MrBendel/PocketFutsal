@@ -1,6 +1,6 @@
 {
   "source": "Actual Boytacean CGB emulation of the game ROM and official hUGEDriver 6.1.3",
-  "romSha256": "95a0a7cf098bf48783f6629b13c674839f0f5a4c2712730dbdf066983709d0a0",
+  "romSha256": "ef6fd351a0679fa50391df4128353fedd3d03abc20677d15a4fd3a061c89dc1d",
   "ugeSha256": "4d5d5e451e1e07f435735997c09dc7af55736550d486da420504e117b62b2e39",
   "id": "stride_midi_melody",
   "requestedBpm": 128,
@@ -42,22 +42,22 @@
   },
   "memory": {
     "romBytes": 262144,
-    "usedROMSectionsBytes": 235980,
+    "usedROMSectionsBytes": 236364,
     "fixedBankBytes": 14375,
-    "staticRamEnd": 55449
+    "staticRamEnd": 55453
   },
   "frameBudget": {
     "frames": 1500,
-    "onWorst": 69988,
-    "offWorst": 65344,
+    "onWorst": 71012,
+    "offWorst": 67928,
     "limit": 131328
   },
   "songROMBytes": 9680,
   "validation": {
     "fullSuite": {
       "command": "node tools/test.mjs",
-      "tests": 243,
-      "passed": 243,
+      "tests": 244,
+      "passed": 244,
       "failed": 0
     },
     "referenceParity": {
