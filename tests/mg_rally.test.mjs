@@ -57,7 +57,8 @@ test('VS CPU: the match plays it (the AI against the CPU) inside the frame budge
   assert.ok(touches >= 3, `a rally (${touches} touches)`);
   assert.ok(peak < FRAME_LIMIT, `peak ${peak} < ${FRAME_LIMIT}`);
   // 4-0 up, and the next to you.
-  e.until((ee) => ee.v('goal_timer') === 0 && ee.v('phase') !== PHASE_RALLY, 2000, 'between points');
+  // (Your serve: the CPU's idle from here, and wouldn't serve.)
+  e.until((ee) => ee.v('goal_timer') === 0 && ee.v('phase') !== PHASE_RALLY && ee.v('server') === YOU, 8000, 'between points, your serve');
   e.write8(e.symbols.addr('score'), 4);
   e.write8(e.symbols.addr('score') + 1, 0);
   e.write8(e.symbols.addr('cpu_idle'), 1);

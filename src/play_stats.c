@@ -1,0 +1,61 @@
+#pragma bank 255
+// The players' stats turned into the match's numbers, once as it starts (out of
+// play.c's bank, full). The levels and what they move: play.c's "the players' stats".
+#include <gb/gb.h>
+#include "game.h"
+#include "play_stats.h"
+
+extern int8_t pl_top[2], pl_rise[2], pl_pace[2], cpu_calm;
+extern uint8_t pl_accel[2], pl_grip[2], pl_fire_meet[2], pl_aim_in[2], pl_wide[2], pl_true[2];
+
+static const int8_t speed_top[8] = { 16, 18, 20, 22, 24, 26, 28, 30 };  // yours (SPEED_YOU at the middle)
+static const int8_t speed_rise[8] = { -6, -4, -2, 0, 2, 4, 6, 8 };   // sixteenths a frame
+// Speed's recovery (2026-12-02, "one of the things that makes Mario Tennis feel
+// challenging early on is speed and recovery are low so early games are slow and
+// deliberate"): frames stood still after a strike's pose (14 frames, a kick), or,
+// past the middle, taken off the pose.
+static const int8_t speed_recover[8] = { 12, 8, 4, 0, -2, -3, -4, -5 };
+static const int8_t control_meet[8] = { 6, 4, 2, 0, -1, -2, -3, -4 }; // + FIRE_MEET(_YOU)
+// Control's reach to the sidelines (2026-11-27, playtest: "if you're a player that has
+// maxed out control, you should be able to hit shots right to the line"): how far
+// inside them a strike can be aimed, the sharpest angle it takes, and how true across
+// it flies (quarters: none at the middle, where a strike lands short of its aim, ~10%,
+// a curve more; all of it at the top, landing within a few px of the line).
+// (2026-11-29, playtest: "on the right and aiming right, I can't hit to the line, it
+// goes almost straight": it was aimed 16 px inside at the middle, from where you
+// stood, at most half its length across. Now LEFT and RIGHT aim at the line, 8 px
+// inside at the middle, as much as three quarters of its length across.)
+static const uint8_t control_aim_in[8] = { 20, 16, 12, 8, 6, 4, 2, 1 };
+static const uint8_t control_wide[8] = { 5, 5, 6, 6, 7, 8, 9, 10 };  // fc_wide, eighths: 6 at the middle
+static const uint8_t control_true[8] = { 0, 0, 0, 0, 1, 2, 3, 4 };
+// Power (2026-11-28, after measuring Mario Tennis: its drives cross in about 66 frames
+// on Easy, ours 54): how fast a player's drives, headers and serves go, in 64ths up or
+// down (rally heat on top). The difficulty (fn_pace, the title's Futnet option) moves
+// the CPU's Power two levels: Casual's drives cross in about Mario Tennis's time,
+// Expert's an eighth faster than Normal (the old fixed tuning). Lobs, drop shots,
+// curves (their arcs and bends are timed), slams and gold aren't touched.
+static const int8_t power_pace[8] = { -18, -12, -6, 0, 4, 8, 12, 16 };
+
+void stats_apply(void) BANKED {
+    for (uint8_t i = 0; i < 2; i++) {
+        uint8_t s = pl_speed_lv[i], c = pl_control_lv[i];
+        if (s < 1 || s > 8) s = STAT_MID;
+        if (c < 1 || c > 8) c = STAT_MID;
+        pl_top[i] = speed_top[s - 1] - (i ? SPEED_YOU - SPEED_CPU : 0);
+        pl_rise[i] = speed_rise[s - 1];
+        pl_recover[i] = speed_recover[s - 1];
+        pl_lag[i] = 0;
+        pl_fire_meet[i] = (i ? FIRE_MEET : FIRE_MEET_YOU) + control_meet[c - 1];
+        pl_aim_in[i] = control_aim_in[c - 1];
+        pl_wide[i] = control_wide[c - 1];
+        pl_true[i] = control_true[c - 1];
+        int8_t p = (int8_t)pl_power_lv[i];
+        if (p < 1 || p > 8) p = STAT_MID;
+        if (i == SIDE_CPU) p += ((int8_t)fn_pace - 1) << 1;
+        pl_pace[i] = power_pace[p < 1 ? 0 : p > 8 ? 7 : p - 1];
+        pl_accel[i] = ACCEL;
+        pl_grip[i] = GRIP;
+    }
+    cpu_calm = PRESSURE_FREE + (int8_t)((pl_control_lv[SIDE_CPU] - STAT_MID) << 2);
+    if (pl_control_lv[SIDE_CPU] < 1 || pl_control_lv[SIDE_CPU] > 8) cpu_calm = PRESSURE_FREE;
+}
