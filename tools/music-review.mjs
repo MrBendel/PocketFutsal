@@ -50,3 +50,12 @@ writeChanged(path.join(ROOT,'build','music',`${id}.hardware.json`),JSON.stringif
 console.log(JSON.stringify({review:path.join(ROOT,'build','music',`${id}.hardware.json`),memory:metrics.memory,delta:metrics.delta,frameBudget:metrics.frameBudget,songROMBytes:metrics.songROMBytes}));
 
 }
+
+// A short native APU audition, without music, so a noisy SFX can be judged directly.
+const applause=bootToTitle(),chunks=[];
+applause.write8(applause.symbols.addr('music_command'),2);applause.idle(3);applause.audio();
+applause.write8(applause.symbols.addr('music_effect'),16);
+applause.write8(applause.symbols.addr('music_command'),3);
+for(let f=0;f<100;f++){applause.idle();chunks.push(applause.audio().samples.slice());}
+const pcm=Float32Array.from(chunks.flatMap(c=>Array.from(c)),n=>n/48),settings=applause.audio();
+console.log(JSON.stringify({applause:writeWav(path.join(ROOT,'build','music','score-applause.wav'),pcm,settings.rate,settings.channels)}));

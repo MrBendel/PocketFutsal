@@ -49,13 +49,18 @@ static const Step pip3[] = {{2, 0, DUTY50, 0x81, P(1899)}, {4, 0, DUTY50, 0x61, 
 static const Step ready[] = {  // full: up four notes, the last held
     {3, 0, DUTY50, 0xA1, P(1798)}, {3, 0, DUTY50, 0xA1, P(1849)}, {3, 0, DUTY50, 0xB1, P(1899)}, {16, 0, DUTY50, 0xC3, P(1949)}};
 
-// Uneven broadband clap clusters, then a soft crowd tail. No sampled audio.
+// Papery transients with a short lower body, separated by real silence. The old
+// low-clock, constantly retriggered noise read as a rolling hiss, not hands.
+// 15-bit noise throughout: faster clocks give claps bite without a pitched buzz.
+#define CLAP(v, body, gap, clock) \
+    {2,0,0,((v)<<4)|1,clock,0}, \
+    {1,0,0,((body)<<4)|1,0x23,0}, \
+    {gap,0,0,0x08,0x23,0} // zero volume, DAC stays on during the gap
 static const Step applause[] = {
-    {3,0,0,0xB1,0x42,0},{4,0,0,0x61,0x53,0},{2,0,0,0xD1,0x32,0},
-    {5,0,0,0x71,0x43,0},{3,0,0,0xA1,0x41,0},{6,0,0,0x62,0x54,0},
-    {2,0,0,0xC1,0x33,0},{5,0,0,0x72,0x43,0},{4,0,0,0xA1,0x42,0},
-    {7,0,0,0x62,0x53,0},{3,0,0,0x91,0x32,0},{8,0,0,0x52,0x44,0},
-    {4,0,0,0x71,0x42,0},{16,0,0,0x43,0x53,0}};
+    CLAP(10,5,4,0x13), CLAP(8,4,2,0x12), CLAP(11,5,6,0x13),
+    CLAP(7,3,2,0x14), CLAP(9,4,5,0x12), CLAP(8,4,4,0x13),
+    CLAP(6,3,3,0x14), CLAP(7,3,6,0x13), CLAP(5,2,5,0x12),
+    CLAP(4,2,5,0x14)}; // 72 frames, tapering into space rather than a noise wash
 static const Step slam_rise[] = {
     {6,0,DUTY25,0x92,P(1450)},{6,0,DUTY25,0xA2,P(1700)},
     {6,0,DUTY50,0xC2,P(1849)},{6,0,DUTY50,0xE2,P(1949)}};

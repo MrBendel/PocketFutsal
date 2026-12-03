@@ -21,7 +21,7 @@ const server=http.createServer((req,res)=>{
   }
   if(req.method!=='GET'){res.writeHead(405);return res.end();}
   if(parts[0]==='audio'){
-   const name=parts[1]??'';if(!PLAN.tracks.some(t=>[`${t.id}.preview.wav`,`${t.id}.hardware.wav`,`${t.id}.sfx-demo.wav`,...[1,2,3,4].map(ch=>`${t.id}.ch${ch}.wav`)].includes(name))){res.writeHead(404);return res.end();}return file(res,path.join(ROOT,'build','music',name));
+   const name=parts[1]??'';if(name!=='score-applause.wav'&&!PLAN.tracks.some(t=>[`${t.id}.preview.wav`,`${t.id}.hardware.wav`,`${t.id}.sfx-demo.wav`,...[1,2,3,4].map(ch=>`${t.id}.ch${ch}.wav`)].includes(name))){res.writeHead(404);return res.end();}return file(res,path.join(ROOT,'build','music',name));
   }
   if(parts[0]==='files'){
    const name=parts[1],track=PLAN.tracks.find(t=>[`${t.id}.bax`,`${t.id}.uge`].includes(name));

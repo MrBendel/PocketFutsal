@@ -8,6 +8,16 @@ const put=(e,n,v)=>e.write8(e.symbols.addr(n),v);
 function audition(trackIndex=0){const e=bootToTitle().idle(20);put(e,'music_selected',trackIndex);put(e,'music_command',1);e.idle();return e;}
 function effect(e,id){put(e,'music_effect',id);put(e,'music_command',3);e.idle();}
 
+test('applause has separated clap attacks and a quieter finish rather than continuous noise',()=>{
+ const e=bootToTitle();put(e,'music_command',2);e.idle(3);effect(e,16);
+ const levels=[];
+ while(e.v('sfx_busy')&4){levels.push(e.read8(0xff21)>>4);e.idle();assert.ok(levels.length<=73,'crowd releases its channel promptly');}
+ const attacks=levels.filter((v,i)=>v>0&&(i===0||levels[i-1]===0));
+ assert.ok(attacks.length>=8,'distinct claps survive the native stepper');
+ assert.ok(levels.filter(v=>v===0).length>=24,'audible space between clap clusters');
+ assert.ok(attacks.at(-1)<attacks[0],'crowd tapers off');
+});
+
 test('scene music starts automatically, carries through menus, changes for both sports, and respects mute',()=>{
  const menu=PLAN.tracks.findIndex(t=>t.id==='stride_midi_melody'),match=PLAN.tracks.findIndex(t=>t.id==='under_the_lights');
  const e=bootToTitle();assert.equal(e.v('music_selected'),menu);assert.equal(e.v('music_active'),1);
@@ -31,7 +41,7 @@ test('ROM mix reduces music without changing the editable master or cutting off 
 });
 
 test('crowd claps and slam effects retain full volume and give borrowed channels back',()=>{
- const e=audition(4);effect(e,16);assert.equal(e.v('music_sfx_mask'),8);assert.equal(e.read8(0xff21),0xb1);
+ const e=audition(4);effect(e,16);assert.equal(e.v('music_sfx_mask'),8);assert.equal(e.read8(0xff21),0xa1);
  const count=e.v('sfx_played','u16');effect(e,1);assert.equal(e.v('sfx_played','u16'),count,'a kick cannot cut off the crowd');
  e.idle(80);assert.equal(e.v('music_sfx_mask'),0);
  effect(e,17);assert.equal(e.read8(0xff12),0x92);assert.equal(e.v('music_sfx_mask'),1);
