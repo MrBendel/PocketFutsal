@@ -54,6 +54,43 @@
           512
         ]
       ]
+    },
+    {
+      "id": "rise_together",
+      "source": "rise-together.bax",
+      "title": "Rise Together",
+      "rows": 448,
+      "ticksPerRow": 7,
+      "minSeconds": 45,
+      "maxSeconds": 60,
+      "description": "Original bright 80s arena-pop anthem; D major, warm reed lead, offbeat chord stabs and a soaring brass chorus.",
+      "sections": [
+        [
+          "Spark",
+          0,
+          64
+        ],
+        [
+          "Determination",
+          64,
+          192
+        ],
+        [
+          "Open chorus",
+          192,
+          320
+        ],
+        [
+          "Breath",
+          320,
+          384
+        ],
+        [
+          "Final lift",
+          384,
+          448
+        ]
+      ]
     }
   ]
 }

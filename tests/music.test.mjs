@@ -4,25 +4,25 @@ import fs from 'node:fs';
 import {bootToTitle,startGame,served,FRAME_LIMIT} from './helpers.mjs';
 import {PLAN,compileTrack,validateModel} from '../tools/music.mjs';
 const put=(e,n,v)=>e.write8(e.symbols.addr(n),v);
-function audition(){const e=bootToTitle().idle(20);put(e,'music_command',1);e.idle();return e;}
+function audition(trackIndex=0){const e=bootToTitle().idle(20);put(e,'music_selected',trackIndex);put(e,'music_command',1);e.idle();return e;}
 function effect(e,id){put(e,'music_effect',id);put(e,'music_command',3);e.idle();}
 
-test('music sources resolve to four legal voices, a native tempo, equal loop lengths and repeatable UGE',()=>{
- const track=PLAN.tracks[0],a=compileTrack(track,{compile:false}),b=compileTrack(track,{compile:false});
+for(const track of PLAN.tracks)test('music sources resolve to four legal voices, a native tempo, equal loop lengths and repeatable UGE: '+track.title,()=>{
+ const a=compileTrack(track,{compile:false}),b=compileTrack(track,{compile:false});
  assert.equal(a.summary.ugeSha256,b.summary.ugeSha256);
- assert.equal(a.summary.loopFrames,3072);assert.ok(a.summary.seconds>45&&a.summary.seconds<60);
+ assert.equal(a.summary.loopFrames,track.rows*track.ticksPerRow);assert.ok(a.summary.seconds>45&&a.summary.seconds<60);
  assert.ok(a.summary.patterns<a.summary.orderReferences,'repeated patterns are shared');
  const invalid=structuredClone(a.song);invalid.channels[0].events[0].token='C1';assert.throws(()=>validateModel(invalid,track),/Out-of-range/);
  const wave=structuredClone(a.song);wave.insts.rubber_bass.wave='[0,1]';assert.throws(()=>validateModel(wave,track),/32 nibbles/);
  const fx=structuredClone(a.song);fx.channels[0].events[0].effects=[{type:'retrig',params:[2]}];assert.throws(()=>validateModel(fx,track),/Unsupported/);
 });
 
-test('music loops in the actual driver twice with all four voices and bank restoration',()=>{
- const e=audition(),driver=e.symbols.get('hUGE_dosound'),mute=e.symbols.addr('hUGE_mute_mask');
+for(const [trackIndex,track] of PLAN.tracks.entries())test('music loops in the actual driver twice with all four voices and bank restoration: '+track.title,()=>{
+ const e=audition(trackIndex),driver=e.symbols.get('hUGE_dosound'),mute=e.symbols.addr('hUGE_mute_mask');
  assert.equal(driver.bank,0,'established driver is always visible');
  assert.ok(e.v('music_bank')>0,'song lives in a switchable ROM bank');
  let heard=0;
- for(let i=1;i<6144;i++){e.idle();heard|=e.read8(0xff26)&15;}
+ for(let i=1;i<track.rows*track.ticksPerRow*2;i++){e.idle();heard|=e.read8(0xff26)&15;}
  assert.equal(e.v('music_loops','u16'),2);assert.equal(e.v('music_frame','u16'),0);assert.equal(heard,15);
  // These offsets are pinned hUGEDriver 6.1.3's RAM layout (see vendored asm).
  assert.equal(e.read8(mute+2),0,'driver tick wrapped');assert.equal(e.read8(mute+5),0,'driver row wrapped');assert.equal(e.read8(mute+6),0,'driver order wrapped');

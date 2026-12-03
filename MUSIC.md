@@ -48,6 +48,12 @@ Set `GBDK_HOME` to GBDK 4.5.0, as for normal game builds. The pinned converter i
 
 BeatBax CLI is pinned to 0.6.2 and engine to 0.28.0. Do not upgrade either silently: regenerate UGE, inspect warnings, listen, rerun playback tests, review converter and driver hashes.
 
+## Rise Together
+
+`music/rise-together.bax` is a second original audition: bright D-major 80s arena pop with a warm reed lead, clipped offbeat chord stabs and an open brass chorus. The broad reference is the uplifting training-montage energy of Man in Motion; no melody, lyrics or source recording is quoted. Form: Spark (4 bars), Determination (8), Open chorus (8), Breath (4), Final lift (4). At native speed 7 it runs 128 BPM / 52.505 seconds. Use `#rise_together` on the Soundcheck URL to open it directly.
+
+`npm run music:record` records every catalog track; pass a track id to record just one.
+
 ## Compose intentionally
 
 Second Wind is an original E-minor sports-action anthem inspired by the energy of 1980s training montages. It does not quote a film melody. Its 32 bars develop a hook through ignition (4), main hook (8), lifted chorus (8), half-time bridge (4), and final push (8), with a dominant pickup into the loop. Target tempo 149 BPM quantizes to speed 6 / 149.319 BPM on GBC: 512 rows, 3072 frames, 51.4336 seconds.
@@ -56,7 +62,7 @@ Use the existing BAX as a complete syntax example. Import the shared kit with `i
 
 The kit supplies brass/guitar leads, a pulse-1 sweep riser, power-fifth accompaniment and major/minor arpeggios, rubber/metallic bass and an air pad, plus kick/snare/closed/open hat/tom. Duty macros, pitch attacks, native envelopes, arpeggios and sparse vibrato provide movement. Keep the core rhythm recognizable if a lead, harmony or drum voice is briefly borrowed by a game effect.
 
-Each manifest entry needs a unique C-safe id, source filename, rows, ticksPerRow, allowed duration, title and description. Optional sections are `[name,startRow,endRow]`. Rebuild the catalog; generated bank relocations and track-selection code follow manifest order. Keep each compiled song under one 16 KiB bank; the linker enforces bank fit. Current song is 11,712 bytes and is autobanked rather than assigned a hardcoded ROM bank.
+Each manifest entry needs a unique C-safe id, source filename, rows, ticksPerRow, allowed duration, title and description. Optional sections are `[name,startRow,endRow]`. Rebuild the catalog; generated bank relocations and track-selection code follow manifest order. Keep each compiled song under one 16 KiB bank; the linker enforces bank fit. Second Wind's initial measured build was 11,712 bytes; recheck each revision. Songs are autobanked rather than assigned hardcoded ROM banks.
 
 Validation rejects non-Game-Boy or wrong-channel instruments, missing voices, unequal channel lengths, notes outside C2–B7, incorrect 32-nibble wave tables, sweep outside pulse 1, invalid/competing hardware macros, lossy export warnings, unsupported note effects, and mismatched UGE loop timing. Global volume, tracker panning, routines, jumps and tempo changes are forbidden until the mixer supports their register ownership. Use native volume envelopes rather than software-only shaping. These checks are guardrails; listening and emulator/hardware checks still matter.
 

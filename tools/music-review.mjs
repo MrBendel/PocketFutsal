@@ -6,12 +6,14 @@ import assert from 'node:assert/strict';
 import {build,checkBank0,checkRam} from './build.mjs';
 import {ROOT,PLAN,writeWav,writeChanged,compileTrack} from './music.mjs';
 import {boot,bootToTitle,settle,startGame,served,TITLE} from '../tests/helpers.mjs';
-const args=process.argv.slice(2),id=args.find(a=>!a.startsWith('--'))??PLAN.tracks[0].id;
-const track=PLAN.tracks.find(t=>t.id===id);assert.ok(track,'Unknown track');
+const args=process.argv.slice(2),selectedId=args[0]&&!args[0].startsWith('--')?args[0]:null;
+const tracks=selectedId?PLAN.tracks.filter(t=>t.id===selectedId):PLAN.tracks;assert.ok(tracks.length,'Unknown track');
 assert.ok(build({quiet:true}).ok,'Game build failed');
-const summary=compileTrack(track).summary;
+
 const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
 const rom=path.join(ROOT,'build','pocketfutsal.gb'),romSha256=sha(fs.readFileSync(rom));
+for(const track of tracks){
+const id=track.id,summary=compileTrack(track).summary;
 function record(withEffects){
  const e=bootToTitle().idle(20),entry=e.symbols.addr('hUGE_dosound'),chunks=[],cycles=[];
  e.write8(e.symbols.addr('music_selected'),PLAN.tracks.indexOf(track));
@@ -46,3 +48,5 @@ const baseAt=args.indexOf('--baseline');if(baseAt>=0){const file=path.resolve(ar
 const object=path.join(ROOT,'build','obj',`gen__music_${id}.o`);if(fs.existsSync(object))metrics.songROMBytes=[...fs.readFileSync(object,'utf8').matchAll(/^A _CODE_\d+ size ([0-9a-f]+)/gim)].reduce((n,m)=>n+parseInt(m[1],16),0);
 writeChanged(path.join(ROOT,'build','music',`${id}.hardware.json`),JSON.stringify(metrics,null,2)+'\n');
 console.log(JSON.stringify({review:path.join(ROOT,'build','music',`${id}.hardware.json`),memory:metrics.memory,delta:metrics.delta,frameBudget:metrics.frameBudget,songROMBytes:metrics.songROMBytes}));
+
+}

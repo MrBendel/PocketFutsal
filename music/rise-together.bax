@@ -1,0 +1,94 @@
+# RISE TOGETHER — original bright 80s sports-pop anthem.
+# Broad palette inspiration only: no borrowed melody, lyrics or source audio.
+# D major / B minor, 28 bars, hUGE speed 7 (~127.99 BPM), ~52.51 seconds.
+song name "Rise Together"
+song artist "PocketFutsal"
+song description "Bright arena-pop training anthem: ignition, determination, open chorus, breath and final lift"
+chip gameboy
+bpm 128
+import "local:instruments/stadium-80s.ins"
+
+# Lead: conversational pickup, clipped replies, then longer chorus arcs.
+# Opening four bars introduce the hook's rhythm with space around it.
+pat i1 = . . A4 D5 _ _ F#5 _ E5 _ . D5 _ _ . .
+pat i2 = . . E5 C#5 _ _ B4 _ A4 _ . E5 _ _ . .
+pat i3 = . . F#5 B5 _ _ A5 _ F#5 _ . D5 _ _ . .
+pat i4 = G5 _ D5 _ B4 _ . D5 E5 _ _ . A4 _ C#5 _
+
+# Determination: the motif makes two different answers over D-A-Bm-G.
+pat v1 = . A4 D5 _ F#5 _ _ E5 D5 _ A4 _ . F#4 A4 _
+pat v2 = C#5 _ _ E5 . C#5 B4 _ A4 _ _ . E5 _ C#5 _
+pat v3 = F#5 _ . D5 B4 _ D5 _ F#5 _ A5 _ F#5 _ _ .
+pat v4 = G5 _ . D5 B4 _ D5 _ E5 _ _ D5 B4 _ . .
+pat v5 = . A4 D5 _ F#5 _ A5 _ E5 _ _ D5 . A4 F#4 _
+pat v6 = E5 _ C#5 _ . E5 A5 _ G5 _ E5 _ C#5 _ . .
+pat v7 = F#5 _ A5 _ B5 _ _ A5 F#5 _ D5 _ . F#5 E5 _
+pat v8 = D5 _ B4 _ G4 _ . B4 D5 _ E5 _ . A4 C#5 _
+
+# Open chorus: higher held calls, a contrasting answer, and a restrained peak.
+pat c1 = B5 _ _ _ A5 _ F#5 _ G5 _ D5 _ . G5 A5 _
+pat c2 = C#6 _ _ B5 A5 _ E5 _ F#5 _ E5 _ C#5 _ . .
+pat c3 = A5 _ _ F#5 D6 _ _ _ A5 _ F#5 _ E5 _ D5 _
+pat c4 = F#5 _ A5 _ B5 _ _ A5 . F#5 D5 _ F#5 _ _ .
+pat c5 = B5 _ _ A5 G5 _ D5 _ B5 _ A5 _ G5 _ _ .
+pat c6 = A5 _ C#6 _ E6 _ _ C#6 B5 _ A5 _ E5 _ C#5 _
+pat c7 = F#5<vib:3,2> _ _ _ A5 _ D6 _ F#6 _ E6 D6 A5 _ F#5 _
+pat c8 = E5 _ G5 _ A5 _ _ E5 C#5 _ A4 _ . C#5 E5 _
+
+# Four-bar breath: a low-register answer, not a second busy chorus.
+pat b1 = G4 _ _ . B4 _ E5 _ F#5 _ _ . E5 _ B4 _
+pat b2 = D5 _ _ . B4 _ G4 _ A4 _ _ . B4 _ D5 _
+pat b3 = E5 _ _ _ B4 _ E5 _ A5 _ _ . G5 _ E5 _
+pat b4 = C#5 _ _ E5 A5 _ _ . G5 E5 C#5 A4 . A4 C#5 _
+
+# Last four bars lift the motif, then give a dominant pickup into the opening.
+pat f1 = F#5 _ A5 _ D6 _ _ A5 F#5 _ E5 _ D5 _ . .
+pat f2 = B5 _ _ A5 G5 _ D5 _ G5 _ A5 _ B5 _ D6 _
+pat f3 = C#6 _ A5 _ E5 _ A5 _ B5 _ C#6 _ E6 _ C#6 _
+pat f4 = A5 _ _ E5 C#5 _ A4 _ . . E5 _ C#5 _ A4 _
+
+# Pulse 2: clipped offbeat chord stabs; the chorus opens into rapid chord colors.
+pat rd = . D4 _ . A3 _ . D4 . F#4 _ . A3 _ . .
+pat ra = . A3 _ . E4 _ . A3 . C#4 _ . E4 _ . .
+pat rb = . B3 _ . F#4 _ . B3 . D4 _ . F#4 _ . .
+pat rg = . G3 _ . D4 _ . G3 . B3 _ . D4 _ . .
+pat re = . E4 _ . B3 _ . E4 . G4 _ . B3 _ . .
+pat hd = D4 _ _ . . A3 _ . F#4 _ _ . A3 _ . .
+pat ha = A3 _ _ . . E4 _ . C#4 _ _ . E4 _ . .
+pat hb = B3 _ _ . . F#4 _ . D4 _ _ . F#4 _ . .
+pat hg = G3 _ _ . . D4 _ . B3 _ _ . D4 _ . .
+pat he = E4 _ _ _ . . B3 _ G4 _ _ _ B3 _ . .
+pat hs = A3 _ _ _ . . E4 _ D4 _ C#4 _ E4 _ . .
+
+# Wave: alternating long downbeat and syncopated pickup, with fifths/octaves.
+pat bd = D2 _ . A2 . D3 _ . F#2 _ A2 . C#3 . A2 .
+pat ba = A2 _ . E3 . A2 _ . C#3 _ E3 . G2 . E3 .
+pat bb = B2 _ . F#3 . B2 _ . D3 _ F#3 . A2 . F#3 .
+pat bg = G2 _ . D3 . G2 _ . B2 _ D3 . F#2 . D3 .
+pat be = E2 _ . B2 . E3 _ . G2 _ B2 . D3 . B2 .
+pat bdu = D2 . D3 _ . A2 . C#3 D3 _ A2 . F#2 . A2 .
+pat bau = A2 . A3 _ . E3 . G3 A3 _ E3 . C#3 . E3 .
+pat bbu = B2 . B3 _ . F#3 . A3 B3 _ F#3 . D3 . F#3 .
+pat bgu = G2 . G3 _ . D3 . F#3 G3 _ D3 . B2 . D3 .
+pat bedown = E2 _ _ _ B2 _ . . E3 _ _ _ G2 _ B2 _
+pat bgdown = G2 _ _ _ D3 _ . . G2 _ _ _ B2 _ D3 _
+pat basus = A2 _ _ _ E3 _ . . G2 _ E3 _ C#3 _ E3 _
+
+# Noise: solid backbeat, syncopated kick and changing fill at phrase boundaries.
+pat intro = kick . hat . snare . hat . kick . hat kick snare . hat .
+pat groove = kick . hat . snare . hat kick . hat kick . snare . hat open_hat
+pat push = kick . hat kick snare . hat . kick . hat kick snare . hat hat
+pat fill = kick . hat . snare . hat kick . hat tom tom snare . tom open_hat
+pat lift = kick . hat hat snare . hat kick kick . hat . snare . hat open_hat
+pat breath = kick . . hat snare . . hat . . kick . snare . hat .
+pat turn = kick . hat . snare . hat . tom . tom tom snare . snare open_hat
+
+seq lead = i1 i2 i3 i4 v1 v2 v3 v4 v5 v6 v7 v8 c1:inst(anthem_brass) c2:inst(anthem_brass) c3:inst(anthem_brass) c4:inst(anthem_brass) c5:inst(anthem_brass) c6:inst(anthem_brass) c7:inst(arena_reed) c8:inst(anthem_brass) b1:inst(arena_reed) b2 b3 b4 f1:inst(anthem_brass) f2:inst(anthem_brass) f3:inst(anthem_brass) f4:inst(arena_reed)
+seq harmony = hd ha hb hg rd ra rb rg rd ra rb rg hg:inst(major_glass) ha:inst(major_glass) hd:inst(major_glass) hb:inst(minor_glass) hg:inst(major_glass) ha:inst(major_glass) hd:inst(major_glass) ha:inst(major_glass) he:inst(harmony_stab) hg hs ha hd:inst(major_glass) hg:inst(major_glass) ha:inst(major_glass) ha:inst(harmony_stab)
+seq bass = bd ba bb bg bd ba bb bg bdu ba bb bg bgu bau bdu bbu bgu bau bdu ba bedown bgdown basus ba bdu bgu bau ba
+seq drums = intro intro intro fill groove groove push fill groove push groove turn lift lift push fill lift push lift turn breath breath breath fill lift push lift turn
+
+channel 1 => inst arena_reed seq lead
+channel 2 => inst harmony_stab seq harmony
+channel 3 => inst rubber_bass seq bass
+channel 4 => inst kick seq drums

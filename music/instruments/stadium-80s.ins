@@ -26,3 +26,6 @@ inst snare type=noise gb:width=15 uge_note=D-7 env=gb:12,down,1
 inst hat type=noise gb:width=15 uge_note=C-8 env=gb:5,down,1 length=8
 inst open_hat type=noise gb:width=15 uge_note=A-7 env=gb:6,down,2 length=20
 inst tom type=noise gb:width=7 uge_note=G-6 pitch_env=[0,-1,-2,-3,-4] vol_env=[11,10,7,4,0]
+# Bright arena-pop additions: plain reed allows native vibrato without competing duty FX.
+inst arena_reed type=pulse1 duty=25 env=gb:10,down,4
+inst anthem_brass type=pulse1 duty=50 env=gb:11,down,4 duty_env=[2,2,2,2,1,1,1,1|4]
