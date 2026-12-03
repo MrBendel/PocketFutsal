@@ -18,7 +18,8 @@
     "music:preview": "node tools/music.mjs preview",
     "music:record": "node tools/music-review.mjs",
     "music:tools": "node tools/music.mjs tools",
-    "music:serve": "node tools/music-server.mjs"
+    "music:serve": "node tools/music-server.mjs",
+    "music:bundle": "node tools/music-site.mjs"
   },
   "devDependencies": {
     "@beatbax/cli": "0.6.2",

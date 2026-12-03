@@ -17,6 +17,12 @@ Open http://127.0.0.1:8081/ and press Play. Soundcheck offers seek, looping, arr
 
 **Composition preview** uses BeatBax's renderer. **hUGEDriver recording** uses the actual game ROM in Boytacean. **Music + game effects** captures real SFX interruptions. Channel controls apply to composition stems only. Rebuilding invalidates driver recordings if the UGE hash changes; run `npm run music:record -- second_wind` to refresh them. Recording requires GBDK. Don't regard a software preview as proof of hardware envelope/sweep behavior.
 
+## Listening on a phone
+
+The hosted listening edition is https://pocketfutsal-soundcheck.creamymesa137.chatgpt.site. It is private to the owner account; sign in with the same ChatGPT account if prompted. It serves rendered WAVs and sources independently of the development PC. Runtime rebuilding remains in the local workbench.
+
+Run `npm run music:preview` and `npm run music:bundle` to produce a static edition in `build/music-site`. `tools/music-site.mjs` exports only rendered audio, composition downloads, the catalog and UI; it excludes the local rebuild endpoint. Refresh driver captures with `music:record` first if the UGE changed. The separate Sites source checkout is `scratch/soundcheck-site`, with its persistent project ID in `.openai/hosting.json`; retain that identity when republishing rather than creating another Site.
+
 ## Files and commands
 
 - `music/second-wind.bax`: authoritative editable composition.
