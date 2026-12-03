@@ -603,7 +603,7 @@ static void ball_update(void) {
         if(contact==1) {
             uint8_t s=fs_ball_y<0?0:1; score[s]++; fs_goal_timer=90;
             fs_ball_y=clamp(fs_ball_y,0,224*16); fs_ball_vx=fs_ball_vy=0;
-            sfx_play(SFX_WHISTLE); fs_hud_pending=1; return;
+            sfx_score(); fs_hud_pending=1; return;
         }
         fs_ball_y=clamp(fs_ball_y,0,224*16); fs_ball_vy=-(fs_ball_vy-QUARTER(fs_ball_vy));
     }

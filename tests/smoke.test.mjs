@@ -1268,6 +1268,7 @@ test('the power slam\'s moment: the match holds, the court grey, POWER SLAM!; th
   emu.hold('A+B', 1);
   emu.until((e) => { e.idle(1); return at(e, 'pl_shots', YOU) > 0; }, 120, 'the strike');
   assert.equal(emu.v('slam_count'), 1, 'held');
+  assert.equal(emu.v('sfx_last'), 17, 'monster-slam charge begins with the visual freeze');
   const bx = emu.v('ball_x', 'i16'), by = emu.v('ball_y', 'i16'), cy = at(emu, 'pl_y', CPU, 'i16');
   emu.idle(10);
   assert.ok(emu.v('slam_freeze') > 0, 'still held');
@@ -1280,6 +1281,7 @@ test('the power slam\'s moment: the match holds, the court grey, POWER SLAM!; th
   matchGolden(emu, 'power-slam-moment');
   emu.until((e) => e.v('slam_freeze') === 0, 30, 'let go');
   assert.equal(emu.v('slam_shake') > 0, true, 'a shake');
+  assert.equal(emu.v('sfx_last'), 19, 'release layers its impact noise over the falling pulse');
   emu.idle(4);
   assert.ok(emu.v('ball_y', 'i16') < by, 'away up the court');
   emu.until((e) => e.v('slam_shake') === 0, 20, 'the shake done');

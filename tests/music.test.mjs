@@ -2,11 +2,57 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {parseUGE} from '@beatbax/engine/import/uge/uge.reader';
-import {bootToTitle,startGame,served,FRAME_LIMIT} from './helpers.mjs';
-import {PLAN,compileTrack,validateModel} from '../tools/music.mjs';
+import {bootToTitle,startGame,served,settle,set16,FRAME_LIMIT} from './helpers.mjs';
+import {PLAN,compileTrack,validateModel,gameMix} from '../tools/music.mjs';
 const put=(e,n,v)=>e.write8(e.symbols.addr(n),v);
 function audition(trackIndex=0){const e=bootToTitle().idle(20);put(e,'music_selected',trackIndex);put(e,'music_command',1);e.idle();return e;}
 function effect(e,id){put(e,'music_effect',id);put(e,'music_command',3);e.idle();}
+
+test('scene music starts automatically, carries through menus, changes for both sports, and respects mute',()=>{
+ const menu=PLAN.tracks.findIndex(t=>t.id==='stride_midi_melody'),match=PLAN.tracks.findIndex(t=>t.id==='under_the_lights');
+ const e=bootToTitle();assert.equal(e.v('music_selected'),menu);assert.equal(e.v('music_active'),1);
+ const before=e.v('music_frame','u16');settle(e.tap('START'),7,'character select');
+ assert.equal(e.v('music_selected'),menu);assert.ok(e.v('music_frame','u16')>before,'select does not restart menu music');
+ settle(e.tap('A'),1,'Futnet');assert.equal(e.v('music_selected'),match);
+ put(e,'next_state',0);settle(e.idle(),0,'title');assert.equal(e.v('music_selected'),menu);
+ e.tap('DOWN');settle(e.tap('START'),3,'Futsal');assert.equal(e.v('music_selected'),match);
+ put(e,'next_state',0);settle(e.idle(),0,'title');e.tap('SELECT+B');assert.equal(e.v('music_active'),0);
+ settle(e.tap('START'),3,'muted Futsal');assert.equal(e.v('music_active'),0,'mute persists through scene changes');
+});
+
+test('ROM mix reduces music without changing the editable master or cutting off volume programs',()=>{
+ const {song}=compileTrack(PLAN.tracks[3],{compile:false,write:false}),original=structuredClone(song),mixed=gameMix(song);
+ assert.deepEqual(song,original,'master remains unchanged');
+ assert.equal(mixed.insts.chorus_lead.env,'gb:4,down,3');
+ assert.equal(mixed.insts.brush_snare.env,'gb:4,down,1');
+ const wave=JSON.parse(mixed.insts.rubber_bass.wave);assert.equal(Math.max(...wave)-Math.min(...wave),7);
+ const program=JSON.parse(mixed.insts.background_swell.vol_env);assert.equal(Math.max(...program),2);assert.equal(program.at(-1),0);
+ assert.deepEqual(mixed.channels,song.channels,'no notes, rhythm or loop edits');
+});
+
+test('crowd claps and slam effects retain full volume and give borrowed channels back',()=>{
+ const e=audition(4);effect(e,16);assert.equal(e.v('music_sfx_mask'),8);assert.equal(e.read8(0xff21),0xb1);
+ const count=e.v('sfx_played','u16');effect(e,1);assert.equal(e.v('sfx_played','u16'),count,'a kick cannot cut off the crowd');
+ e.idle(80);assert.equal(e.v('music_sfx_mask'),0);
+ effect(e,17);assert.equal(e.read8(0xff12),0x92);assert.equal(e.v('music_sfx_mask'),1);
+ e.idle(18);assert.equal(e.read8(0xff12),0xe2,'charge builds across the freeze');
+ effect(e,18);effect(e,19);assert.equal(e.v('music_sfx_mask'),9,'release owns pulse 1 and noise, wave bass stays free');
+ assert.equal(e.read8(0xff21),0xf1);e.idle(40);assert.equal(e.v('music_sfx_mask'),0);
+ assert.equal(e.v('music_selected'),4);assert.equal(e.v('music_loops','u16'),0,'effects do not restart music');
+});
+
+test('a complete music-on Futsal match meets the real frame deadline and restores music after scoring',()=>{
+ const e=bootToTitle();e.tap('DOWN').idle(40);e.writeBytes(e.symbols.addr('test_seed'),[0x92,0x10]);
+ settle(e.tap('START'),3,'music-on Futsal');put(e,'fs_kickoff_wait',0);
+ assert.equal(e.v('music_active'),1);assert.equal(e.v('music_selected'),PLAN.tracks.findIndex(t=>t.id==='under_the_lights'));
+ put(e,'fs_owner',255);set16(e,'fs_ball_x',80*16);set16(e,'fs_ball_y',2);set16(e,'fs_ball_z',0);set16(e,'fs_ball_vx',0);set16(e,'fs_ball_vy',-76);
+ e.idle();assert.equal(e.v('fs_goal_timer'),90);assert.equal(e.v('music_sfx_mask')&10,10,'crowd and chime borrow noise and harmony');
+ e.idle(80);assert.equal(e.v('music_sfx_mask'),0,'celebration returns its music channels');
+ let worst=0,frames=0;
+ while(e.v('game_state')===3&&frames++<24000){e.idle();if(e.v('game_state')===3&&!e.v('in_transition'))worst=Math.max(worst,e.lastFrameCycles);}
+ assert.equal(e.v('game_state'),2,'match reaches results');assert.ok(worst<FRAME_LIMIT,`music-on Futsal worst ${worst}/${FRAME_LIMIT}`);
+ console.log({musicOnFutsalWorst:worst,limit:FRAME_LIMIT});
+});
 
 for(const track of PLAN.tracks)test('music sources resolve to four legal voices, a native tempo, equal loop lengths and repeatable UGE: '+track.title,()=>{
  const a=compileTrack(track,{compile:false}),b=compileTrack(track,{compile:false});
@@ -44,19 +90,20 @@ test('sound effects borrow only their own voices, retain priority and return mus
 });
 
 test('starting and stopping music preserves an already sounding effect',()=>{
- const e=bootToTitle().idle(20);effect(e,4);const env=e.read8(0xff17);assert.equal(e.v('music_active'),0);
+ const e=bootToTitle().idle(20);put(e,'music_command',2);e.idle();effect(e,4);const env=e.read8(0xff17);assert.equal(e.v('music_active'),0);
  put(e,'music_command',1);e.idle();assert.equal(e.read8(0xff17),env);assert.equal(e.v('hUGE_mute_mask')&2,2);
  put(e,'music_command',2);e.idle();assert.equal(e.v('music_active'),0);assert.equal(e.read8(0xff17),env,'stop does not silence the effect');
 });
 
 test('title music audition shortcut toggles without changing game options',()=>{
  const e=bootToTitle().idle(20),mode=e.v('game_mode'),ai=e.v('you_ai');
- e.tap('SELECT+B');assert.equal(e.v('music_active'),1);assert.equal(e.v('game_mode'),mode);assert.equal(e.v('you_ai'),ai);
- e.tap('SELECT+B');assert.equal(e.v('music_active'),0);
+ assert.equal(e.v('music_active'),1,'menu starts with music');
+ e.tap('SELECT+B');assert.equal(e.v('music_active'),0);assert.equal(e.v('game_mode'),mode);assert.equal(e.v('you_ai'),ai);
+ e.tap('SELECT+B');assert.equal(e.v('music_active'),1);
 });
 
 test('active music preserves deterministic gameplay and remains inside the full frame budget',()=>{
- const a=served(startGame()),b=served(startGame());put(b,'music_command',1);
+ const a=served(startGame()),b=served(startGame());put(a,'music_command',2);a.idle();b.idle();
  const pads=['A','RIGHT','RIGHT+A','UP','LEFT+B','DOWN',''];let onWorst=0,offWorst=0;
  for(let i=0;i<1500;i++){const pad=pads[Math.floor(i/25)%pads.length];a.hold(pad,1);b.hold(pad,1);onWorst=Math.max(onWorst,b.lastFrameCycles);offWorst=Math.max(offWorst,a.lastFrameCycles);}
  for(const name of ['ball_x','ball_y','pl_x','pl_y'])assert.equal(a.v(name,'i16'),b.v(name,'i16'),name+' is unchanged by playback');
@@ -100,7 +147,7 @@ test('expanded MIDI arrangement swells the background pulse and changes verse/ch
  const index=PLAN.tracks.findIndex(t=>t.id==='stride_midi_melody'),t=PLAN.tracks[index],e=audition(index),levels=[];
  for(let i=0;i<64;i++){levels.push(e.read8(0xff17)>>4);e.idle();}
  const peak=Math.max(...levels),at=levels.indexOf(peak);
- assert.ok(peak>=4&&peak<=5,'background swell stays gently capped');
+ assert.equal(peak,2,'ROM background swell is halved from the listening master');
  assert.ok(levels.slice(0,at).some(v=>v<peak),'background rises');
  assert.ok(levels.slice(at+1).some(v=>v===0),'background falls back to silence');
  const verse=t.midiReference.verseStarts[0]*t.ticksPerRow+1;

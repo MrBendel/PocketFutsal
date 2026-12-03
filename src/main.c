@@ -62,6 +62,7 @@ static void enter_next_state(void) {
         case STATE_MINIGAME: minigame_enter(); break;
         case STATE_WORLD: world_enter(); break;
     }
+    music_scene(game_state);
     DISPLAY_ON;
     fade_in();
     // Re-sample so a button held through the transition (e.g. the START that

@@ -1,6 +1,6 @@
 {
   "source": "Actual Boytacean CGB emulation of the game ROM and official hUGEDriver 6.1.3",
-  "romSha256": "1a72ffc370759d7b89c483324a8e2ba5fd53f5ac7429b60516f8c1b72109815d",
+  "romSha256": "96a2ea907a40e2e0b177a52b3d4dd48c88502b8328458f243ccb64433c0187ce",
   "ugeSha256": "2e0737985956d62324e184ce6d1d4c38073b2ca6e274deff61b5a719a7d3fd4c",
   "id": "under_the_lights",
   "requestedBpm": 128,
@@ -14,10 +14,12 @@
   "orderReferences": 224,
   "ugeBytes": 118138,
   "sourceSha256": "a440f9bd656a9ff1feb356ad5299691cd24a1b872988fa61e35d5293c51f0645",
+  "gameMixGain": 0.5,
+  "gameUgeSha256": "3d40b2bd4b22e15da270a7cd74a06a0d87b2e66348abca6709a081403be13520",
   "hardware": {
     "file": "build\\music\\under_the_lights.hardware.wav",
-    "peak": 0.58331298828125,
-    "rms": 0.058790220278206,
+    "peak": 0.33331298828125,
+    "rms": 0.02732722288181667,
     "seconds": 108.41539682539683,
     "emulatorRawSampleFullScale": 48,
     "frames": 6272,
@@ -29,37 +31,30 @@
   },
   "effects": {
     "file": "build\\music\\under_the_lights.sfx-demo.wav",
-    "peak": 0.687469482421875,
-    "rms": 0.06076430097574138,
-    "seconds": 108.40843537414966,
+    "peak": 0.666656494140625,
+    "rms": 0.03287828535511635,
+    "seconds": 108.40587301587301,
     "emulatorRawSampleFullScale": 48,
     "frames": 6272,
     "sampleRate": 44100,
     "channels": 2,
-    "driverAverageCycles": 2632.846301020408,
+    "driverAverageCycles": 2635.8845663265306,
     "driverWorstCycles": 6748,
     "driverWorstPercentOfDoubleSpeedFrame": 4.804625199362041
   },
   "memory": {
     "romBytes": 262144,
-    "usedROMSectionsBytes": 247537,
-    "fixedBankBytes": 14400,
-    "staticRamEnd": 55454
+    "usedROMSectionsBytes": 247798,
+    "fixedBankBytes": 14415,
+    "staticRamEnd": 55455
   },
   "frameBudget": {
     "frames": 1500,
-    "onWorst": 71036,
-    "offWorst": 67952,
+    "onWorst": 69280,
+    "offWorst": 66652,
     "limit": 131328
   },
   "songROMBytes": 10890,
-  "validation": {
-    "command": "node tools/test.mjs",
-    "tests": 248,
-    "passed": 248,
-    "failed": 0
-  },
-  "role": "Tournament gameplay candidate",
   "reference": {
     "url": "https://www.youtube.com/watch?v=N8_4SpF4Huw&t=32s",
     "identifiedTrack": "Night Ride - Aries Beats",
@@ -73,5 +68,18 @@
     "Physical GBC listening and subjective musical approval remain pending.",
     "Native fixed tempo is ~128 BPM; reference track is 120 BPM.",
     "Emulator sample-clock recording runs longer than the 105.010-second hardware-frame loop."
-  ]
+  ],
+  "validation": {
+    "command": "node tools/test.mjs",
+    "tests": 252,
+    "passed": 252,
+    "failed": 0
+  },
+  "gameplay": {
+    "musicOnFutsalWorst": 66544,
+    "videoFrameLimit": 131328,
+    "simulationOnlyWorst": 65656,
+    "simulationGuard": 65664
+  },
+  "role": "Futnet, Futsal and minigame gameplay"
 }

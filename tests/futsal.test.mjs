@@ -10,7 +10,11 @@ import {GOAL_BG,GOAL_TILES,goalPose,PATCH_Y,PATCH_W,PATCH_H} from '../tools/goal
 const PLAY=3;
 // (kicked: the opening kickoff's kick taken, play on; the tests of play start there.)
 function startGame(pace=2,seed=4242,kicked=true) {
- const e=bootToTitle(); e.tap('DOWN').idle(40); settle(e,0,'menu mode');
+ const e=bootToTitle();
+ // Preserve the original half-frame simulation guard with audio off. The actual
+ // music-on match and real video-frame deadline are covered in music.test.mjs.
+ e.write8(e.symbols.addr('music_enabled'),0);e.write8(e.symbols.addr('music_command'),2);
+ e.tap('DOWN').idle(40); settle(e,0,'menu mode');
  e.write8(e.symbols.addr('fs_pace'),pace);
  e.writeBytes(e.symbols.addr('test_seed'),[seed&255,seed>>8]);
  settle(e.tap('START'),PLAY,'futsal mode');
@@ -85,6 +89,7 @@ test('human possession passes and shoots; end walls only score inside goal',()=>
  e.idle(); assert.equal(at(e,'score',0),0); assert.ok(e.v('fs_ball_vy','i16')>0);
  set16(e,'fs_ball_x',80*16); set16(e,'fs_ball_y',2); set16(e,'fs_ball_vy',-76);
  e.idle(); assert.equal(at(e,'score',0),1); assert.ok(e.v('fs_goal_timer')>0);
+ assert.equal(e.v('sfx_busy')&6,6,'score chime and crowd applause play together');
 });
 test('a slide that gets there puts the carrier down and pops the ball loose; several seeds finish',()=>{
  const e=startGame(); put(e,'fs_spectator',0); put(e,'fs_owner',2);

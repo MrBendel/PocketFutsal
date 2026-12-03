@@ -49,14 +49,30 @@ static const Step pip3[] = {{2, 0, DUTY50, 0x81, P(1899)}, {4, 0, DUTY50, 0x61, 
 static const Step ready[] = {  // full: up four notes, the last held
     {3, 0, DUTY50, 0xA1, P(1798)}, {3, 0, DUTY50, 0xA1, P(1849)}, {3, 0, DUTY50, 0xB1, P(1899)}, {16, 0, DUTY50, 0xC3, P(1949)}};
 
+// Uneven broadband clap clusters, then a soft crowd tail. No sampled audio.
+static const Step applause[] = {
+    {3,0,0,0xB1,0x42,0},{4,0,0,0x61,0x53,0},{2,0,0,0xD1,0x32,0},
+    {5,0,0,0x71,0x43,0},{3,0,0,0xA1,0x41,0},{6,0,0,0x62,0x54,0},
+    {2,0,0,0xC1,0x33,0},{5,0,0,0x72,0x43,0},{4,0,0,0xA1,0x42,0},
+    {7,0,0,0x62,0x53,0},{3,0,0,0x91,0x32,0},{8,0,0,0x52,0x44,0},
+    {4,0,0,0x71,0x42,0},{16,0,0,0x43,0x53,0}};
+static const Step slam_rise[] = {
+    {6,0,DUTY25,0x92,P(1450)},{6,0,DUTY25,0xA2,P(1700)},
+    {6,0,DUTY50,0xC2,P(1849)},{6,0,DUTY50,0xE2,P(1949)}};
+static const Step slam_hit[] = {
+    {3,0x1B,DUTY50,0xF2,P(1849)},{5,0,DUTY50,0xD2,P(1500)},
+    {14,0,DUTY25,0xA2,P(1050)}};
+static const Step slam_crash[] = {
+    {3,0,0,0xF1,0x33,0},{5,0,0,0xC2,0x54,0},{14,0,0,0x82,0x65,0}};
+
 // Each sound's channel (0 = channel 1, 1 = channel 2, 2 = channel 4), priority,
 // step count and steps, as separate arrays: plain byte indexing (an array of
 // structs would multiply, a slow routine on this CPU).
 #define N(steps) (sizeof(steps) / sizeof(Step))
-static const uint8_t snd_ch[SFX_COUNT] = {1, 2, 2, 0, 1, 1, 2, 1, 2, 1, 1, 1, 1, 1, 1, 0};
-static const uint8_t snd_prio[SFX_COUNT] = {4, 4, 1, 5, 6, 5, 2, 3, 5, 2, 1, 2, 2, 2, 2, 5};
-static const uint8_t snd_n[SFX_COUNT] = {N(start), N(kick), N(touch), N(power), N(goal), N(whistle), N(board), N(catch_), N(parry), N(charge), N(tick), N(half), N(pip1), N(pip2), N(pip3), N(ready)};
-static const Step *const snd_steps[SFX_COUNT] = {start, kick, touch, power, goal, whistle, board, catch_, parry, charge, tick, half, pip1, pip2, pip3, ready};
+static const uint8_t snd_ch[SFX_COUNT] = {1, 2, 2, 0, 1, 1, 2, 1, 2, 1, 1, 1, 1, 1, 1, 0, 2, 0, 0, 2};
+static const uint8_t snd_prio[SFX_COUNT] = {4, 4, 1, 5, 6, 5, 2, 3, 5, 2, 1, 2, 2, 2, 2, 5, 8, 7, 7, 7};
+static const uint8_t snd_n[SFX_COUNT] = {N(start), N(kick), N(touch), N(power), N(goal), N(whistle), N(board), N(catch_), N(parry), N(charge), N(tick), N(half), N(pip1), N(pip2), N(pip3), N(ready), N(applause), N(slam_rise), N(slam_hit), N(slam_crash)};
+static const Step *const snd_steps[SFX_COUNT] = {start, kick, touch, power, goal, whistle, board, catch_, parry, charge, tick, half, pip1, pip2, pip3, ready, applause, slam_rise, slam_hit, slam_crash};
 
 uint8_t sfx_last = 0xFF;
 uint16_t sfx_played;
@@ -93,6 +109,11 @@ void sfx_play(uint8_t id) BANKED {
     }
     sfx_last = id;
     sfx_played++;
+}
+
+void sfx_score(void) BANKED {
+    sfx_play(SFX_APPLAUSE);
+    sfx_play(SFX_GOAL);
 }
 
 // One channel's frame: count down its step; then the next step, or free the

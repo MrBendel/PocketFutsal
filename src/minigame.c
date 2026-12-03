@@ -278,7 +278,7 @@ void mg_finish(uint16_t score) BANKED {
     mg_run = MG_RUN_OVER;
     mg_timer = 0;
     banner(mg_won ? "YOU WIN!" : "FINISH!");
-    sfx_play(SFX_GOAL);
+    sfx_score();
 }
 
 void minigame_enter(void) BANKED {

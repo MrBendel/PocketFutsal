@@ -177,7 +177,7 @@ void wall_cross(int16_t x) BANKED {
         wall_flash = FLASH_FRAMES;
         wall_lit = WALL_NO_PANEL;
         lit_color(HIT_FACE);
-        sfx_play(SFX_GOAL);
+        sfx_score();
     } else {
         wall_mult = 1;  // anywhere else on the wall: the run's over
         sfx_play(SFX_BOARD);

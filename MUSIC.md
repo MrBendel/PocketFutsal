@@ -70,7 +70,17 @@ The new pre-chorus is an original Em/G/Asus/A build. The verse uses a softer 25%
 
 Track duration is an arrangement choice, not a 50-second hardware limit. Each manifest track has its own duration bounds; pattern reuse keeps this longer arrangement within one song bank. Soundcheck versions its decoded audio, WAV fetches and source downloads by UGE hash, so an updated arrangement loads fresh audio under the same track id.
 
-## Under the Lights: tournament gameplay draft
+## In-game soundtrack and SFX mix
+
+Music now starts automatically. `src/music_scene.c` assigns **Find Your Stride - MIDI Melody** to the title, character selection, training hub, campus and results menus, and **Under the Lights** to Futnet, 2v2 Futsal and active training minigames. Moving between scenes using the same track preserves its position. SELECT+B at the title toggles music; muting persists through subsequent scene changes. SFX remain enabled.
+
+The Game Boy mixes four native voices, shared by music and effects. NR50 is a master level for both, so lowering it cannot create an independent music/SFX balance. Instead `music/manifest.json` sets `gameMixGain: 0.5`: the build halves music envelope starts and volume programs, and compresses wave samples around their midpoint. Quantized quiet notes retain a minimum nonzero level; hardware envelopes may fade faster from their lower starting volume. Upward envelopes and explicit volume slides require review before using this mix. This is an offline transformation with no per-frame mixing cost. SFX retain their authored levels and priorities; the existing claim/release mechanism borrows pulse/noise voices while protecting wave bass.
+
+The original `.bax`, editable `music/exports/*.uge`, software previews and stems retain the approved listening master. `build/music/*.game.uge` and generated C contain the quieter ROM version. The summary records both `ugeSha256` and `gameUgeSha256`; driver captures and Soundcheck cache versions also identify the ROM recording, so mix/SFX changes do not reuse stale audio. Choose the driver recording or SFX demo in Soundcheck to assess the **game** balance.
+
+`sfx_score()` combines the existing pulse-2 scoring chime with 72 frames of uneven noise claps/crowd decay in either sport. The monster slam uses `SFX_SLAM_RISE` for its 24-frame visual hold, then `SFX_SLAM_HIT` plus `SFX_SLAM_CRASH` at release. These are native register sequences, with no sampled audio. Their voices return to the uninterrupted music timeline after the effects expire. `npm run music:record` includes applause, charge and release examples in each SFX demo. Physical GBC listening remains necessary to judge crowd texture, envelope balance and speaker distortion.
+
+## Under the Lights: tournament gameplay
 
 `music/under-the-lights.bax` is an original 56-bar / 105.010-second D-minor synthwave cue for tournament matches. Its broad groove/texture reference is the verse around 0:32 in the supplied [CFC compilation](https://www.youtube.com/watch?v=N8_4SpF4Huw&t=32s), identified as [Night Ride by Aries Beats](https://www.youtube.com/watch?v=AOvr_57BMZo). The artist lists 120 BPM and the verse at 0:31; analysis of the excerpt's onset pulse also found 120 BPM. The new score uses native ~128 BPM, its own notes, and no sampled source audio.
 
@@ -102,7 +112,7 @@ The bank option and number must be separate arguments. Do not replace checked-in
 
 ## Runtime and sound-effect ownership
 
-`src/music.c` wraps official hUGEDriver in fixed ROM. Song data is autobanked, and every driver call saves/restores the current ROM bank. Playback ticks once per frame in `wait_frame`, outside the interrupt. Initialization cannot interleave with playback. The title shortcut **SELECT+B** toggles the proof-of-concept without changing menu options. Music starts off while the track is under review; scenes can call `music_start(trackIndex)` / `music_stop()` when their musical assignment is decided.
+`src/music.c` wraps official hUGEDriver in fixed ROM. Song data is autobanked, and every driver call saves/restores the current ROM bank. Playback ticks once per frame in `wait_frame`, outside the interrupt. Initialization cannot interleave with playback. The title shortcut **SELECT+B** toggles music without changing menu options. Music starts enabled; the banked scene policy uses generated `music_ids.h` constants to assign tracks without depending on catalog order.
 
 The public audition command byte accepts 1=start, 2=stop, 3=play `music_effect`; value 4 is the internal running sentinel, not a new user command. A single-byte frame gate minimizes the music-off cost.
 
@@ -110,13 +120,15 @@ Existing SFX priority wins before ownership changes. SFX pulse 1/pulse 2/noise m
 
 ## Measurements and remaining checks
 
+The scene-integration build passes **252 tests**. With automatic gameplay music enabled, a complete seeded Futsal match peaks at **66,544 / 131,328** available CPU cycles; its simulation-only regression suite retains the original **65,664** guard (measured worst 65,656). The 1,500-frame Futnet trace peaks at 69,280 cycles with music and 66,652 without. ROM remains 256 KiB with 247,798 occupied ROM-section bytes, 14,415 fixed-bank bytes, and static RAM ending at 55,455. Under the Lights remains 10,890 bytes of song data and its driver worst tick is 6,748 cycles. Current recordings and hashes are in `music/reports/*.json`; older baseline measurements below describe the original pipeline integration.
+
 `music:record` produces `build/music/second_wind.hardware.json`, including ROM/UGE hashes, driver timings, loop duration, memory figures and WAV statistics. Optional `--baseline path/to/baseline.gb` compares matching baseline `.noi` and a deterministic 1500-frame gameplay trace. `music/reports/second-wind.json` records the reviewed build; regenerate when source/build changes.
 
 The reviewed Windows build keeps the ROM at 256 KiB. Driver code is 1947 bytes and 100 bytes static RAM; the complete wrapper/driver adds 114 bytes RAM. Song data is 11,712 bytes; the complete added occupied ROM sections are about 14 KiB. Fixed ROM remains under the existing 90% limit, but is close enough that future engine features should recheck banking. The measured driver worst tick is 7948 double-speed CPU cycles (5.66% of a 140448-cycle video frame); average is about 3227 cycles. These are driver-call costs, not a claim that all gameplay takes that little time. Active-music gameplay tests also enforce the existing full-frame guard; the ordinary music-off gameplay tests keep their stricter half-frame guards.
 
 Tests verify two **actual driver** loops, all four APU voices, priority rejection, interruption/restoration, start/stop over live effects, bank restoration and the title shortcut. WAV captures use the same fixed raw-sample gain as the existing web emulator (1/48), not per-track normalization. Boytacean's captured sample clock currently produces about 53.1 seconds for the 51.4336-second hardware-frame loop; this is a known emulator capture timing discrepancy. The reference demonstrates channel behavior and timbre, not calibrated physical-hardware timing. Section seeking scales to the selected recording's length.
 
-Physical GBC testing is still required: long-loop timing, envelope/sweep quirks, clicks around channel mute/restore and wave retriggers, speaker/headphone balance, maximum simultaneous SFX, and gameplay stress. Also audition the melody and transitions critically before assigning this proof-of-concept to shipped scenes. No physical-hardware or subjective listening approval is claimed by automated tests.
+Physical GBC testing is still required: long-loop timing, envelope/sweep quirks, clicks around channel mute/restore and wave retriggers, speaker/headphone balance, maximum simultaneous SFX, and gameplay stress. Audition the quieter game mix and crowd/monster-slam effects critically on the target speaker. No physical-hardware or subjective listening approval is claimed by automated tests.
 
 ## Upstream references
 

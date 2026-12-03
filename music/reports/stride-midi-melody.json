@@ -1,6 +1,6 @@
 {
   "source": "Actual Boytacean CGB emulation of the game ROM and official hUGEDriver 6.1.3",
-  "romSha256": "ef6fd351a0679fa50391df4128353fedd3d03abc20677d15a4fd3a061c89dc1d",
+  "romSha256": "96a2ea907a40e2e0b177a52b3d4dd48c88502b8328458f243ccb64433c0187ce",
   "ugeSha256": "4d5d5e451e1e07f435735997c09dc7af55736550d486da420504e117b62b2e39",
   "id": "stride_midi_melody",
   "requestedBpm": 128,
@@ -14,10 +14,12 @@
   "orderReferences": 192,
   "ugeBytes": 111458,
   "sourceSha256": "c20481d600c0dd6e8e2ceedddfbe16e458787d640cedf4d327dc053eb9c82efa",
+  "gameMixGain": 0.5,
+  "gameUgeSha256": "700ed05bb3686c4edf0ddd6579f48a6950685f30841efebf4d35926a7fd13c17",
   "hardware": {
     "file": "build\\music\\stride_midi_melody.hardware.wav",
-    "peak": 0.64581298828125,
-    "rms": 0.06294498666005892,
+    "peak": 0.375,
+    "rms": 0.027345339080703444,
     "seconds": 92.92739229024943,
     "emulatorRawSampleFullScale": 48,
     "frames": 5376,
@@ -29,51 +31,30 @@
   },
   "effects": {
     "file": "build\\music\\stride_midi_melody.sfx-demo.wav",
-    "peak": 0.687469482421875,
-    "rms": 0.0650931378375015,
-    "seconds": 92.9202947845805,
+    "peak": 0.666656494140625,
+    "rms": 0.033676379194080966,
+    "seconds": 92.91789115646259,
     "emulatorRawSampleFullScale": 48,
     "frames": 5376,
     "sampleRate": 44100,
     "channels": 2,
-    "driverAverageCycles": 2614.8102678571427,
+    "driverAverageCycles": 2607.6897321428573,
     "driverWorstCycles": 6748,
     "driverWorstPercentOfDoubleSpeedFrame": 4.804625199362041
   },
   "memory": {
     "romBytes": 262144,
-    "usedROMSectionsBytes": 236364,
-    "fixedBankBytes": 14375,
-    "staticRamEnd": 55453
+    "usedROMSectionsBytes": 247798,
+    "fixedBankBytes": 14415,
+    "staticRamEnd": 55455
   },
   "frameBudget": {
     "frames": 1500,
-    "onWorst": 71012,
-    "offWorst": 67928,
+    "onWorst": 69280,
+    "offWorst": 66652,
     "limit": 131328
   },
   "songROMBytes": 9680,
-  "validation": {
-    "fullSuite": {
-      "command": "node tools/test.mjs",
-      "tests": 244,
-      "passed": 244,
-      "failed": 0
-    },
-    "referenceParity": {
-      "allQuotedChoruses": true,
-      "allQuotedVerses": true,
-      "pitches": true,
-      "onsets": true,
-      "gatesAndRests": true,
-      "chorusRepeatsPerSection": 2
-    },
-    "nativeAPU": {
-      "backgroundSwellRiseAndFade": true,
-      "verseDutyPercent": 25,
-      "chorusDutyPercent": 50
-    }
-  },
   "arrangement": {
     "bars": 48,
     "sections": [
@@ -95,5 +76,18 @@
     "Physical GBC listening remains pending.",
     "Native fixed tempo is ~128 BPM; reference MIDI is 120 BPM.",
     "Emulator sample-clock capture is longer than the 90.009-second hardware-frame loop."
-  ]
+  ],
+  "validation": {
+    "command": "node tools/test.mjs",
+    "tests": 252,
+    "passed": 252,
+    "failed": 0
+  },
+  "gameplay": {
+    "musicOnFutsalWorst": 66544,
+    "videoFrameLimit": 131328,
+    "simulationOnlyWorst": 65656,
+    "simulationGuard": 65664
+  },
+  "role": "Menus, campus, character selection and results"
 }

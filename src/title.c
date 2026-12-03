@@ -140,7 +140,9 @@ void title_enter(void) BANKED {
 
 void title_update(void) BANKED {
     if((joy&J_SELECT)&&(joy_pressed&J_B)) {
-        music_command=music_active?MUSIC_STOP:MUSIC_PLAY;
+        music_enabled=!music_enabled;
+        if(music_enabled) music_scene(STATE_TITLE);
+        else music_stop();
         return; // audition shortcut does not change the menu selection
     }
     title_timer++;

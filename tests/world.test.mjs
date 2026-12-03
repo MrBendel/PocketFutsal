@@ -15,7 +15,10 @@ const ROOM = { CLUBHOUSE: 0, LOCKER: 1, GYM: 2, TUNNEL: 3 };
 const LEAGUE_FUTSAL = 0, LEAGUE_FUTNET = 1;
 
 function enterClubhouse(e = bootToTitle()) {
-  e.tap('DOWN').tap('DOWN').tap('DOWN').tap('A');
+  // Menu text redraws can span two video frames; hold and release long enough
+  // for each edge to be sampled with the background music running too.
+  for(let i=0;i<3;i++)e.hold('DOWN',2).idle(2);
+  e.tap('A');
   return settle(e, WORLD, 'clubhouse lobby');
 }
 

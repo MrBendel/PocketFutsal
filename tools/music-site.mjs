@@ -10,12 +10,12 @@ export function bundleMusicSite(destination=path.join(ROOT,'build','music-site')
  const tracks=PLAN.tracks.map(t=>{
   const out=path.join(ROOT,'build','music'),exists=s=>fs.existsSync(path.join(out,t.id+s));
   if(!exists('.preview.wav'))throw new Error(`Render ${t.id} first: npm run music:preview -- ${t.id}`);
-  const summary=JSON.parse(fs.readFileSync(path.join(out,t.id+'.json'))),meta=exists('.hardware.json')?JSON.parse(fs.readFileSync(path.join(out,t.id+'.hardware.json'))):null,valid=meta?.ugeSha256===summary.ugeSha256;
+  const summary=JSON.parse(fs.readFileSync(path.join(out,t.id+'.json'))),meta=exists('.hardware.json')?JSON.parse(fs.readFileSync(path.join(out,t.id+'.hardware.json'))):null,valid=meta?.ugeSha256===summary.ugeSha256&&meta?.gameUgeSha256===summary.gameUgeSha256;
   const hardware=valid&&exists('.hardware.wav'),sfxDemo=valid&&exists('.sfx-demo.wav'),stems=[1,2,3,4].every(c=>exists(`.ch${c}.wav`));
   for(const suffix of ['.preview.wav',...(stems?[1,2,3,4].map(c=>`.ch${c}.wav`):[]),...(hardware?['.hardware.wav']:[]),...(sfxDemo?['.sfx-demo.wav']:[])])fs.copyFileSync(path.join(out,t.id+suffix),path.join(destination,'audio',t.id+suffix));
   fs.copyFileSync(path.join(MUSIC,t.source),path.join(destination,'files',t.id+'.bax'));
   fs.copyFileSync(path.join(MUSIC,'exports',t.id+'.uge'),path.join(destination,'files',t.id+'.uge'));
-  return {...t,...summary,seconds:t.rows*t.ticksPerRow/GB_HZ,preview:true,stems,hardware,sfxDemo};
+  return {...t,...summary,seconds:t.rows*t.ticksPerRow/GB_HZ,preview:true,stems,hardware,sfxDemo,recordingSha256:meta?.romSha256};
  });
  fs.copyFileSync(path.join(MUSIC,'instruments','stadium-80s.ins'),path.join(destination,'files','stadium-80s.ins'));
  fs.copyFileSync(path.join(ROOT,'web','music','music.css'),path.join(destination,'music.css'));

@@ -1,6 +1,6 @@
 {
   "source": "Actual Boytacean CGB emulation of the game ROM and official hUGEDriver 6.1.3",
-  "romSha256": "2e553072e11fc88ed1ed4d902f1cb3eb802bdac4ffe6de712e151252ae3f70ed",
+  "romSha256": "96a2ea907a40e2e0b177a52b3d4dd48c88502b8328458f243ccb64433c0187ce",
   "ugeSha256": "27a9f880c5f4380db8ab0e8ff4efc6f67020d83c9016f9c6e2dbc60d8a073194",
   "id": "rise_together",
   "requestedBpm": 128,
@@ -14,11 +14,13 @@
   "orderReferences": 112,
   "ugeBytes": 131886,
   "sourceSha256": "98b3b402ed6010df83d5f3ab17ec2a0c29ea42d329ed0be51a74c354277e5fc9",
+  "gameMixGain": 0.5,
+  "gameUgeSha256": "02deddb9396f66f42e71de80d2872bd08b6e967885b64ceb8b0062f23879e4d8",
   "hardware": {
     "file": "build\\music\\rise_together.hardware.wav",
-    "peak": 0.729156494140625,
-    "rms": 0.09664913512113595,
-    "seconds": 54.207414965986395,
+    "peak": 0.416656494140625,
+    "rms": 0.04172064417767552,
+    "seconds": 54.20739229024943,
     "emulatorRawSampleFullScale": 48,
     "frames": 3136,
     "sampleRate": 44100,
@@ -29,38 +31,44 @@
   },
   "effects": {
     "file": "build\\music\\rise_together.sfx-demo.wav",
-    "peak": 0.729156494140625,
-    "rms": 0.0984399563829407,
-    "seconds": 54.20031746031746,
+    "peak": 0.58331298828125,
+    "rms": 0.0487101949265277,
+    "seconds": 54.19789115646258,
     "emulatorRawSampleFullScale": 48,
     "frames": 3136,
     "sampleRate": 44100,
     "channels": 2,
-    "driverAverageCycles": 2619.293367346939,
+    "driverAverageCycles": 2621.3073979591836,
     "driverWorstCycles": 7416,
     "driverWorstPercentOfDoubleSpeedFrame": 5.2802460697197535
   },
   "memory": {
     "romBytes": 262144,
-    "usedROMSectionsBytes": 218187,
-    "fixedBankBytes": 14318,
-    "staticRamEnd": 55449
+    "usedROMSectionsBytes": 247798,
+    "fixedBankBytes": 14415,
+    "staticRamEnd": 55455
   },
   "frameBudget": {
     "frames": 1500,
-    "onWorst": 69988,
-    "offWorst": 65344,
+    "onWorst": 69280,
+    "offWorst": 66652,
     "limit": 131328
   },
   "songROMBytes": 13132,
-  "validation": {
-    "command": "node tools/test.mjs",
-    "tests": 237,
-    "passed": 237,
-    "failed": 0
-  },
   "limitations": [
     "Physical GBC audio and subjective listening approval remain pending.",
     "Boytacean sample-clock WAV capture is longer than the 52.505-second hardware-frame loop."
-  ]
+  ],
+  "validation": {
+    "command": "node tools/test.mjs",
+    "tests": 252,
+    "passed": 252,
+    "failed": 0
+  },
+  "gameplay": {
+    "musicOnFutsalWorst": 66544,
+    "videoFrameLimit": 131328,
+    "simulationOnlyWorst": 65656,
+    "simulationGuard": 65664
+  }
 }

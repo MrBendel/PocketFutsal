@@ -19,6 +19,11 @@ See [MUSIC.md](MUSIC.md) for the BeatBax pipeline, Soundcheck web audition room,
 UGE/WAV exports and hUGEDriver integration. Run `npm run music:serve` after
 `npm run music:preview` to review tracks before assigning them to game scenes.
 
+Menus play **Find Your Stride - MIDI Melody**; matches and drills play **Under
+the Lights**. SELECT+B on the title toggles music. The ROM uses a quieter music
+mix behind full-strength SFX, with crowd applause on scores and a rising charge
+and impact for monster slams.
+
 ## Main menu and 2-on-2 futsal
 
 UP/DOWN chooses **Futnet Singles**, **2v2 Futsal**, or **Mini Games**.

@@ -1,6 +1,7 @@
 {
   "version": 1,
   "songBank": 255,
+  "gameMixGain": 0.5,
   "beatbaxCli": "0.6.2",
   "beatbaxEngine": "0.28.0",
   "driver": {

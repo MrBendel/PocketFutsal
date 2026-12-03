@@ -83,7 +83,7 @@ void slam_start(uint8_t i) BANKED {
     outline = pal_base_obj[((i == SIDE_YOU ? SPR_PAL_YOU : SPR_PAL_CPU) << 2) + 3];
     court_grey();
     nice_timer = hint_timer = 0;
-    sfx_play(SFX_READY);
+    sfx_play(SFX_SLAM_RISE);
 }
 
 static const uint16_t flash[2] = {RGB8(255, 255, 255), RGB8(255, 200, 40)};
@@ -106,7 +106,8 @@ void slam_tick(void) BANKED {
     gfx_obj_color(pal, 3, outline);
     if (slam_side == SIDE_YOU) glow_level = 0xFF;
     slam_shake = SLAM_SHAKE;
-    sfx_play(SFX_POWER);
+    sfx_play(SFX_SLAM_HIT);
+    sfx_play(SFX_SLAM_CRASH);
 }
 
 void slam_after_draw(void) BANKED {

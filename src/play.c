@@ -1317,7 +1317,7 @@ static void point(uint8_t side, uint8_t reason) {
         else if (yw) point_call = CALL_YOU | (sets[SIDE_YOU] + 1 >= match_sets ? CALL_MATCH : 0);
         else if (cw) point_call = CALL_CPU | (sets[SIDE_CPU] + 1 >= match_sets ? CALL_MATCH : 0);
     }
-    sfx_play(SFX_GOAL);
+    sfx_score();
     note(GOAL_FRAMES);
     if (play_mode) mini_point(side);
 }

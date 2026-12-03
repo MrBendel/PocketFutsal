@@ -19,7 +19,7 @@ function record(withEffects){
  e.write8(e.symbols.addr('music_selected'),PLAN.tracks.indexOf(track));
  e.write8(e.symbols.addr('music_command'),1);
  e.gb.step_to(entry);e.audio(); // discard boot audio and align to the first note
- const cues=new Map([[120,1],[122,2],[240,4],[242,0],[360,3],[365,1],[366,2],[600,8],[800,7],[1000,15]]);
+ const cues=new Map([[120,1],[122,2],[240,4],[242,0],[360,3],[365,1],[366,2],[600,8],[800,7],[1000,15],[1200,16],[1350,17],[1374,18],[1375,19]]);
  for(let f=0;f<summary.loopFrames;f++){
   if(withEffects&&cues.has(f)){e.write8(e.symbols.addr('music_effect'),cues.get(f));e.write8(e.symbols.addr('music_command'),3);}
   const regs=e.gb.registers(),sp=regs.sp;regs.free();e._snap=null;

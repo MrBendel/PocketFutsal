@@ -1,7 +1,7 @@
 {
   "source": "Actual Boytacean CGB emulation of the game ROM and official hUGEDriver 6.1.3",
-  "romSha256": "6ba0aa5e4338108904762e1f3df64881e29a984bbeef652a25f489710cbd2f2b",
-  "ugeSha256": "4706e66acdedf2c01476a17759c0a601537310216189451785e58c224c4f16f7",
+  "romSha256": "96a2ea907a40e2e0b177a52b3d4dd48c88502b8328458f243ccb64433c0187ce",
+  "ugeSha256": "b1f85cabfee54d1aefa4747d9669c43b8919b27b16f7ef0c79982a4e6dfee52e",
   "id": "second_wind",
   "requestedBpm": 149,
   "hardwareBpm": 149.31875142401458,
@@ -14,11 +14,13 @@
   "orderReferences": 128,
   "ugeBytes": 124306,
   "sourceSha256": "953bcbe0939559f914b9aa59ddf0ede6b23c88d6c2ba5a8235e93f8c982dfeab",
+  "gameMixGain": 0.5,
+  "gameUgeSha256": "2a22397ade987197a2e386f67152c00d6c4271d1d9f2fc3c0d117a1125434368",
   "hardware": {
     "file": "build\\music\\second_wind.hardware.wav",
-    "peak": 0.77081298828125,
-    "rms": 0.10921144648973698,
-    "seconds": 53.101133786848074,
+    "peak": 0.45831298828125,
+    "rms": 0.04848007150732423,
+    "seconds": 53.10111111111111,
     "emulatorRawSampleFullScale": 48,
     "frames": 3072,
     "sampleRate": 44100,
@@ -29,54 +31,45 @@
   },
   "effects": {
     "file": "build\\music\\second_wind.sfx-demo.wav",
-    "peak": 0.791656494140625,
-    "rms": 0.11021829464948787,
-    "seconds": 53.09401360544218,
+    "peak": 0.58331298828125,
+    "rms": 0.05441641467348083,
+    "seconds": 53.0915873015873,
     "emulatorRawSampleFullScale": 48,
     "frames": 3072,
     "sampleRate": 44100,
     "channels": 2,
-    "driverAverageCycles": 3218.3671875,
+    "driverAverageCycles": 3223.1731770833335,
     "driverWorstCycles": 7948,
     "driverWorstPercentOfDoubleSpeedFrame": 5.659033948507633
   },
   "memory": {
     "romBytes": 262144,
-    "usedROMSectionsBytes": 204782,
-    "fixedBankBytes": 14286,
-    "staticRamEnd": 55448
+    "usedROMSectionsBytes": 247798,
+    "fixedBankBytes": 14415,
+    "staticRamEnd": 55455
   },
   "frameBudget": {
     "frames": 1500,
-    "onWorst": 69988,
-    "offWorst": 65344,
+    "onWorst": 69280,
+    "offWorst": 66652,
     "limit": 131328
   },
-  "baseline": {
-    "romBytes": 262144,
-    "usedROMSectionsBytes": 190557,
-    "fixedBankBytes": 11875,
-    "staticRamEnd": 55334,
-    "worstGameplayFrameCycles": 65312
-  },
-  "delta": {
-    "romBytes": 0,
-    "usedROMSectionsBytes": 14225,
-    "fixedBankBytes": 2411,
-    "staticRamBytes": 114
-  },
-  "songROMBytes": 11712,
+  "songROMBytes": 11820,
   "limitations": [
     "Boytacean sample-clock capture lasts ~53.1 seconds for a hardware-frame loop of 51.4336 seconds.",
     "No physical GBC audio or subjective listening approval performed.",
     "Unmuted music voices resume at the next authored note."
   ],
   "validation": {
-    "tests": 235,
-    "passed": 235,
-    "failed": 0,
     "command": "node tools/test.mjs",
-    "balancedWatchWorstCycles": 65656,
-    "balancedWatchLimit": 65664
+    "tests": 252,
+    "passed": 252,
+    "failed": 0
+  },
+  "gameplay": {
+    "musicOnFutsalWorst": 66544,
+    "videoFrameLimit": 131328,
+    "simulationOnlyWorst": 65656,
+    "simulationGuard": 65664
   }
 }
