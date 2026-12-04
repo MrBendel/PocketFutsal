@@ -20,7 +20,7 @@ const PAGES = 'https://mrbendel.github.io/PocketFutsal/';
 const args = process.argv.slice(2);
 const pages = args.includes('--pages');
 const romAt = args.indexOf('--rom');
-const files = args.filter((a, i) => !a.startsWith('--') && i !== romAt + 1);
+const files = args.filter((a, i) => !a.startsWith('--') && (romAt < 0 || i !== romAt + 1));
 if (!files.length) { console.error('usage: node tools/match-report.mjs [--pages] REC.json ...'); process.exit(1); }
 
 let romPath = romAt >= 0 ? path.resolve(args[romAt + 1]) : path.join(ROOT, 'build', 'pocketfutsal.gb');

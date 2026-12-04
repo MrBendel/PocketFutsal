@@ -1033,6 +1033,21 @@ test('the CPU plays: it returns your serve and can win a point', () => {
   emu.until((e) => at(e, 'score', CPU) > 0, 3000, 'a CPU point');
 });
 
+test('receiving: the CPU holds its box through your toss, shaded out when you serve from your sideline', () => {
+  // (It used to walk to the middle while you held the toss up: a serve from your
+  // sideline to its corner then went out past it. Recording, 2026-12-04.)
+  const emu = served(startGame());
+  const box = () => px(at(emu, 'pl_x', CPU, 'i16'));
+  emu.idle(40);
+  const middle = box();
+  emu.hold(emu.v('serve_right') ? 'RIGHT' : 'LEFT', 40);
+  emu.hold('A', 2).idle(40);
+  assert.equal(emu.v('phase'), 1, 'still tossed up');
+  const wide = box();
+  if (emu.v('serve_right')) assert.ok(wide < middle && wide <= 36, `shaded out to its left: ${middle} -> ${wide}`);
+  else assert.ok(wide > middle && wide >= 124, `shaded out to its right: ${middle} -> ${wide}`);
+});
+
 test('running has Mario Tennis momentum: a ramp up, a long coast when let go, a skid turning round', () => {
   const emu = quietRally();
   ballAt(emu, 140, 20, 0, 4, 12);  // far off, coming, high, and going out wide (slowly: not to the floor's edge, the point, meanwhile): no run home or to it
@@ -1182,8 +1197,10 @@ test('a busy match stays inside the frame budget', () => {
     worst = Math.max(worst, emu.lastFrameCycles);
   }
   // (Under half, with a little room: a strike's frame, charged past half, its trail drawn
-  // and trued to its aim, measured 67,900 once the CPU's run changed, 2026-12-02.)
-  assert.ok(worst < FRAME_LIMIT * 0.55, `worst frame ${worst} cycles`);
+  // and trued to its aim, measured 67,900 once the CPU's run changed, 2026-12-02; a
+  // CPU strike on frame 987, 77,188, once it held its box through your toss and the
+  // rallies went another way, 2026-12-04: strike, aim_point, aim_true, struck.)
+  assert.ok(worst < FRAME_LIMIT * 0.6, `worst frame ${worst} cycles`);
 });
 
 test('screen: title', () => {

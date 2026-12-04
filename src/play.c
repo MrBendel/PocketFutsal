@@ -1218,7 +1218,15 @@ static void cpu_update(void) {
     // (Its ring up: that way, for the meter, play_rings.c.)
     if (hoop_cpu_aim) cpu_aim = hoop_x[SIDE_CPU] < PX(pl_x[SIDE_CPU]) ? 0 : 2;
     else if (!pl_shot[SIDE_CPU]) cpu_aim = (rand() & 7) < cpu_straight ? 1 : PX(pl_x[SIDE_YOU]) < PX(pl_x[SIDE_CPU]) ? 2 : 0;
-    if (phase == PHASE_SERVE) {
+    if (phase != PHASE_RALLY && server == SIDE_YOU) {
+        // Receiving (through your toss too: it walked off to the middle while you held
+        // it up, and a serve from your sideline to its corner went out past it): in the
+        // box it's to come down in, shaded out once you're wide (the wider you are, the
+        // wider the angle you have on it).
+        int16_t sx = abs16(PX(pl_x[SIDE_YOU]) - CENTER_X);
+        sx = sx > 24 ? (sx - 24) >> 1 : 0;
+        tx = serve_right ? CENTER_X - 32 - sx : CENTER_X + 32 + sx;
+    } else if (phase == PHASE_SERVE) {
         if (server == SIDE_CPU) {
             tx = cx;
             ty = cy;
@@ -1230,8 +1238,6 @@ static void cpu_update(void) {
                 ball_vz = TOSS_LIFT;
                 sfx_play(SFX_TOUCH);
             }
-        } else {
-            tx = serve_right ? CENTER_X - 32 : CENTER_X + 32;  // receiving: in the box it's to come down in
         }
     } else if (phase == PHASE_RALLY && !goal_timer && !pl_move_timer[SIDE_CPU]) {
         uint8_t loose = loose_here(SIDE_CPU);
