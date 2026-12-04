@@ -296,13 +296,15 @@ void mini_draw(void) BANKED {
 // worked better"). Further the longer the run (4 SUB a frame, about 18 px over its 74
 // frames up and down, past your reach, to 8, 37 px), on away from you if you met it
 // off to one side, back the other way if that would take it off the court; LEFT or
-// RIGHT held, that way instead. ---
+// RIGHT held, that way instead. Met right in front of you, it goes up nearly straight
+// (2 SUB a frame, about 9 px: "impossible to shoot the ball in a more vertical
+// angle"), so staying under it pays; standing still, the next is off to one side. ---
 void mini_touch(uint8_t move) BANKED {
     if (move == MOVE_BICYCLE) move = MOVE_HEADER;
     pl_move[SIDE_YOU] = move;
-    int16_t v = 4 + (wall_streak < 16 ? wall_streak >> 2 : 4);
-    int16_t vx = ((uint8_t)rand() & 1) ? v : -v;
     int16_t bx = PX(ball_x), dx = bx - PX(pl_x[SIDE_YOU]);
+    int16_t v = dx >= -3 && dx <= 3 ? 2 : 4 + (wall_streak < 16 ? wall_streak >> 2 : 4);
+    int16_t vx = ((uint8_t)rand() & 1) ? v : -v;
     if ((dx > 3 && vx < 0) || (dx < -3 && vx > 0)) vx = -vx;
     if ((vx < 0 && bx < COURT_X0 + 36) || (vx > 0 && bx > COURT_X1 - 36)) vx = -vx;
     if (joy & J_LEFT) vx = -JUGGLE_SIDE; else if (joy & J_RIGHT) vx = JUGGLE_SIDE;
@@ -448,7 +450,7 @@ void mini_enter(void) BANKED {
         last_touch = SIDE_CPU;
         holder = SIDE_YOU;
         ball_x = TO_SUB(CENTER_X);
-        ball_y = TO_SUB(176);
+        ball_y = TO_SUB(184);  // in front of you (you face us)
         ball_z = TO_SUB(48);
         ball_vx = ball_vy = ball_vz = 0;
         ball_landings = touches = 0;

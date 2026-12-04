@@ -435,6 +435,8 @@ The RPG side: your player has four stats, raised by playing training mini games,
      touch is a slow pop-up, so they ran you under each one, standing still mashing A).
      Later that day ("far too precise"): one line across, as the side-on original was:
      you move only left and right, and each touch strays only left or right.
+     Met right in front of you, it goes up nearly straight (about 9 px off); and the ball
+     stays in front of you, between you and the camera.
   4. **Shootout**: score on the CPU, then keep its shots out: timing, and guessing the
      direction it will shoot. Since 2026-11-29 on the futsal engine (src/futsal_mini.c,
      FM_SHOOTOUT): your kick from the spot at the top goal is futsal's own shot (A held

@@ -453,7 +453,7 @@ static int16_t rel_x, rel_fwd, rel_z;
 static void relate(uint8_t i) {
     rel_x = PX(ball_x) - PX(pl_x[i]);
     rel_fwd = PX(pl_y[i]) - PX(ball_y);
-    if (i == SIDE_CPU) rel_fwd = -rel_fwd;
+    if (i == SIDE_CPU || play_mode == PM_JUGGLE) rel_fwd = -rel_fwd;  // (keepy-uppy: you face us)
     rel_z = PX(ball_z);
 }
 
