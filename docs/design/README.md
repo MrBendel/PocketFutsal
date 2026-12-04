@@ -427,6 +427,12 @@ The RPG side: your player has four stats, raised by playing training mini games,
      are the match's control touch, popping it up in front of you, the d-pad held steering
      it; a point a touch, two a header; down (the first bounce) ends it. Its 1v1 is off for
      now: no bounces at all needs a CPU that plays volleys, which the match's doesn't.
+     Since 2026-12-04: you face the camera (your own front views, in the CPU's slot);
+     each touch goes astray, one of eight ways, about 18 px at first and out to 37 px by
+     touch 16, on away from you if you met it off to one side, and the d-pad held as you
+     touch sends it that way instead. You chase it yourself: the match's walk to a loose
+     ball, its pull into a pop-up's slam zone and its slam leap are all off here (every
+     touch is a slow pop-up, so they ran you under each one, standing still mashing A).
   4. **Shootout**: score on the CPU, then keep its shots out: timing, and guessing the
      direction it will shoot. Since 2026-11-29 on the futsal engine (src/futsal_mini.c,
      FM_SHOOTOUT): your kick from the spot at the top goal is futsal's own shot (A held

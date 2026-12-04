@@ -36,6 +36,7 @@ static const uint16_t skin[CHAR_COUNT] = {RGB8(248, 200, 136), RGB8(248, 200, 13
 
 void chars_load(void) BANKED {
     uint8_t you = pl_char[SIDE_YOU] & 3, cpu = pl_char[SIDE_CPU] & 3;
+    if (play_mode == PM_JUGGLE) cpu = you;  // keepy-uppy: no CPU; your front views there, to face us
     const uint8_t *y = tiles[you], *c = tiles[cpu];
     uint8_t yb = tiles_bank(you), cb = tiles_bank(cpu);
     banked_sprite_data_vbk1(0, PLAYERS_SPIKY_TILE_COUNT, y, yb);

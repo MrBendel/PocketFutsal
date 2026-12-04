@@ -310,10 +310,12 @@ void play_draw(void) BANKED {
         else if (pl_vx[i] || pl_vy[i]) f = (frame_count & 8) ? F_RUN_A : F_RUN_B;
         // The CPU's frames are in the front views' tiles whichever way it faces (at the
         // wall, its back views are loaded there: play_chars.c).
-        uint8_t front = i == SIDE_CPU && !PM_FOLDED, bank = S_BANK;  // at the wall, both face it
-        uint8_t tile = (f << 3) + (i == SIDE_CPU ? VIEW_FRONT : 0);
+        // (Keepy-uppy: you face us, from that slot: your own front views, play_chars.c.)
+        uint8_t slot = i == SIDE_CPU || play_mode == PM_JUGGLE;
+        uint8_t front = slot && !PM_FOLDED, bank = S_BANK;  // at the wall, both face it
+        uint8_t tile = (f << 3) + (slot ? VIEW_FRONT : 0);
         if (special) {
-            tile = player_move_pose(m, pl_move_timer[i], i == SIDE_CPU, &draw_lie, &draw_lift);
+            tile = player_move_pose(m, pl_move_timer[i], slot, &draw_lie, &draw_lift);
             if (m == MOVE_SLIDE && draw_lie) flip = !flip;
         }
         // Side art follows real momentum, including the coast through a turn.

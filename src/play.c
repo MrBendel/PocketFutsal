@@ -1068,8 +1068,9 @@ static void player_update(uint8_t i, int8_t dx, int8_t dy) {
         }
         // Your slam, charged: a leap at a lob or a pop-up coming down near you (the
         // ring's a zone, not a spot: playtest, "near impossible to get there"), or at
-        // the net, at a ball going over high enough.
-        if (i == SIDE_YOU && pl_charge[i] >= SLAM_CHARGE && in_half(i) &&
+        // the net, at a ball going over high enough. Not in keepy-uppy, every touch a
+        // pop-up: the leap carried you to each one, standing still (2026-12-04).
+        if (i == SIDE_YOU && pl_charge[i] >= SLAM_CHARGE && in_half(i) && play_mode != PM_JUGGLE &&
             (((ball_lob || ball_pop) && ball_vz < 0 && rel_z >= 4) || (at_net(i) && rel_z >= NET_SMASH_Z)) &&
             rel_z < REACH_Z + 8 && ax <= SLAM_LEAP_X && abs16(rel_fwd) <= SLAM_LEAP_FWD) {
             pl_x[i] += TO_SUB(clamp16(rel_x, -12, 12));
@@ -1081,8 +1082,9 @@ static void player_update(uint8_t i, int8_t dx, int8_t dy) {
         // Powering up near the slam zone (a lob or a pop-up coming down to you, its
         // rings showing): run to its middle, the lock or not (playtest 2026-11-26:
         // "it's really hard to line up and stay in it now ... if you are near by and
-        // start powering up, we auto move you to the center of the zone").
-        if (i == SIDE_YOU && !you_swing && meet_slam[i] && meet_flight[i] == ball_flight &&
+        // start powering up, we auto move you to the center of the zone"). Not in
+        // keepy-uppy, every touch a pop-up: it ran you under each one (2026-12-04).
+        if (i == SIDE_YOU && !you_swing && play_mode != PM_JUGGLE && meet_slam[i] && meet_flight[i] == ball_flight &&
             (ball_lob || ball_pop) && coming(i)) {
             int16_t dx = meet_x[i] - PX(pl_x[i]), dy = meet_y[i] - PX(pl_y[i]);
             if (abs16(dx) <= ZONE_PULL_X && abs16(dy) <= ZONE_PULL_Y && (dx || dy)) {
@@ -1099,8 +1101,10 @@ static void player_update(uint8_t i, int8_t dx, int8_t dy) {
         // Queued, you're locked where you stood (playtest: "position after the kick
         // to where the ball's landing, power up, locked; near it you return, a bit
         // further you slide and return, too far you miss"): only a loose ball in
-        // your half walks you to it. The CPU too: it gets there, then readies.
-        if (loose) {
+        // your half walks you to it. The CPU too: it gets there, then readies. (Not in
+        // keepy-uppy: every touch there is slow, so "loose", and it walked you under
+        // each one, standing still mashing A, 2026-12-04.)
+        if (loose && play_mode != PM_JUGGLE) {
             int16_t dx = PX(ball_x) - PX(pl_x[i]);
             int16_t dy = PX(ball_y) + (i == SIDE_YOU ? 6 : -6) - PX(pl_y[i]);  // just behind it
             int8_t sp = pl_top[i];
