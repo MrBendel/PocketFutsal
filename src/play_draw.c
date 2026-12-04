@@ -414,7 +414,7 @@ void play_draw(void) BANKED {
         if (zone_on) zone_off();
     }
     if (play_mode == PM_MACHINE) mini_draw();
-    else if (!play_mode && !slam_freeze && (hoop_on[0] | hoop_on[1] | hoop_flash | hoop_fade | hoop_shown)) ring_draw();  // your ring over the net (play_rings.c)
+    if ((!play_mode || drill_rings) && !slam_freeze && (hoop_on[0] | hoop_on[1] | hoop_flash | hoop_fade | hoop_shown)) ring_draw();  // your ring over the net (play_rings.c)
 }
 
 

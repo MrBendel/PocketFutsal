@@ -17,7 +17,14 @@ own in SRAM past the save) and A goes on to it. No score, no XP.
 1. RETURN IT: to the ball, A, and it's struck as it reaches you. 3 back over and in.
 2. AIM: LEFT or RIGHT held while ready, landing on the gold ring's side. 4, alternating.
 3. POWER: A pressed again and again, on fire. 2 in.
-4. POP & BICYCLE, 5. SERVE, 6. RINGS, 7. POWER SLAM, 8. DEFEND: coming next.
+4. POP & BICYCLE: B pops it up, A as it comes down kicks it over backwards. 3 in.
+5. SERVE: you serve every point (the machine idle); NICE! ones (kicked at the toss's
+   top) landing in. 2.
+6. RINGS: a ring over the net for every return (as in a match once earned). 4 through
+   fill the meter.
+7. POWER SLAM: the meter's full at each ball; A+B, and the strike goes gold. 2 in.
+8. DEFEND: the machine fires power slams (gold, on fire) right at you: A within 5
+   frames of it reaching you returns it, else down you go. 2 returned.
 
 ## Rings over the net: the power meter (2026-11-29)
 

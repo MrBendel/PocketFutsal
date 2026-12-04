@@ -105,3 +105,115 @@ test('POWER: a plain return does not count; on fire, it does', () => {
   botUntilPassed(e, (ee) => ((ee.v('frame_count') & 3) ? '' : 'A'), 6000);
   assert.equal(e.v('mg_won'), 1, 'two on fire');
 });
+
+const POP = 3, SERVE = 4, RINGS = 5, SLAM = 6, DEFEND = 7;
+
+/** A drill's bot frames: `frame(e, f)` gives the keys. Until passed, or `frames`. */
+function runBot(e, frame, frames = 5000) {
+  for (let f = 0; f < frames && e.v('mg_run') === MG_RUN.LIVE; f++) e.hold(frame(e, f), 1);
+  return e;
+}
+function toMeet(e, keys) {
+  const x = px(at(e, 'pl_x', YOU, 'i16')), y = px(at(e, 'pl_y', YOU, 'i16'));
+  const mx = at(e, 'meet_x', YOU, 'i16'), my = at(e, 'meet_y', YOU, 'i16');
+  if (mx < x - 2) keys.push('LEFT'); else if (mx > x + 2) keys.push('RIGHT');
+  if (my < y - 2) keys.push('UP'); else if (my > y + 2) keys.push('DOWN');
+  return Math.abs(mx - x) <= 4 && Math.abs(my - y) <= 4 && px(e.v('ball_y', 'i16')) > 112;
+}
+const coming = (e) => e.v('last_touch') === 1 && e.v('phase') === 2 && e.v('ball_vy', 'i16') > 0;
+
+test('POP & BICYCLE: B pops it up, A in the air kicks it over backwards', () => {
+  const e = playDrill(POP);
+  runBot(e, (ee, f) => {
+    const keys = [];
+    if (ee.v('last_touch') === 0 && ee.v('phase') === 2 && ee.v('touches') === 1) {
+      toMeet(ee, keys);
+      if (ee.v('ball_vz', 'i16') < 0 && !(f & 3)) keys.push('A');
+    } else if (coming(ee) && !at(ee, 'pl_shot', YOU) && toMeet(ee, keys)) keys.push('B');
+    return keys.join('+');
+  });
+  assert.equal(e.v('mg_won'), 1, 'three bicycle kicks in');
+  assert.equal(e.v('drill_move'), 4, 'MOVE_BICYCLE');
+});
+
+test('SERVE: you serve every point; NICE! ones in count, plain ones do not', () => {
+  const e = playDrill(SERVE);
+  assert.equal(e.v('server'), YOU);
+  const toss = (ee, f) => (ee.v('phase') === 0 && ee.v('server') === 0 && !ee.v('goal_timer') && !(f & 7) ? 'A' : '');
+  // A plain serve: kicked as the toss comes back down.
+  runBot(e, (ee, f) => (ee.v('phase') === 1 ? (ee.v('ball_vz', 'i16') < -8 && !(f & 1) ? 'A' : '') : toss(ee, f)), 400);
+  assert.equal(e.v('drill_nice'), 0);
+  e.until((ee) => ee.v('phase') === 0 && !ee.v('goal_timer'), 400, 'the next serve');
+  assert.equal(e.v('drill_count'), 0, 'plain: not counted');
+  assert.equal(e.v('server'), YOU, 'yours again');
+  // At the top of the toss: NICE!
+  runBot(e, (ee, f) => (ee.v('phase') === 1 ? (Math.abs(ee.v('ball_vz', 'i16')) <= 3 ? 'A' : '') : toss(ee, f)));
+  assert.equal(e.v('mg_won'), 1, 'two NICE! serves in');
+});
+
+test('RINGS: a ring over the net for each return; four through fill the meter', () => {
+  const e = playDrill(RINGS);
+  runBot(e, (ee) => {
+    const keys = [];
+    if (at(ee, 'pl_shot', YOU)) keys.push(at(ee, 'hoop_x', YOU) > px(at(ee, 'pl_x', YOU, 'i16')) ? 'RIGHT' : 'LEFT');
+    else if (coming(ee) && toMeet(ee, keys)) keys.push('A');
+    return keys.join('+');
+  });
+  assert.equal(e.v('mg_won'), 1, 'four rings');
+  assert.equal(at(e, 'pl_power', YOU), 64, 'the meter full');
+});
+
+test('POWER SLAM: the meter full, A+B: two gold strikes in', () => {
+  const e = playDrill(SLAM);
+  runBot(e, (ee) => {
+    const keys = [];
+    if (!at(ee, 'pl_shot', YOU) && coming(ee) && toMeet(ee, keys)) keys.push('A+B');
+    return keys.join('+');
+  });
+  assert.equal(e.v('mg_won'), 1);
+  assert.equal(e.v('drill_gold'), 1);
+});
+
+test('DEFEND: the machine\'s power slams knock you down untimed; A as it reaches you returns them', () => {
+  const e = playDrill(DEFEND);
+  const inWay = (ee, keys) => {
+    const x = px(at(ee, 'pl_x', YOU, 'i16')), bx = px(ee.v('ball_x', 'i16'));
+    if (bx < x - 1) keys.push('LEFT'); else if (bx > x + 1) keys.push('RIGHT');
+  };
+  let down = 0;
+  runBot(e, (ee) => {
+    const keys = [];
+    if (coming(ee)) inWay(ee, keys);
+    if (at(ee, 'pl_move', YOU) === 6) down = 1;
+    return keys.join('+');
+  }, 700);
+  assert.ok(down, 'no press: knocked down');
+  assert.equal(e.v('drill_count'), 0);
+  runBot(e, (ee) => {
+    const keys = [];
+    if (coming(ee)) {
+      inWay(ee, keys);
+      const gap = px(at(ee, 'pl_y', YOU, 'i16')) - px(ee.v('ball_y', 'i16'));
+      if (gap >= 0 && gap <= 8) keys.push('A');
+    }
+    return keys.join('+');
+  });
+  assert.equal(e.v('mg_won'), 1, 'two returned');
+});
+
+test('the last drill passed: all eight, saved', () => {
+  const e = playDrill(DEFEND);
+  e.write8(e.symbols.addr('drill_count'), 1);
+  runBot(e, (ee) => {
+    const keys = [];
+    if (coming(ee)) {
+      const x = px(at(ee, 'pl_x', YOU, 'i16')), bx = px(ee.v('ball_x', 'i16'));
+      if (bx < x - 1) keys.push('LEFT'); else if (bx > x + 1) keys.push('RIGHT');
+      const gap = px(at(ee, 'pl_y', YOU, 'i16')) - px(ee.v('ball_y', 'i16'));
+      if (gap >= 0 && gap <= 8) keys.push('A');
+    }
+    return keys.join('+');
+  });
+  toResults(e);
+  assert.equal(e.v('drills_passed'), 255);
+});

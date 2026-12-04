@@ -66,7 +66,7 @@ static const char *const brief[MG_COUNT][4] = {
 static const char *const stat_names[STAT_COUNT] = {"POWER", "CONTROL", "AIM", "REFLEX"};
 
 // --- the drills (mg_id MG_DRILL, drill_id; play_mini.c plays them) ---
-#define DRILLS_BUILT 3  // the ones playable so far
+#define DRILLS_BUILT DRILL_COUNT  // the ones playable so far
 static const char *const drill_names[DRILL_COUNT] = {
     "RETURN IT", "AIM", "POWER", "POP & BICYCLE", "SERVE", "RINGS", "POWER SLAM", "DEFEND",
 };

@@ -24,6 +24,7 @@
 #include "play_draw.h"
 #include "wall_pitch.h"
 #include "mg_machine_spr.h"
+#include "play_rings.h"
 
 extern uint8_t rally_n;  // touches this point (play.c)
 extern uint8_t ball_flight, flight_frame, ball_trail, ball_serve, serve_box, ball_netted;
@@ -55,6 +56,16 @@ uint8_t ring_hit;         // ... in the ring
 #define DRILL_RETURN 0
 #define DRILL_AIM 1
 #define DRILL_POWER 2
+#define DRILL_POP 3
+#define DRILL_SERVE 4
+#define DRILL_RINGS 5
+#define DRILL_SLAM 6
+#define DRILL_DEFEND 7
+extern uint8_t sp_try[2];  // play.c: your one try at a power slam
+uint8_t drill_serve, drill_rings;
+uint8_t drill_move;       // your last strike's MOVE_*
+uint8_t drill_nice;       // ... a NICE! serve
+uint8_t drill_gold;       // ... the power slam
 uint8_t drill_count;      // done so far
 uint8_t drill_goal;       // to pass
 uint8_t drill_target;     // DRILL_AIM: the side to land it (0 left, 2 right)
@@ -63,7 +74,7 @@ uint8_t drill_aim;        // ... the way held (0 left, 1 neither, 2 right)
 uint8_t drill_seen;       // your strikes seen (pl_shots)
 uint8_t drill_landed;     // your return's first bounce over there seen
 int16_t drill_land_x;     // ... where (court px)
-static const uint8_t drill_goals[3] = {3, 4, 2};
+static const uint8_t drill_goals[DRILL_COUNT] = {3, 4, 2, 3, 2, 4, 2, 2};
 static uint8_t shown[4];
 static uint16_t shown_points;
 
@@ -240,6 +251,12 @@ static void machine_feed(void) {
         land = y < HALFWAY + 40 ? HALFWAY + 40 : y > COURT_NEAR - 24 ? COURT_NEAR - 24 : y;
         pl_shot[SIDE_CPU] = SHOT_POWER;
         pl_charge[SIDE_CPU] = 6;
+        if (drill_id == DRILL_DEFEND) {  // a power slam, right at you
+            tx = you;
+            pl_shot[SIDE_CPU] = SHOT_GOLD;
+            fc_gold_speed = FC_GOLD_SPEED;
+        }
+        if (drill_id == DRILL_SLAM && !pl_special[SIDE_YOU]) pl_power[SIDE_YOU] = POWER_MAX;  // the meter full
     }
     pl_x[SIDE_CPU] = TO_SUB(machine_x);  // (a curve bends away from where it stands)
     phase = PHASE_RALLY;
@@ -254,6 +271,11 @@ static void machine_feed(void) {
     fc_heat = 0;
     fc_strike_ball(SIDE_CPU, MOVE_KICK, tx, land, FC_FLAGS(r % 3, 0, 0, 0));
     fc_unready(SIDE_CPU);
+    if (mg_id == MG_DRILL && drill_id == DRILL_DEFEND) {
+        ball_special = ball_power = 1;  // (on fire too: unready, it knocks you down)
+        sp_try[SIDE_YOU] = 0;
+    }
+    if (drill_rings) hoop_earn[SIDE_YOU] = 1;  // a ring for your return
     last_touch = holder = SIDE_CPU;
     touches = ball_landings = ball_netted = ball_serve = serve_box = 0;
     pl_shots[SIDE_CPU]++;  // (the AI on your side reacts to it)
@@ -271,7 +293,7 @@ static void machine_feed(void) {
     sfx_play(SFX_KICK);
 }
 static void machine_update(void) {
-    if (phase == PHASE_SERVE && !goal_timer) {
+    if (phase == PHASE_SERVE && !goal_timer && !drill_serve) {
         // Loaded: the next ball at the machine (the hidden CPU "serving" it there).
         pl_x[SIDE_CPU] = TO_SUB(machine_x);
         pl_y[SIDE_CPU] = TO_SUB(MACHINE_Y + 6);
@@ -360,24 +382,37 @@ static uint8_t put_str(uint8_t at, const char *s) {
     return at;
 }
 // A drill's ball returned in: did it do the skill?
+static void drill_pass(void) {
+    uint8_t at;
+    mg_won = 1;
+    if (drill_serve) {
+        at = put_str(0, "IN ");
+        at = put_num(at, pl_shots[SIDE_YOU]);
+        at = put_str(at, " SERVES");
+    } else {
+        at = put_str(0, "IN ");
+        at = put_num(at, wall_shots);
+        at = put_str(at, wall_shots == 1 ? " BALL" : " BALLS");
+    }
+    mg_detail[at] = 0;
+    mg_finish(drill_count);
+}
 static void drill_judge(void) {
-    uint8_t ok = 1, at;
+    uint8_t ok = 1;
+    if (drill_rings) return;  // (counted as they're kicked through)
     if (drill_id == DRILL_AIM)
         ok = drill_aim == drill_target && (drill_target ? drill_land_x > CENTER_X : drill_land_x < CENTER_X);
     else if (drill_id == DRILL_POWER) ok = drill_fire;
+    else if (drill_id == DRILL_POP) ok = drill_move == MOVE_BICYCLE;
+    else if (drill_id == DRILL_SERVE) ok = drill_nice;
+    else if (drill_id == DRILL_SLAM) ok = drill_gold;
     if (!ok) {
         sfx_play(SFX_BOARD);
         return;
     }
     sfx_play(SFX_READY);
     if (drill_id == DRILL_AIM) drill_target ^= 2;
-    if (++drill_count < drill_goal) return;
-    mg_won = 1;
-    at = put_str(0, "IN ");
-    at = put_num(at, wall_shots);
-    at = put_str(at, wall_shots == 1 ? " BALL" : " BALLS");
-    mg_detail[at] = 0;
-    mg_finish(drill_count);
+    if (++drill_count >= drill_goal) drill_pass();
 }
 void mini_point(uint8_t side) BANKED {
     uint8_t at;
@@ -439,7 +474,9 @@ void mini_point(uint8_t side) BANKED {
 static void hud_labels(void) {
     fill_win_rect(0, 0, SCREEN_TW, 1, 0);
     if (mg_id == MG_DRILL) {
-        win_text(0, 0, drill_id == DRILL_AIM ? "AIMED IN" : drill_id == DRILL_POWER ? "ON FIRE, IN" : "RETURNED IN");
+        static const char *const label[DRILL_COUNT] = {"RETURNED IN", "AIMED IN", "ON FIRE, IN", "BICYCLES IN",
+                                                       "NICE! SERVES IN", "RINGS", "SLAMS IN", "RETURNED IN"};
+        win_text(0, 0, label[drill_id]);
         win_text(17, 0, "/");
         win_number(18, 0, drill_goal, 1, 0);
     } else if (mg_id == MG_WALL) {
@@ -497,7 +534,10 @@ void mini_enter(void) BANKED {
     drill_count = drill_target = drill_fire = drill_seen = 0;
     drill_aim = 1;
     drill_landed = 1;
-    drill_goal = drill_id < 3 ? drill_goals[drill_id] : 1;
+    drill_goal = drill_goals[drill_id];
+    drill_serve = mg_id == MG_DRILL && drill_id == DRILL_SERVE;
+    drill_rings = mg_id == MG_DRILL && drill_id == DRILL_RINGS;
+    drill_move = drill_nice = drill_gold = 0;
     play_enter();  // the match: its art (wall_load at the wall), players, the first serve
     // The shell's HUD row, not the match's overlay.
     move_win(7, HUD_WY);
@@ -505,9 +545,11 @@ void mini_enter(void) BANKED {
     if (play_mode == PM_MACHINE) {
         banked_sprite_data(S_MACHINE, 12, mg_machine_spr_tiles, BANK(mg_machine_spr));
         pl_x[SIDE_CPU] = TO_SUB(OUT_X0 + 8);
-        phase = PHASE_SERVE;  // (the machine's: no serve, it feeds)
-        server = SIDE_CPU;
-        serve_timer = 0;
+        if (!drill_serve) {
+            phase = PHASE_SERVE;  // (the machine's: no serve, it feeds)
+            server = SIDE_CPU;
+            serve_timer = 0;
+        }
     }
     if (play_mode == PM_JUGGLE) {
         // Dropped to you from up there, you near the middle of your half.
@@ -557,6 +599,13 @@ void mini_update(void) BANKED {
         drill_seen = pl_shots[SIDE_YOU];
         drill_fire = ball_power;
         drill_aim = joy & J_LEFT ? 0 : joy & J_RIGHT ? 2 : pl_aim[SIDE_YOU];
+        drill_move = pl_last_move[SIDE_YOU];
+        drill_nice = serve_nice;
+        drill_gold = ball_special;
+    }
+    if (drill_rings && hoop_hits[SIDE_YOU] != drill_count && mg_run == MG_RUN_LIVE) {
+        drill_count = hoop_hits[SIDE_YOU];
+        if (drill_count >= drill_goal) drill_pass();
     }
     if (play_mode == PM_SQUASH) wall_streak = rally_n;
     if (play_mode == PM_MACHINE) machine_update();
