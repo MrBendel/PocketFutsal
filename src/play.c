@@ -1653,7 +1653,8 @@ void play_update(void) BANKED {
         else if (joy & J_DOWN) pl_depth[SIDE_YOU] = 0;
     }
     int8_t dx = joy & J_RIGHT ? 1 : joy & J_LEFT ? -1 : 0;
-    int8_t dy = joy & J_DOWN ? 1 : joy & J_UP ? -1 : 0;
+    // (keepy-uppy: one line across, left and right only: playtest 2026-12-04)
+    int8_t dy = play_mode == PM_JUGGLE ? 0 : joy & J_DOWN ? 1 : joy & J_UP ? -1 : 0;
     // No autopilot between shots (playtest: "the player auto moves after kicking",
     // then "can we stop the character auto moving to center"): you stand where you
     // are till the d-pad moves you, the CPU going home meanwhile.

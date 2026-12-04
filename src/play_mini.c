@@ -291,31 +291,23 @@ void mini_draw(void) BANKED {
 // front of you, the d-pad held steering it; its pose the strike's (a kick, a volley,
 // a header: by the ball's height). A point a touch, two a header.
 // Each touch goes a little astray (playtest 2026-12-04: "you can stand still and just
-// keep pressing A"): off one of eight ways, further the longer the run (4 SUB a frame,
-// about 18 px over its 74 frames up and down, past your reach, to 8, 37 px), on away
-// from you if you met it off to one side, back the other way if that would take it
-// off the court; the d-pad held, that way instead on its axis. ---
+// keep pressing A"), but only left or right: you stay on one line across, facing us
+// ("this version requires far too precise control ... the single plane left and right
+// worked better"). Further the longer the run (4 SUB a frame, about 18 px over its 74
+// frames up and down, past your reach, to 8, 37 px), on away from you if you met it
+// off to one side, back the other way if that would take it off the court; LEFT or
+// RIGHT held, that way instead. ---
 void mini_touch(uint8_t move) BANKED {
     if (move == MOVE_BICYCLE) move = MOVE_HEADER;
     pl_move[SIDE_YOU] = move;
-    uint8_t r = (uint8_t)rand();
     int16_t v = 4 + (wall_streak < 16 ? wall_streak >> 2 : 4);
-    int16_t vx = (r & 1) ? v : -v, vy = (r & 2) ? v : -v;
-    r = (r >> 2) & 3;
-    if (r == 0) vy = 0;
-    else if (r == 1) vx = 0;
-    else vx -= vx >> 2, vy -= vy >> 2;  // (a diagonal: about as far)
-    int16_t bx = PX(ball_x), by = PX(ball_y);
-    // Met off to one side (not under it): on away from you that way, never back to you.
-    int16_t dx = bx - PX(pl_x[SIDE_YOU]), dy = by + 4 - PX(pl_y[SIDE_YOU]);
+    int16_t vx = ((uint8_t)rand() & 1) ? v : -v;
+    int16_t bx = PX(ball_x), dx = bx - PX(pl_x[SIDE_YOU]);
     if ((dx > 3 && vx < 0) || (dx < -3 && vx > 0)) vx = -vx;
-    if ((dy > 3 && vy < 0) || (dy < -3 && vy > 0)) vy = -vy;
     if ((vx < 0 && bx < COURT_X0 + 36) || (vx > 0 && bx > COURT_X1 - 36)) vx = -vx;
-    if ((vy < 0 && by < HALFWAY + 40) || (vy > 0 && by > COURT_NEAR - 36)) vy = -vy;
     if (joy & J_LEFT) vx = -JUGGLE_SIDE; else if (joy & J_RIGHT) vx = JUGGLE_SIDE;
-    if (joy & J_UP) vy = -JUGGLE_SIDE; else if (joy & J_DOWN) vy = JUGGLE_SIDE;
     ball_vx = vx;
-    ball_vy = vy;
+    ball_vy = 0;
     wall_points += move == MOVE_HEADER ? 2 : 1;
     if (++wall_streak > wall_best) wall_best = wall_streak;
 }
