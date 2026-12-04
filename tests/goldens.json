@@ -10,7 +10,7 @@
   "trail-power": "85f82ea0",
   "trail-curve": "bc9e8931",
   "menu-training": "6ed4de39",
-  "training-hub": "945e8db4",
+  "training-hub": "239350ba",
   "minigame-results": "4b3a4c05",
   "training-hub-scrolled": "0af74be9",
   "slam-zone": "e8fd009d",
@@ -38,5 +38,8 @@
   "power-slam-moment": "c3e4acf0",
   "slalom-hit": "fcf86e2e",
   "slalom-vs-live": "4b72cfb2",
-  "slalom-clear": "75a97ce7"
+  "slalom-clear": "75a97ce7",
+  "drill-brief": "473ce468",
+  "drill-play": "c8f1aa71",
+  "drill-passed": "59c64388"
 }

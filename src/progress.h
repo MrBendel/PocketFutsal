@@ -26,6 +26,13 @@
 #define MG_SLALOM 4    // cone slalom: dribble through timed gates
 #define MG_RALLY 5     // wall rally: 1v1 squash vs CPU or solo streak
 #define MG_COUNT 6
+// The drills (the training hub's first row; play_mini.c): one skill each, on the
+// match, the machine feeding. Not a mini game: no score, no XP; passed, the next opens.
+#define MG_DRILL MG_COUNT  // mg_id for a drill (outside the mini games' saved arrays)
+#define DRILL_COUNT 8
+extern uint8_t drill_id;       // the drill being played (0 .. DRILL_COUNT - 1)
+extern uint8_t drills_passed;  // a bit each, saved
+uint8_t drills_open(void) BANKED;  // how many you may play: the passed, and the next
 
 // --- watchable state (saved) ---
 extern uint8_t stat_lv[STAT_COUNT];    // 1 .. STAT_LV_MAX

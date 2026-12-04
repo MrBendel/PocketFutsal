@@ -2,7 +2,9 @@
 import { settle, bootToTitle, TRAINING, MINIGAME } from './helpers.mjs';
 
 // Must match src/progress.h and src/minigame.h.
-export const MG = { MACHINE: 0, WALL: 1, JUGGLE: 2, SHOOTOUT: 3, SLALOM: 4, RALLY: 5 };
+export const MG = { MACHINE: 0, WALL: 1, JUGGLE: 2, SHOOTOUT: 3, SLALOM: 4, RALLY: 5, DRILL: 6 };
+/** The hub's row for a game: the drills first (row 0), then the games. */
+export const ROW = (id) => (id === MG.DRILL ? 0 : id + 1);
 export const STAT = { POWER: 0, CONTROL: 1, AIM: 2, REFLEX: 3 };
 export const MG_PH = { BRIEF: 0, PLAY: 1, RESULT: 2 };
 export const MG_RUN = { READY: 0, LIVE: 1, OVER: 2 };
@@ -16,9 +18,9 @@ export function toTraining(emu = bootToTitle()) {
   return settle(emu.tap('START'), TRAINING, 'the training hub');
 }
 
-/** The hub -> a game's brief card. */
+/** The hub -> a game's brief card (MG.DRILL: the drills', the first not passed). */
 export function openGame(id, emu = toTraining()) {
-  emu.write8(emu.symbols.addr('train_sel'), id);
+  emu.write8(emu.symbols.addr('train_sel'), ROW(id));
   return settle(emu.tap('A'), MINIGAME, 'the brief');
 }
 
