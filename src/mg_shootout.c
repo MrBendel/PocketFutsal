@@ -749,7 +749,7 @@ static void draw_ball(void) {
 }
 
 static void draw_aim(uint8_t on) {
-    if (!on || (mg_shootout_phase == P_AIM && (mg_shootout_t & 8))) {
+    if (!on || (mg_shootout_phase == P_AIM && ((uint8_t)mg_timer & 8))) {  // (mg_timer: mg_shootout_t stops at 255)
         move_sprite(OAM_AIM, 0, 0);
         return;
     }
@@ -872,7 +872,7 @@ static void update_power(void) {
         int16_t p = mg_shootout_power_sub >> 4;
         if (mg_shootout_wobble) {
             // A triangle wave either side, 16 frames round.
-            uint8_t w = mg_shootout_t & 15;
+            uint8_t w = (uint8_t)mg_timer & 15;  // (mg_timer runs on: mg_shootout_t stops at 255)
             int8_t tri = (int8_t)((w < 8 ? w : 15 - w) << 1) - 7;  // -7 .. 7
             p += (tri * (int8_t)mg_shootout_wobble) >> 3;
             if (p < 0) p = 0;

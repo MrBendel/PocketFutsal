@@ -735,3 +735,19 @@ test('misses look like misses: off the bar and out, over onto the roof net, or p
   assert.ok(wide.x > g.right, 'past the post');
   assert.ok(wide.highest > 16 && wide.end.z === 0, 'and down beside the goal');
 });
+
+test('the aim reticle keeps blinking however long you aim, and the wobble keeps moving', () => {
+  const e = liveShootout(2201);
+  untilPhase(e, P.AIM);
+  e.idle(400);  // past the phase counter's 255
+  const oam = e.symbols.addr('shadow_OAM') + 14 * 4;
+  let shown = 0, hidden = 0;
+  for (let f = 0; f < 32; f++) { e.idle(1); if (e.read8(oam)) shown++; else hidden++; }
+  assert.ok(shown >= 12 && hidden >= 12, `still blinking (${shown} shown, ${hidden} hidden)`);
+  // Sudden death, the meter held a long time: it still wobbles.
+  for (const k of ['you', 'cpu']) e.write8(e.symbols.addr(`mg_shootout_${k}_kicks`), 7);
+  e.tap('A').idle(300);
+  const offs = new Set();
+  for (let f = 0; f < 16; f++) { e.idle(1); offs.add(e.v('mg_shootout_power') - (e.v('mg_shootout_power_sub', 'u16') >> 4)); }
+  assert.ok(offs.size >= 3, `the wobble moves (${[...offs]})`);
+});
