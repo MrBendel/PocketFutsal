@@ -83,6 +83,21 @@
 #define R_SAVED 2
 #define R_OVER 3
 #define R_WIDE 4
+#define R_BAR 5    // off the crossbar
+
+// How a kick that's too strong (or the CPU's off target) misses.
+#define MISS_OVER 0  // over the bar, onto the goal's roof net
+#define MISS_BAR 1   // off the crossbar, back out onto the court
+#define MISS_WIDE 2  // past the post
+// The goal's frame (the arena's measurements), as heights over the goal line: the
+// ball's bottom meets the crossbar at BAR_Z, clears it at OVER_Z, and rests on the
+// roof net at ROOF_Z; past the posts it's at WIDE_L / WIDE_R.
+#define BAR_Z (GOAL_LINE - MG_SHOOTOUT_BG_GOAL_TOP - 6)
+#define OVER_Z (GOAL_LINE - MG_SHOOTOUT_BG_GOAL_TOP + 3)
+#define ROOF_Z (GOAL_LINE - MG_SHOOTOUT_BG_GOAL_TOP)
+#define ROOF_BACK (GOAL_LINE - 7)  // the ball rolls no further back on the roof than this
+#define WIDE_L (MG_SHOOTOUT_BG_GOAL_LEFT - 8)
+#define WIDE_R (MG_SHOOTOUT_BG_GOAL_RIGHT + 9)
 
 #define MARK_NONE 0
 #define MARK_GOAL 1
@@ -137,7 +152,7 @@
 #define T_METER (MG_SPR_TILES + 4)
 #define T_CURSOR (MG_SPR_TILES + 12)
 #define T_TICK (MG_SPR_TILES + 14)
-#define T_LETTERS (MG_SPR_TILES + 16)  // "GOAL!SVEDRWICHP", 2 tiles each
+#define T_LETTERS (MG_SPR_TILES + 16)  // "GOAL!SVEDRWICHPB", 2 tiles each
 
 #define PAL_MARKS 3  // our own: the trail palettes, overwritten
 #define PAL_METER 4
@@ -161,6 +176,7 @@ uint8_t mg_shootout_power_up;   // sweeping up
 uint8_t mg_shootout_sweet_lo;   // the sweet spot's bottom (POWER)
 uint8_t mg_shootout_flight;     // frames from the kick to the goal
 uint8_t mg_shootout_over;       // the shot goes over / wide
+uint8_t mg_shootout_miss_kind;  // ... how: MISS_*
 uint8_t mg_shootout_result;     // R_*
 uint8_t mg_shootout_hist[3];    // your shots to each column (the keeper learns)
 uint8_t mg_shootout_kguess;     // the keeper's column (CPU keeper, or your dive)
@@ -321,7 +337,7 @@ static void marks_draw(void) {
 
 // --- the banner ---
 static uint8_t letter_tile(char ch) {
-    static const char order[] = "GOAL!SVEDRWICHP";
+    static const char order[] = "GOAL!SVEDRWICHPB";
     for (uint8_t i = 0; order[i]; i++)
         if (order[i] == ch) return T_LETTERS + (i << 1);
     return 0xFF;
@@ -381,6 +397,9 @@ static void shot_from_power(void) {
         if (mg_shootout_row || p >= OVER_FROM_LOW) mg_shootout_over = 1;
         mg_shootout_row = 1;
         t = T_RISE;
+        // Just too strong, it clips the bar; well over, it clears it (down the
+        // middle onto the roof net, from a corner past the post).
+        mg_shootout_miss_kind = p < OVER_FROM_LOW ? MISS_BAR : mg_shootout_col == 1 ? MISS_OVER : MISS_WIDE;
     } else if (p >= mg_shootout_sweet_lo) {
         t = T_SWEET - (lv(STAT_POWER) >> 2);
     } else {
@@ -443,7 +462,7 @@ static void cpu_keeper_commit(void) {
 // set up any kick): over / wide, saved, or a goal.
 static uint8_t outcome(void) {
     if (mg_shootout_over)
-        return (mg_shootout_kicker == KICK_CPU && mg_shootout_row == 0 && mg_shootout_col != 1) ? R_WIDE : R_OVER;
+        return mg_shootout_miss_kind == MISS_BAR ? R_BAR : mg_shootout_miss_kind == MISS_WIDE ? R_WIDE : R_OVER;
     if (!mg_shootout_dived) {
         // Your keeper never moved: it stands in the middle and stops what hits it.
         return mg_shootout_col == 1 ? R_SAVED : R_GOAL;
@@ -524,7 +543,13 @@ static void cpu_plan(void) {
 static void cpu_flight(void) {
     uint8_t ramp = mg_shootout_cpu_kicks > 4 ? 4 : mg_shootout_cpu_kicks;
     mg_shootout_flight = mg_shootout_chip ? CHIP_FLIGHT : 20 + (rand() & 3) - ramp;
-    if (mg_shootout_miss) mg_shootout_over = 1;
+    if (mg_shootout_miss) {
+        mg_shootout_over = 1;
+        // Low to a corner: wide; otherwise off the bar, or over (wide from a corner).
+        if (mg_shootout_row == 0 && mg_shootout_col != 1) mg_shootout_miss_kind = MISS_WIDE;
+        else if (rand() & 1) mg_shootout_miss_kind = MISS_BAR;
+        else mg_shootout_miss_kind = mg_shootout_col == 1 ? MISS_OVER : MISS_WIDE;
+    }
 }
 
 // After a kick: has the shootout been decided?
@@ -776,9 +801,10 @@ static void begin_kick(void) {
 static void launch(void) {
     int16_t tx = col_x[mg_shootout_col], tz = row_z[mg_shootout_row];
     if (mg_shootout_over) {
-        if (mg_shootout_kicker == KICK_CPU && mg_shootout_row == 0 && mg_shootout_col != 1)
-            tx = mg_shootout_col == 0 ? 20 : 140;
-        else tz = 64;
+        uint8_t k = mg_shootout_miss_kind;
+        if (k == MISS_BAR) tz = BAR_Z;
+        else if (k == MISS_OVER) tz = OVER_Z;
+        else tx = mg_shootout_col == 0 ? WIDE_L : WIDE_R;  // MISS_WIDE: at its height, past the post
     }
     mg_shootout_contact = mg_shootout_clock;
     mg_shootout_bvx = per_frame(tx - SPOT_X, mg_shootout_flight);
@@ -997,20 +1023,31 @@ static void update_flight(void) {
             mg_shootout_bvz = 24;
             sfx_play(SFX_PARRY);
         } else {
-            sfx_play(SFX_BOARD);
+            // A miss: off the bar it comes back out and drops; over, it loops onto
+            // the roof net; wide, it carries on past the post and falls.
+            if (r == R_BAR) {
+                mg_shootout_bvx >>= 2;
+                mg_shootout_bvy = 12;  // back toward us
+                mg_shootout_bvz = 14;
+                sfx_play(SFX_PARRY);
+            } else {
+                if (r == R_OVER) mg_shootout_bvx >>= 2, mg_shootout_bvy = -4, mg_shootout_bvz = 10;
+                else mg_shootout_bvx >>= 3, mg_shootout_bvy = -6, mg_shootout_bvz = mg_shootout_bvz > 8 ? 8 : mg_shootout_bvz;
+                sfx_play(SFX_BOARD);
+            }
         }
         if (mg_shootout_kicker == KICK_YOU) {
             mg_shootout_marks_you[mg_shootout_you_kicks] = r == R_GOAL ? MARK_GOAL : MARK_MISS;
             mg_shootout_you_kicks++;
             if (r == R_GOAL) mg_shootout_you_goals++;
-            banner_show(r == R_GOAL ? (mg_shootout_chip ? "CHIP!" : "GOAL!") : r == R_SAVED ? "SAVED!" : "OVER!",
+            banner_show(r == R_GOAL ? (mg_shootout_chip ? "CHIP!" : "GOAL!") : r == R_SAVED ? "SAVED!" : r == R_BAR ? "BAR!" : r == R_WIDE ? "WIDE!" : "OVER!",
                         r == R_GOAL ? SPR_PAL_POWER : SPR_PAL_CPU);
         } else {
             mg_shootout_marks_cpu[mg_shootout_cpu_kicks] = r == R_GOAL ? MARK_GOAL : MARK_MISS;
             mg_shootout_cpu_kicks++;
             if (r == R_GOAL) mg_shootout_cpu_goals++;
             if (r == R_SAVED) mg_shootout_saves++;
-            banner_show(r == R_GOAL ? (mg_shootout_chip ? "CHIP!" : "GOAL!") : r == R_SAVED ? "SAVED!" : r == R_WIDE ? "WIDE!" : "OVER!",
+            banner_show(r == R_GOAL ? (mg_shootout_chip ? "CHIP!" : "GOAL!") : r == R_SAVED ? "SAVED!" : r == R_BAR ? "BAR!" : r == R_WIDE ? "WIDE!" : "OVER!",
                         r == R_GOAL ? SPR_PAL_CPU : SPR_PAL_YOU);
         }
         marks_draw();
@@ -1029,17 +1066,20 @@ static void update_result(void) {
     } else {
         mg_shootout_bx += mg_shootout_bvx;
         mg_shootout_by += mg_shootout_bvy;
-        if (r == R_SAVED) {
-            mg_shootout_bz += mg_shootout_bvz;
-            mg_shootout_bvz -= 2;
-            if (mg_shootout_bz < 0) {
-                mg_shootout_bz = 0;
-                mg_shootout_bvz = (-mg_shootout_bvz) >> 1;
-                mg_shootout_bvx >>= 1;
-                mg_shootout_bvy >>= 1;
-            }
-        } else {
-            mg_shootout_bz += mg_shootout_bvz;
+        mg_shootout_bz += mg_shootout_bvz;
+        mg_shootout_bvz -= 2;
+        // It bounces on the court, or (over the bar) on the goal's roof net.
+        int16_t floor = 0;
+        if (r == R_OVER) {
+            floor = ROOF_Z << 4;
+            if (mg_shootout_by < (ROOF_BACK << 4)) mg_shootout_by = ROOF_BACK << 4, mg_shootout_bvy = 0;
+        }
+        if (mg_shootout_bz < floor) {
+            mg_shootout_bz = floor;
+            mg_shootout_bvz = (-mg_shootout_bvz) >> 1;
+            if (mg_shootout_bvz < 10) mg_shootout_bvz = 0;  // at rest
+            mg_shootout_bvx >>= 1;
+            mg_shootout_bvy >>= 1;
         }
     }
     // Keep the ball on the screen's sprites only while it's there.

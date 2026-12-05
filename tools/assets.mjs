@@ -56,6 +56,7 @@ const shootoutArena=JSON.parse(fs.readFileSync(path.join(ROOT,shootoutSource)));
 const shootoutGeometry=shootoutArena.geometry;
 const shootoutDefines={
   GOAL_LINE:shootoutGeometry.goal.line,KEEPER_FEET:shootoutGeometry.keeperFeet,
+  GOAL_TOP:shootoutGeometry.goal.top,GOAL_LEFT:shootoutGeometry.goal.left,GOAL_RIGHT:shootoutGeometry.goal.right,
   TARGET_LOW_Z:shootoutGeometry.goal.line-shootoutGeometry.targets.y[0],
   TARGET_HIGH_Z:shootoutGeometry.goal.line-shootoutGeometry.targets.y[1],
   KEEPER_LOW_TOP:shootoutGeometry.targets.y[0]-KEEPER.low[4].reach.y,

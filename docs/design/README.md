@@ -160,6 +160,13 @@ Eleven changes to SHOOTOUT (src/mg_shootout.c), each pinned in tests/mg_shootout
 - **The keeper's guess** shows as a red reticle after your kick, once the keeper is
   back up (from frame 46 of the result: with the other characters' wider dive poses,
   sooner would put 11 sprites on a line).
+- **Misses that look like misses** (the playtest: an overpowered shot flew straight up
+  through the roof onto the scoreboard). Just too strong (56..59) clips the crossbar
+  ("BAR!"): it meets the bar and drops back out onto the court. Well over (60+) down the
+  middle clears the bar and lands on the goal's roof net, bouncing to rest there; from a
+  corner it goes past the post ("WIDE!") and drops beside the goal. The CPU's misses
+  pick among the same (low to a corner: wide). The goal's frame comes from the arena's
+  measurements (GOAL_TOP, GOAL_LEFT, GOAL_RIGHT defines); "B" joins the banner letters.
 - **The results card's record**: "YOU 4 - 3 CAP", then "SAVES 2  BEST 3  SCORED 37 OF
   46": the most saves in one shootout and your goals from kicks, all time (saved: save
   version 6, which reads a version-5 save and starts the record at nothing; the

@@ -11,7 +11,7 @@ import { openGame, phaseSettled, startMinigame, goLive, toResults, toTraining, M
 // Must match src/mg_shootout.c.
 const P = { INTRO: 0, AIM: 1, POWER: 2, RUNUP: 3, CPURUN: 4, FLIGHT: 5, RESULT: 6, DONE: 7 };
 const KICK = { YOU: 0, CPU: 1 };
-const R = { NONE: 0, GOAL: 1, SAVED: 2, OVER: 3, WIDE: 4 };
+const R = { NONE: 0, GOAL: 1, SAVED: 2, OVER: 3, WIDE: 4, BAR: 5 };
 const CHAR = { SPIKY: 0, CAP: 1, CROP: 2, BANDANA: 3 };
 const RIVAL_NAMES = ['SPIKY', 'CAP', 'CROP', 'BANDANA'];
 const RUNUP_FRAMES = 24, LATE_FRAMES = 6, CHIP_FLIGHT = 36;
@@ -107,13 +107,13 @@ test('shooting: sweet-spot corner beats keeper, weak shot is read and saved, ove
   assert.equal(e.v('mg_shootout_you_goals'), 0);
   assert.equal(e.read8(e.symbols.addr('mg_shootout_marks_you')), MARK.MISS);
 
-  // 3) Overpowered high shot (> 55) -> OVER!
+  // 3) Overpowered high shot (> 55): just too strong, off the bar.
   e = liveShootout(103);
-  takeKick(e, 1, 1, 58);
+  takeKick(e, 1, 1, 56);
   untilPhase(e, P.FLIGHT, 40);
   assert.equal(e.v('mg_shootout_over'), 1);
   untilPhase(e, P.RESULT, 40);
-  assert.equal(e.v('mg_shootout_result'), R.OVER);
+  assert.equal(e.v('mg_shootout_result'), R.BAR);
   assert.equal(e.v('mg_shootout_you_goals'), 0);
 
   // 4) Low aim with slight overpower (56..59) rises to high without going over.
@@ -702,4 +702,36 @@ test("a version-5 save still loads, with the shootout's record starting at nothi
   assert.ok(f.v('stat_lv') >= 1);
   assert.equal(f.read8(f.symbols.addr('mg_plays') + 2 * MG.SHOOTOUT), 1, 'its plays kept');
   assert.deepEqual([f.v('so_kicks', 'u16'), f.v('so_goals', 'u16'), f.v('so_best_saves')], [0, 0, 0], 'no record yet');
+});
+
+test('misses look like misses: off the bar and out, over onto the roof net, or past the post', () => {
+  const g = arena.geometry.goal;
+  const kick = (col, power) => {
+    const e = liveShootout(2101);
+    untilPhase(e, P.AIM);
+    while (e.v('mg_shootout_col') > col) e.tap('LEFT');
+    while (e.v('mg_shootout_col') < col) e.tap('RIGHT');
+    e.tap('UP').tap('A');
+    e.until((x) => x.v('mg_shootout_power') >= power, 120, `power ${power}`);
+    e.tap('A');
+    untilPhase(e, P.RESULT, 60);
+    const ballY = () => (e.v('mg_shootout_by', 'i16') >> 4) - (e.v('mg_shootout_bz', 'i16') >> 4);
+    const at = { x: e.v('mg_shootout_bx', 'i16') >> 4, top: ballY() - 8, r: e.v('mg_shootout_result') };
+    let highest = 999;
+    for (let f = 0; f < 70; f++) { e.idle(1); highest = Math.min(highest, ballY() - 8); }
+    return { ...at, highest, end: { x: e.v('mg_shootout_bx', 'i16') >> 4, y: e.v('mg_shootout_by', 'i16') >> 4, z: e.v('mg_shootout_bz', 'i16') >> 4 } };
+  };
+  const bar = kick(1, 56);
+  assert.equal(bar.r, R.BAR);
+  assert.ok(bar.top <= g.top + 4 && bar.top + 8 >= g.top, `meets the crossbar (ball ${bar.top}, bar ${g.top})`);
+  assert.ok(bar.end.y > g.line + 10 && bar.end.y < 130 && bar.end.z <= 6, `comes back out onto the court (${JSON.stringify(bar.end)})`);
+  const over = kick(1, 61);
+  assert.equal(over.r, R.OVER);
+  assert.ok(over.top + 8 <= g.top, 'clears the bar');
+  assert.ok(over.highest > 16, `never flies off into the roof (${over.highest})`);
+  assert.ok(over.end.y < g.line && over.end.z === g.line - g.top, 'rests on the roof net');
+  const wide = kick(2, 61);
+  assert.equal(wide.r, R.WIDE);
+  assert.ok(wide.x > g.right, 'past the post');
+  assert.ok(wide.highest > 16 && wide.end.z === 0, 'and down beside the goal');
 });
