@@ -1,23 +1,22 @@
-// RPG World (4 Club Interiors + Travel Sub-Menu) & Dual-League Pyramid:
+// RPG World (4 Club Interiors + Travel Sub-Menu) & the Futnet league pyramid:
 //   - Title screen CLUB CAREER -> Clubhouse Lobby (16x16 campus sprites)
 //   - START -> TRAVEL sub-menu warps between Clubhouse, Locker Room, Training Gym, Match Tunnel
-//   - 4-way movement, collision, 32x32 portrait dialogue, Dual League Table & Trophy Case
+//   - 4-way movement, collision, 32x32 portrait dialogue, League Table & Trophy Case
 //   - Training Gym interactive drill stations -> STATE_MINIGAME and B back to Gym
-//   - Winning 3 Futsal league matches promotes Div 3 -> Div 2 + trophy + XP + SRAM persistence
+//   - Winning 3 Futnet league matches promotes Div 3 -> Div 2 + trophy + XP + SRAM persistence
 import { test } from 'node:test';
 import {
   assert, boot, settle, bootToTitle, matchGolden, FRAME_LIMIT,
-  TITLE, PLAY, GAME_OVER, FUTSAL, MINIGAME, WORLD,
+  TITLE, PLAY, GAME_OVER, MINIGAME, WORLD,
 } from './helpers.mjs';
 
 const WUI = { WALK: 0, DIALOG: 1, TABLE: 2, TROPHIES: 3, MENU: 4, TRAVEL: 5 };
 const ROOM = { CLUBHOUSE: 0, LOCKER: 1, GYM: 2, TUNNEL: 3 };
-const LEAGUE_FUTSAL = 0, LEAGUE_FUTNET = 1;
 
 function enterClubhouse(e = bootToTitle()) {
   // Menu text redraws can span two video frames; hold and release long enough
   // for each edge to be sampled with the background music running too.
-  for(let i=0;i<3;i++)e.hold('DOWN',2).idle(2);
+  for(let i=0;i<2;i++)e.hold('DOWN',2).idle(2);
   e.tap('A');
   return settle(e, WORLD, 'clubhouse lobby');
 }
@@ -33,8 +32,8 @@ function travelTo(e, room) {
 
 // Read LeagueState struct fields: division(0), matchday(1), wins[4](2..5), losses[4](6..9), gd[4](10..13), trophies(14), seasons(15)
 const LEAGUE_SIZE = 16;
-function readLeague(e, kind) {
-  const base = e.symbols.addr('leagues') + kind * LEAGUE_SIZE;
+function readLeague(e) {
+  const base = e.symbols.addr('league');
   return {
     division: e.read8(base + 0),
     matchday: e.read8(base + 1),
@@ -58,7 +57,7 @@ test('CLUB CAREER enters Clubhouse Lobby, supports walking, collision, and 32x32
   assert.ok(e.v('world_px') < 50, `walked left to counter (px=${e.v('world_px')})`);
   assert.ok(e.v('world_py') >= 48, `counter blocks walking through it (py=${e.v('world_py')})`);
 
-  // Interact with Coach Cap -> 32x32 portrait dialogue + Futsal/Futnet league choice!
+  // Interact with Coach Cap -> 32x32 portrait dialogue + play-the-next-match choice!
   e.tap('A').idle(2);
   assert.equal(e.v('world_ui'), WUI.DIALOG);
   assert.equal(e.v('world_speaker'), 1, 'Coach Cap portrait (index 1)');
@@ -112,18 +111,14 @@ test('Travel sub-menu moves between all 4 interiors (Clubhouse, Locker Room, Tra
   assert.equal(e.v('world_room'), ROOM.CLUBHOUSE);
 });
 
-test('League Table Board switches Futsal 2v2 / Futnet 1v1 and Trophy Case displays all 8 tiers', () => {
+test('League Table Board shows the Futnet league and Trophy Case displays its 4 tiers', () => {
   const e = enterClubhouse();
   // Open Club Menu with START -> DOWN -> LEAGUE TABLE
   e.tap('START').tap('DOWN');
   assert.equal(e.v('world_ui'), WUI.MENU);
   e.tap('A').idle(2);
   assert.equal(e.v('world_ui'), WUI.TABLE);
-  assert.equal(e.v('world_table_kind'), LEAGUE_FUTSAL);
   matchGolden(e, 'world-table');
-
-  e.tap('RIGHT').idle(2);
-  assert.equal(e.v('world_table_kind'), LEAGUE_FUTNET);
   e.tap('B');
   assert.equal(e.v('world_ui'), WUI.WALK);
 
@@ -135,7 +130,7 @@ test('League Table Board switches Futsal 2v2 / Futnet 1v1 and Trophy Case displa
   assert.equal(e.v('world_ui'), WUI.WALK);
 });
 
-test('winning 3 Futsal league matches promotes Div 3 -> Div 2, awards trophy & XP, and persists in SRAM', () => {
+test('winning 3 league matches promotes Div 3 -> Div 2, awards trophy & XP, and persists in SRAM', () => {
   const e = enterClubhouse();
   const xpBefore = e.v('stat_xp', 'u16');
 
@@ -143,12 +138,12 @@ test('winning 3 Futsal league matches promotes Div 3 -> Div 2, awards trophy & X
     e.tap('START').tap('DOWN').tap('A').idle(2);  // menu_sel 0 (TRAVEL) -> 1 (LEAGUE TABLE)
     assert.equal(e.v('world_ui'), WUI.TABLE);
     e.tap('A');
-    settle(e, FUTSAL, `futsal league md ${md + 1}`);
+    settle(e, PLAY, `futnet league md ${md + 1}`);
     assert.equal(e.v('league_active'), 1);
-    assert.equal(e.v('league_kind'), LEAGUE_FUTSAL);
+    assert.equal(e.v('fn_pace'), 0, 'Div 3 plays the Casual CPU');
 
-    e.write8(e.symbols.addr('score') + 0, 5);
-    e.write8(e.symbols.addr('score') + 1, 1);
+    e.write8(e.symbols.addr('score') + 0, 11);
+    e.write8(e.symbols.addr('score') + 1, 4);
     e.write8(e.symbols.addr('winner'), 0);
     e.write8(e.symbols.addr('next_state'), GAME_OVER);
     settle(e, GAME_OVER, 'league full time');
@@ -162,26 +157,25 @@ test('winning 3 Futsal league matches promotes Div 3 -> Div 2, awards trophy & X
     assert.equal(e.v('world_ui'), WUI.WALK);
   }
 
-  const futsal = readLeague(e, LEAGUE_FUTSAL);
-  assert.equal(futsal.division, 1, 'promoted from Div 3 (0) to Div 2 (1)');
-  assert.equal(futsal.trophies & 1, 1, 'earned Div 3 Futsal trophy');
-  assert.equal(futsal.matchday, 0, 'new season reset to matchday 0');
-  assert.equal(futsal.seasons, 1);
+  const league = readLeague(e);
+  assert.equal(league.division, 1, 'promoted from Div 3 (0) to Div 2 (1)');
+  assert.equal(league.trophies & 1, 1, 'earned Div 3 trophy');
+  assert.equal(league.matchday, 0, 'new season reset to matchday 0');
+  assert.equal(league.seasons, 1);
   assert.ok(e.v('stat_lv') > 1 || e.v('stat_xp', 'u16') > xpBefore, 'earned career match + promotion XP');
 
-  // Verify Futnet 1v1 league launches into STATE_PLAY cleanly and returns to Clubhouse
-  e.tap('START').tap('DOWN').tap('A').idle(2).tap('RIGHT').tap('A');
-  settle(e, PLAY, 'futnet league md 1');
-  assert.equal(e.v('league_active'), 1);
-  assert.equal(e.v('league_kind'), LEAGUE_FUTNET);
+  // Div 2's first match: a Normal CPU, recorded in the new season's table.
+  e.tap('START').tap('DOWN').tap('A').idle(2).tap('A');
+  settle(e, PLAY, 'div 2 md 1');
+  assert.equal(e.v('fn_pace'), 1, 'Div 2 plays the Normal CPU');
   e.write8(e.symbols.addr('score') + 0, 11);
   e.write8(e.symbols.addr('score') + 1, 4);
   e.write8(e.symbols.addr('winner'), 0);
   e.write8(e.symbols.addr('next_state'), GAME_OVER);
-  settle(e, GAME_OVER, 'futnet league full time');
+  settle(e, GAME_OVER, 'div 2 full time');
   e.idle(35).tap('START');
-  settle(e, WORLD, 'return from futnet league');
-  assert.equal(readLeague(e, LEAGUE_FUTNET).wins[0], 1, 'Futnet league recorded 1 win');
+  settle(e, WORLD, 'return from div 2 match');
+  assert.equal(readLeague(e).wins[0], 1, 'Div 2 recorded 1 win');
 
   // Verify SRAM persistence across reboot!
   const sram = e.sram();
@@ -189,9 +183,9 @@ test('winning 3 Futsal league matches promotes Div 3 -> Div 2, awards trophy & X
   f.setSram(sram);
   settle(f, TITLE, 'reboot with career sram');
   assert.equal(f.v('progress_from_save'), 1, 'loaded career save from SRAM');
-  assert.equal(readLeague(f, LEAGUE_FUTSAL).division, 1, 'Div 2 promotion persisted in SRAM');
-  assert.equal(readLeague(f, LEAGUE_FUTSAL).trophies & 1, 1, 'Div 3 trophy persisted in SRAM');
-  assert.equal(readLeague(f, LEAGUE_FUTNET).wins[0], 1, 'Futnet win persisted in SRAM');
+  assert.equal(readLeague(f).division, 1, 'Div 2 promotion persisted in SRAM');
+  assert.equal(readLeague(f).trophies & 1, 1, 'Div 3 trophy persisted in SRAM');
+  assert.equal(readLeague(f).wins[0], 1, 'Div 2 win persisted in SRAM');
 });
 
 test('Clubhouse Gym door walks into Training Gym and all rooms stay inside frame budget', () => {

@@ -550,7 +550,7 @@ static void draw_cones(const uint8_t *course, uint8_t oam, uint8_t base, uint8_t
 }
 
 // At the finish: a little hop for the winner, the loser crouched (the player sheets'
-// own frames: their win and loss poses are only on the 2v2 court).
+// own frames).
 static void draw_reaction(uint8_t slot, uint8_t won, int16_t cx, int16_t feet, uint8_t pal) {
     uint8_t phase = ((uint8_t)mg_timer) >> 3;
     while (phase >= 6) phase -= 6;

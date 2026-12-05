@@ -16,4 +16,4 @@ JSON includes source bounding boxes, leading-boot positions and occupied 8x16 sp
 
 Review artwork only: no runtime consumes these files. The 32x24 trial uses up to seven occupied 8x16 sprite columns per pose and requires metasprite and VRAM planning; the current wide-pose renderer allocates four OAM slots. Preserve tackle/contact/recovery gameplay timers when integrating.
 
-The old base slide in `tools/player-art.mjs` has feet left and head right. Tackles currently invert their rendering flip in `src/futsal.c`. This new base art has feet right, so its flip mapping must change when wired into the game.
+The old base slide in `tools/player-art.mjs` has feet left and head right. This new base art has feet right, so its flip mapping must change when wired into the game.

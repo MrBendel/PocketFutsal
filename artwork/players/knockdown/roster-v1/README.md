@@ -17,5 +17,4 @@ then `node tools/export-player-library.mjs` to update all four complete sheets.
 One shared scale within each character preserves proportions across its poses;
 the fully-down pose is not enlarged to fill the height. Six hardware sprites
 maximum per pose. Futnet now uses these pixels for Spiky in both team palettes.
-The other three are included in the complete sheets; 2v2 retains compact
-crouch/stumble rendering until a separate four-actor sprite-budget integration.
+The other three are included in the complete sheets.

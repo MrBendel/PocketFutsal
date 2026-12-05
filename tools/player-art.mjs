@@ -122,13 +122,3 @@ export function fullTiles(id) {
 export function miniReactionTiles(id){const c=character(id);return [...c.views[1].slice(8).flatMap(upright),...c.views[0].slice(8).flatMap(upright)];}
 export function basicTiles(id) {return character(id).basic.flatMap(upright);}
 export function sideTiles(id) {return character(id).side.flatMap(upright);}
-// The top 16px are unchanged across the cycle. The bottom 8px are shared by
-// every character (their palette supplies skin/team colors). 28 tiles total.
-export function sideAtlas() {
- const roster=CHARACTERS.map(character);
- return [...roster.flatMap(c=>[
-  cut(c.side[0],0,0),cut(c.side[0],0,8),cut(c.side[0],8,0),cut(c.side[0],8,8),
- ]),...roster[0].side.flatMap(p=>[cut(p,0,16),empty,cut(p,8,16),empty])];
-}
-
-export function actionTiles(id) {const c=character(id);return [...Array.from({length:3},(_,col)=>[cut(c.slide,col*8,0),cut(c.slide,col*8,8)]).flat(),empty,empty,...upright(c.views[0][3]),...upright(c.views[1][3])];}

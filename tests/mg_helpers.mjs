@@ -10,9 +10,9 @@ export const MG_READY_FRAMES = 90;
 // OAM slots (src/minigame.h).
 export const OAM_MG_BALL = 0, OAM_MG_SHADOW = 1, OAM_MG_PLAYER = 2, OAM_MG_FREE = 14;
 
-/** Title -> the training hub (the title's third mode). */
+/** Title -> the training hub (the title's second mode). */
 export function toTraining(emu = bootToTitle()) {
-  emu.tap('DOWN').tap('DOWN').idle(38);  // FUTNET -> FUTSAL -> TRAINING (same 42-frame cadence)
+  emu.tap('DOWN').idle(40);  // FUTNET -> TRAINING (the same 42 frames as before, so seeds stay put)
   return settle(emu.tap('START'), TRAINING, 'the training hub');
 }
 

@@ -1,5 +1,5 @@
 #pragma bank 255
-// Main menu: all three modes on one screen (Futnet, 2v2 Futsal, Mini Games).
+// Main menu: every mode on one screen (Futnet, Mini Games, Club Career).
 // UP/DOWN moves the cursor, LEFT/RIGHT or SELECT changes the selected mode's
 // option, and START/A launches it (Mini Games opens its submenu).
 #include <gb/gb.h>
@@ -11,7 +11,6 @@
 #include "input.h"
 #include "gfx.h"
 #include "game.h"
-#include "futsal.h"
 #include "league.h"
 #include "progress.h"
 #include "sprites.h"
@@ -22,10 +21,9 @@
 uint8_t game_mode;  // MODE_*
 
 #define MODE_FUTNET 0
-#define MODE_FUTSAL 1
-#define MODE_TRAINING 2
-#define MODE_CAREER 3
-#define MODE_COUNT 4
+#define MODE_TRAINING 1
+#define MODE_CAREER 2
+#define MODE_COUNT 3
 
 #define ROW_MODES 5
 #define ROW_OPT 10
@@ -66,20 +64,14 @@ static void draw_length(void) {
         text_draw(FONT_COMPACT, TEXT_CENTER, ROW_OPT, line, title_opt_tile, TITLE_PAL_TEXT);
         return;
     }
-    draw(FONT_COMPACT, TEXT_CENTER, ROW_OPT,
-         game_mode ? (fs_pace==0 ? (fs_spectator?"< CASUAL WATCH >":"< CASUAL PLAY >")
-                    :fs_pace==1 ? (fs_spectator?"< NORMAL WATCH >":"< NORMAL PLAY >")
-                    :(fs_spectator?"< EXPERT WATCH >":"< EXPERT PLAY >"))
-                   : fn_line[fn_pace * 2 + (match_sets == 2)],
+    draw(FONT_COMPACT, TEXT_CENTER, ROW_OPT, fn_line[fn_pace * 2 + (match_sets == 2)],
          title_opt_tile, TITLE_PAL_TEXT);
 }
 
 // (Each line's text takes a few frames to draw: redraw only the one that changed.)
 static void draw_aux(void) {
     fill_bkg_rect(0, ROW_OPT+1, SCREEN_TW, 1, 0);
-    if(game_mode==MODE_FUTSAL)
-        draw(FONT_COMPACT,TEXT_CENTER,ROW_OPT+1,"SELECT: WATCH / PLAY",title_aux_tile,TITLE_PAL_HINT);
-    else if(game_mode==MODE_FUTNET) {
+    if(game_mode==MODE_FUTNET) {
         // Your level for a playtest (2026-12-02, to feel how progression plays): B steps
         // your Speed, Control and Power together, 1-8 (4 the old tuning), and the CPU's to
         // match (2026-12-03: a level 1 player meets a level 1 CPU).
@@ -96,8 +88,7 @@ static void draw_hint(void) {
     draw(FONT_COMPACT, TEXT_CENTER, ROW_HINT1,
          game_mode == MODE_CAREER ? "CLIMB LEAGUES & TRAIN!"
          : game_mode == MODE_TRAINING ? "6 DRILLS TO LEVEL UP"
-                                      : game_mode ? "A: SHOOT/SLIDE  B: PASS"
-                                                  : "A: ATTACK  B: POP / CURVE",
+                                      : "A: ATTACK  B: POP / CURVE",
          title_hint_tile, TITLE_PAL_HINT);
 }
 
@@ -123,9 +114,8 @@ void title_enter(void) BANKED {
     uint8_t t = SCENE_TILES;
     t += draw(FONT_DISPLAY, TEXT_CENTER, 2, "POCKET FUTSAL", t, TITLE_PAL_GOLD);
     t += draw(FONT_COMPACT, 44, ROW_MODES + 0, "FUTNET SINGLES", t, TITLE_PAL_TEXT);
-    t += draw(FONT_COMPACT, 44, ROW_MODES + 1, "2V2 FUTSAL", t, TITLE_PAL_TEXT);
-    t += draw(FONT_COMPACT, 44, ROW_MODES + 2, "MINI GAMES", t, TITLE_PAL_TEXT);
-    t += draw(FONT_COMPACT, 44, ROW_MODES + 3, "CLUB CAREER", t, TITLE_PAL_TEXT);
+    t += draw(FONT_COMPACT, 44, ROW_MODES + 1, "MINI GAMES", t, TITLE_PAL_TEXT);
+    t += draw(FONT_COMPACT, 44, ROW_MODES + 2, "CLUB CAREER", t, TITLE_PAL_TEXT);
     t += draw(FONT_COMPACT, TEXT_CENTER, ROW_PROMPT, "PRESS START", t, TITLE_PAL_PROMPT);
     t += draw(FONT_COMPACT, TEXT_CENTER, ROW_HINT2, "UP/DN MODE  L/R OPTION", t, TITLE_PAL_HINT);
     t += draw(FONT_COMPACT, 4, 17, "v0.3", t, TITLE_PAL_HINT);
@@ -156,13 +146,8 @@ void title_update(void) BANKED {
         draw_hint();
         return;
     }
-    if ((joy_pressed & (J_SELECT | J_LEFT | J_RIGHT)) && game_mode < MODE_TRAINING) {
-        if (game_mode) {
-            if(joy_pressed&J_SELECT)fs_spectator=!fs_spectator;
-            else if(joy_pressed&J_LEFT)fs_pace=fs_pace?fs_pace-1:2;
-            else fs_pace=fs_pace<2?fs_pace+1:0;
-        }
-        else if (joy_pressed & J_SELECT) you_ai = !you_ai;  // Futnet: you or the AI play
+    if ((joy_pressed & (J_SELECT | J_LEFT | J_RIGHT)) && game_mode == MODE_FUTNET) {
+        if (joy_pressed & J_SELECT) you_ai = !you_ai;  // you or the AI play
         else {  // Futnet: step through fn_line, wrapping
             uint8_t k = fn_pace * 2 + (match_sets == 2);
             k = joy_pressed & J_LEFT ? (k ? k - 1 : 5) : (k < 5 ? k + 1 : 0);
@@ -170,7 +155,7 @@ void title_update(void) BANKED {
             match_sets = (k & 1) + 1;
         }
         sfx_play(SFX_TOUCH);
-        if (game_mode == MODE_FUTNET && (joy_pressed & J_SELECT)) draw_aux();
+        if (joy_pressed & J_SELECT) draw_aux();
         else draw_length();
     }
     if ((joy_pressed & J_B) && game_mode == MODE_FUTNET) {  // your level, 1-8 round
@@ -186,6 +171,6 @@ void title_update(void) BANKED {
         sfx_play(SFX_START);
         state_change(game_mode == MODE_CAREER ? STATE_WORLD
                      : game_mode == MODE_TRAINING ? STATE_TRAINING
-                     : game_mode ? STATE_FUTSAL : STATE_SELECT);  // Futnet: choose your player first
+                     : STATE_SELECT);  // Futnet: choose your player first
     }
 }

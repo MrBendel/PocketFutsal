@@ -16,7 +16,7 @@ uint8_t progress_from_save;
 // The save, at the start of SRAM bank 0: a tag, a version, the data, a checksum.
 // A new version (or a bad checksum) starts fresh: bump SAVE_VERSION when the
 // layout changes.
-#define SAVE_VERSION 4
+#define SAVE_VERSION 5  // 5: one league (Futnet), 2v2 Futsal gone
 typedef struct {
     char tag[4];  // "PFUT"
     uint8_t version;
@@ -24,7 +24,7 @@ typedef struct {
     uint16_t xp[STAT_COUNT];
     uint16_t best[MG_COUNT];
     uint16_t plays[MG_COUNT];
-    LeagueState lg[LEAGUE_COUNT];
+    LeagueState lg;
     uint8_t room;
     uint8_t px;
     uint8_t py;
@@ -93,11 +93,9 @@ void progress_load(void) BANKED {
         stat_xp[i] = s.xp[i];
     }
     for (uint8_t g = 0; g < MG_COUNT; g++) mg_best[g] = s.best[g], mg_plays[g] = s.plays[g];
-    memcpy(leagues, s.lg, sizeof(leagues));
-    for (uint8_t k = 0; k < LEAGUE_COUNT; k++) {
-        if (leagues[k].division >= DIV_COUNT) leagues[k].division = DIV_3;
-        if (leagues[k].matchday >= CLUB_COUNT - 1) leagues[k].matchday = 0;
-    }
+    memcpy(&league, &s.lg, sizeof(league));
+    if (league.division >= DIV_COUNT) league.division = DIV_3;
+    if (league.matchday >= CLUB_COUNT - 1) league.matchday = 0;
     world_room = s.room < ROOM_COUNT ? s.room : ROOM_CLUBHOUSE;
     world_px = s.px ? s.px : CLUBHOUSE_SPAWN_X;
     world_py = s.py ? s.py : CLUBHOUSE_SPAWN_Y;
@@ -111,7 +109,7 @@ void progress_save(void) BANKED {
     s.version = SAVE_VERSION;
     for (uint8_t i = 0; i < STAT_COUNT; i++) s.lv[i] = stat_lv[i], s.xp[i] = stat_xp[i];
     for (uint8_t g = 0; g < MG_COUNT; g++) s.best[g] = mg_best[g], s.plays[g] = mg_plays[g];
-    memcpy(s.lg, leagues, sizeof(leagues));
+    memcpy(&s.lg, &league, sizeof(league));
     s.room = world_room;
     s.px = world_px;
     s.py = world_py;

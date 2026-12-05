@@ -24,152 +24,19 @@ the Lights**. SELECT+B on the title toggles music. The ROM uses a quieter music
 mix behind full-strength SFX, with crowd applause on scores and a rising charge
 and impact for monster slams.
 
-## Main menu and 2-on-2 futsal
+## Main menu
 
-UP/DOWN chooses **Futnet Singles**, **2v2 Futsal**, or **Mini Games**.
-For futsal, LEFT/RIGHT chooses **Casual / Normal / Expert** pace and SELECT
-switches **Watch / Play** independently. START/A launches. Futnet's LEFT/RIGHT
-changes its match length, and SELECT switches **You play / AI plays**: the AI
-plays your side with your buttons, to watch how fair the match is.
+UP/DOWN chooses **Futnet Singles**, **Mini Games** or **Club Career**. START/A
+launches. Futnet's LEFT/RIGHT changes its difficulty and match length, and SELECT
+switches **You play / AI plays**: the AI plays your side with your buttons, to watch
+how fair the match is. Club Career's league is Futnet singles.
 
-Futsal defaults to **Casual: 75%** of the original match speed. **Normal: 87.5%**
-is the middle setting; **Expert: 100%** preserves the original pace. This scales
-players, the ball, action windows and animations together, giving more time to
-read passes and react. When you play, the setting is also the reds' skill: the
-presser contains before planting visibly and sliding at the spot it committed to.
-The approach lasts 32 / 26 / 14 simulation ticks on Casual / Normal / Expert;
-the last 12 ticks are the planted crouch. Casual and Normal chasers run at 20 and
-21 to your carrier's 22; Expert stays at 24. A missed slide leaves 32 ticks down,
-then another 24 before a new tackle. Completed blue passes get a short settling
-window (18 / 14 / 8 ticks); interceptions get none. A red winning possession
-takes a deliberate touch before shooting or passing (36 / 28 / 12 ticks).
-Casual reds never auto-dodge a tackle; Normal does so rarely, Expert retains its
-old chance. Casual shots spread twice as wide (Normal half as much again, Expert
-true), with kickoff protection of 60 / 40 / 30 ticks. Watch mode retains its old
-recovery and seeded tactical rules. Quick A/B taps
-and their aim are buffered across held simulation frames; pause stays immediate.
-
-Futsal is an arcade prototype: two outfield players per team, no goalkeepers
-(futsal has none here), first to five goals. The court has goals at both baselines and
-rebounding walls outside the goal mouths. Both ends now use the same 40x24
-dimensional portable-goal artwork and matching collision dimensions. Posts and the crossbar
-rebound the ball and knock the goal out of position. A short FRAME! stoppage
-lets the rebound and displacement read, then resets the goal and gives the
-defending team the restart. A frame hit never counts as a goal. Goals are drawn with background tiles so
-the ball, players, shadows and effects cannot push their net/frame out of the
-Game Boy's ten-sprites-per-scanline list. Their collision and displacement
-remain separate from the renderer.
-
-The court is seen from a fixed three-quarter view (2026-11-27): no vanishing
-point, every row the same width, depth at a constant 6/7. It fills a 20x32-tile
-map (160x256 px, both goals on it) and the camera follows the ball the length of
-it, a little ahead of whoever has it. Play keeps its court units (x 8..152, depth
-0..224), so only the drawing changed. The art is drawn in code in
-`tools/futsal-court-art.mjs`; `tools/goal-background.mjs` composites the goals
-onto it. The stadium stand and scoreboard behind the far goal (`tools/stadium-art.mjs`,
-`artwork/scoreboard/v3`) went with the old view: the score is in the bottom row.
-
-The lob landing ring reserves the first two sprite slots so its complete
-outline survives crowded scanlines. Players and the ball retain their depth
-order behind the targeting cue; shadows, trails and contact effects follow.
-
-At full time, all four players have win/lose reactions: one fist lifted and a
-short up/down jump for the winning pair, a duck and head shake for the losing
-pair. The original faces and outfits stay intact. Three frames per
-outcome loop on the results screen, with fixed ground shadows. The native art
-and animated study are in `artwork/players/roster/reactions`.
-
-Shooting precision depends on distance: close finishes have very little scatter,
-medium shots spread wider, and efforts from more than 144 court pixels away are
-wild clearances aimed outside the goal mouth. Missed deliveries shed speed on
-landing so an unreceived pass does not keep rolling into a distant goal.
-The active goal artwork is in `artwork/goals/v3`: the approved generated study
-reduced to native pixels, with a sparse recessed net and roof/side depth.
-
-WATCH runs four AI players; PLAY gives you the blues. SELECT toggles Watch/Play
-in a futsal match; START pauses.
-
-**Controls, Mario Strikers' way (2026-11-27).** You play whichever blue has the
-ball, or the one a pass is going to (the overhead marker); as the reds win it or it
-runs loose from you, the nearer blue. The ball stays at the carrier's feet: only a
-tackle, a pass or a shot moves it. Tackles need clean foot-to-ball contact after
-everyone has moved; touching the carrier's body cannot take a shielded ball.
-- With the ball: **hold A** to charge a shot (you slow down while you do: a tackle
-  can still get you), release to shoot. A tap is a snatched shot, slow and wide; a
-  full charge (two thirds of a second) is the fastest, on fire. Left/right aims at a
-  corner. **Tap B** to pass, **hold B** for a lob; with the d-pad, into space that
-  way. **A and B together**: a dodge, a burst no slide can stop.
-- During an incoming quick pass, **hold A** to prepare a first-time power volley.
-  The receiver helps run onto the delivery; left/right aims while A is held.
-  The shot fires automatically on reception, with a flash, trail and **VOLLEY!**
-  alert. Release A before arrival to trap normally. Moving without A overrides
-  the assisted run. The opening kickoff pass grants no volley or pass-chain bonus.
-- Without it: **A** slides in (it puts the carrier down and pops the ball loose; a
-  miss leaves you on the floor a moment); **B** switches to the other blue.
-- A kickoff waits for its kick: you stand on the spot, and A or B plays it back to
-  your mate. The reds hold their places until then, and don't slide for a moment
-  after. The reds' kickoff, they play back the same way.
-- Each completed pass in a row adds charge to the next shot (two at most, excluding the kickoff); the
-  reds winning the ball ends the run.
-- No keepers: what stops a shot is its aim and the defence. A snatched shot sprays
-  twice as wide, a part charge half as much again; a full one is true. A volley is
-  full only within 64 px of goal. You carry at 22 SUB/tick (AI carriers 19), against
-  chasers at 20 / 21 / 24 on Casual / Normal / Expert. A red in range slides after a
-  beat, not at once. A carrier near goal finds the last defender out a
-  quarter of the way toward them, narrowing the angle; a shot short of full is
-  blocked within 11 px of a player (6 for a full one).
-
-D-pad moves. Passes and shots travel on ballistic arcs, with a shadow marking
-their ground position; high deliveries clear ground tackles, and a receiver
-controls the ball as it descends. Shots and passes use the same vector launch and
-gravity model as Futnet. Bounces lose pace and height.
-
-Teammates offer a wide diagonal outlet about 24 court pixels ahead, hold their
-lane through central dribbles, and continue their run after passing.
-**Crossover:** while dribbling, cut left-right-left (or right-left-right); two
-reversals within 28 frames can wrong-foot a presser within 28 court pixels who
-is still moving into your feint. A 90-frame cooldown prevents repeated stuns.
-
-Only one defender presses at a time. Their partner covers the other attacker
-from the goal side and keeps a separate lane when attackers bunch up. The press
-changes hands only when the partner is clearly closer, so a small juke does not
-send both defenders after the ball. Defenders have a brief reaction delay and
-commit to tackles, so changing direction can create an opening.
-The perception schedule gets a seeded phase at each kickoff instead of always
-giving the same player slots the same opening. At most one AI makes a full
-tactical decision per frame; all four players still move every frame. This
-breaks the repeated red counterattack without changing either team's stats.
-Run `node tools/futsal-balance.mjs 16` for a reproducible Watch-mode audit of
-wins, goals, shot opportunities, possession and the full-match frame budget.
-
-A high lob marks its landing zone with a gold ellipse. Get into the zone; as
-the ball descends the ellipse pulses orange. Press A to jump for an aerial
-finish, with a bicycle kick when the delivery is behind you. The jump winds
-up before contact, keeps the ground shadow fixed and recovers afterward.
-It only shoots if the descending ball actually reaches you in the air (the
-ring pulses when a jump now would). Try a one-two: **tap B (you play the
-receiver), hold B to lob it back (you play the first blue again), run into the
-zone and A**. AI receivers can attempt aerial finishes too.
-
-Shot contact now uses the small hit burst from `artwork/BURST_VFX`: a brief
-flash for a normal shot, longer for an aerial finish. It stays at the contact
-point and respects the camera and pause. Misses and regular passes do not
-trigger it. `tools/export-futsal-fx.mjs` preserves the pack pixels and uses
-hardware flips to fit four frames into eight tiles (242..249), with two
-effect sprites (33/34). The purchased source pack remains ignored; converted
-Game Boy tile data is committed so builds do not require the source pack.
-
-Both modes use dedicated left/right side-running sprites; all four futsal
-characters retain their individual profile heads. The animated sprite review
-is at `artwork/players/roster/side-review.html`.
-
-The original futnet mode and its tests remain active. Futsal logic and watchable
-state live in `src/futsal.c` and `src/futsal.h`, with `fs_` prefixes for its state.
-Both modes share the graphics, sprite assets, build and emulator tooling.
+(A 2v2 futsal mode was removed on 2026-12-04 with its engine, court, goals and art,
+to give its RAM and ROM to the rest of the game. Its history is in git.)
 
 ## Training: mini games and your player's stats
 
-The title's third mode, **Training**, opens a hub: your **player level**, four stats
+The title's second mode, **Mini Games**, opens the training hub: your **player level**, four stats
 (**POWER**, **CONTROL**, **AIM**, **REFLEX**) each with a level and an XP bar, and the
 mini games with your best in each. UP/DOWN chooses, A plays, B goes back.
 

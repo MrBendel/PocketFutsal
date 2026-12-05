@@ -1,5 +1,5 @@
 #pragma bank 255
-// Dual-league career logic (league.h): fixture scheduling, CPU difficulty scaling,
+// Career league logic (league.h): fixture scheduling, CPU difficulty scaling,
 // AI rival simulation, standings sorting, trophies, and promotion!
 #include <gb/gb.h>
 #include <string.h>
@@ -7,16 +7,14 @@
 #include "progress.h"
 #include "state.h"
 #include "game.h"
-#include "futsal.h"
 
-LeagueState leagues[LEAGUE_COUNT];
+LeagueState league;
 uint8_t world_room;
 uint8_t world_px;
 uint8_t world_py;
 uint8_t world_dir;
 
 uint8_t league_active;
-uint8_t league_kind;
 uint8_t league_last_event;
 uint8_t league_last_rank;
 uint8_t world_return_training;
@@ -56,12 +54,10 @@ static void reset_table(LeagueState *l) {
 }
 
 void league_reset_all(void) BANKED {
-    for (uint8_t k = 0; k < LEAGUE_COUNT; k++) {
-        leagues[k].division = DIV_3;
-        leagues[k].trophies = 0;
-        leagues[k].seasons = 0;
-        reset_table(&leagues[k]);
-    }
+    league.division = DIV_3;
+    league.trophies = 0;
+    league.seasons = 0;
+    reset_table(&league);
     world_room = ROOM_CLUBHOUSE;
     world_px = CLUBHOUSE_SPAWN_X;
     world_py = CLUBHOUSE_SPAWN_Y;
@@ -84,8 +80,8 @@ void league_club_name(uint8_t div, uint8_t club, char *buf) BANKED {
     copy_str(buf, club_names[div][club]);
 }
 
-void league_sort_order(uint8_t kind, uint8_t out[CLUB_COUNT]) BANKED {
-    const LeagueState *l = &leagues[kind < LEAGUE_COUNT ? kind : 0];
+void league_sort_order(uint8_t out[CLUB_COUNT]) BANKED {
+    const LeagueState *l = &league;
     for (uint8_t i = 0; i < CLUB_COUNT; i++) out[i] = i;
     for (uint8_t i = 0; i < CLUB_COUNT - 1; i++) {
         for (uint8_t j = i + 1; j < CLUB_COUNT; j++) {
@@ -98,32 +94,21 @@ void league_sort_order(uint8_t kind, uint8_t out[CLUB_COUNT]) BANKED {
     }
 }
 
-void league_launch(uint8_t kind) BANKED {
-    if (kind >= LEAGUE_COUNT) kind = LEAGUE_FUTSAL;
-    uint8_t div = leagues[kind].division;
-    uint8_t pace = div == DIV_3 ? 0 : div == DIV_2 ? 1 : 2;
+void league_launch(void) BANKED {
+    uint8_t div = league.division;
     league_active = 1;
-    league_kind = kind;
     league_last_event = LE_NONE;
-    game_seed = test_seed ? test_seed : (frame_count + (uint16_t)(div * 37 + leagues[kind].matchday * 13));
-    if (kind == LEAGUE_FUTSAL) {
-        game_mode = 1;
-        fs_pace = pace;
-        fs_spectator = 0;
-        state_change(STATE_FUTSAL);
-    } else {
-        game_mode = 0;
-        fn_pace = pace;
-        match_sets = 1;
-        you_ai = 0;
-        state_change(STATE_PLAY);
-    }
+    game_seed = test_seed ? test_seed : (frame_count + (uint16_t)(div * 37 + league.matchday * 13));
+    fn_pace = div == DIV_3 ? 0 : div == DIV_2 ? 1 : 2;
+    match_sets = 1;
+    you_ai = 0;
+    state_change(STATE_PLAY);
 }
 
 void league_record_match(uint8_t won, uint8_t you_pts, uint8_t opp_pts) BANKED {
     if (!league_active) return;
     league_active = 0;
-    LeagueState *l = &leagues[league_kind];
+    LeagueState *l = &league;
     uint8_t opp = l->matchday + 1;
     if (opp >= CLUB_COUNT) opp = 1;
 
@@ -149,7 +134,7 @@ void league_record_match(uint8_t won, uint8_t you_pts, uint8_t opp_pts) BANKED {
     }
     if (a && b) {
         // Deterministic parity based on matchday + season + division so rivals split games naturally.
-        uint8_t a_wins = ((l->matchday + l->seasons + l->division + league_kind) & 1) == 0;
+        uint8_t a_wins = ((l->matchday + l->seasons + l->division + 1) & 1) == 0;
         uint8_t w = a_wins ? a : b;
         uint8_t lo = a_wins ? b : a;
         int8_t margin = 1 + ((l->matchday + l->division) & 1);
@@ -166,7 +151,7 @@ void league_record_match(uint8_t won, uint8_t you_pts, uint8_t opp_pts) BANKED {
     l->matchday++;
     if (l->matchday >= CLUB_COUNT - 1) {
         uint8_t order[CLUB_COUNT];
-        league_sort_order(league_kind, order);
+        league_sort_order(order);
         uint8_t rank = 4;
         for (uint8_t i = 0; i < CLUB_COUNT; i++) {
             if (order[i] == 0) { rank = i + 1; break; }

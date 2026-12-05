@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {parseUGE} from '@beatbax/engine/import/uge/uge.reader';
-import {bootToTitle,startGame,served,settle,set16,FRAME_LIMIT} from './helpers.mjs';
+import {bootToTitle,startGame,served,settle,set16,FRAME_LIMIT,TITLE,PLAY,GAME_OVER,SELECT} from './helpers.mjs';
 import {PLAN,compileTrack,validateModel,gameMix} from '../tools/music.mjs';
 const put=(e,n,v)=>e.write8(e.symbols.addr(n),v);
 function audition(trackIndex=0){const e=bootToTitle().idle(20);put(e,'music_selected',trackIndex);put(e,'music_command',1);e.idle();return e;}
@@ -18,16 +18,15 @@ test('applause has separated clap attacks and a quieter finish rather than conti
  assert.ok(attacks.at(-1)<attacks[0],'crowd tapers off');
 });
 
-test('scene music starts automatically, carries through menus, changes for both sports, and respects mute',()=>{
+test('scene music starts automatically, carries through menus, changes for matches and mini games, and respects mute',()=>{
  const menu=PLAN.tracks.findIndex(t=>t.id==='stride_midi_melody'),match=PLAN.tracks.findIndex(t=>t.id==='under_the_lights');
  const e=bootToTitle();assert.equal(e.v('music_selected'),menu);assert.equal(e.v('music_active'),1);
- const before=e.v('music_frame','u16');settle(e.tap('START'),7,'character select');
+ const before=e.v('music_frame','u16');settle(e.tap('START'),SELECT,'character select');
  assert.equal(e.v('music_selected'),menu);assert.ok(e.v('music_frame','u16')>before,'select does not restart menu music');
- settle(e.tap('A'),1,'Futnet');assert.equal(e.v('music_selected'),match);
- put(e,'next_state',0);settle(e.idle(),0,'title');assert.equal(e.v('music_selected'),menu);
- e.tap('DOWN');settle(e.tap('START'),3,'Futsal');assert.equal(e.v('music_selected'),match);
- put(e,'next_state',0);settle(e.idle(),0,'title');e.tap('SELECT+B');assert.equal(e.v('music_active'),0);
- settle(e.tap('START'),3,'muted Futsal');assert.equal(e.v('music_active'),0,'mute persists through scene changes');
+ settle(e.tap('A'),PLAY,'Futnet');assert.equal(e.v('music_selected'),match);
+ put(e,'next_state',TITLE);settle(e.idle(),TITLE,'title');assert.equal(e.v('music_selected'),menu);
+ e.tap('SELECT+B');assert.equal(e.v('music_active'),0);
+ settle(e.tap('START'),SELECT,'muted select');settle(e.tap('A'),PLAY,'muted Futnet');assert.equal(e.v('music_active'),0,'mute persists through scene changes');
 });
 
 test('ROM mix reduces music without changing the editable master or cutting off volume programs',()=>{
@@ -51,17 +50,20 @@ test('crowd claps and slam effects retain full volume and give borrowed channels
  assert.equal(e.v('music_selected'),4);assert.equal(e.v('music_loops','u16'),0,'effects do not restart music');
 });
 
-test('a complete music-on Futsal match meets the real frame deadline and restores music after scoring',()=>{
- const e=bootToTitle();e.tap('DOWN').idle(40);e.writeBytes(e.symbols.addr('test_seed'),[0x92,0x10]);
- settle(e.tap('START'),3,'music-on Futsal');put(e,'fs_kickoff_wait',0);
+test('a complete music-on Futnet match meets the real frame deadline and restores music after scoring',()=>{
+ const t=bootToTitle();t.tap('SELECT');assert.equal(t.v('you_ai'),1,'the AI plays your side');
+ const e=startGame(t,0x1092);
  assert.equal(e.v('music_active'),1);assert.equal(e.v('music_selected'),PLAN.tracks.findIndex(t=>t.id==='under_the_lights'));
- put(e,'fs_owner',255);set16(e,'fs_ball_x',80*16);set16(e,'fs_ball_y',2);set16(e,'fs_ball_z',0);set16(e,'fs_ball_vx',0);set16(e,'fs_ball_vy',-76);
- e.idle();assert.equal(e.v('fs_goal_timer'),90);assert.equal(e.v('music_sfx_mask')&10,10,'crowd and chime borrow noise and harmony');
- e.idle(80);assert.equal(e.v('music_sfx_mask'),0,'celebration returns its music channels');
- let worst=0,frames=0;
- while(e.v('game_state')===3&&frames++<24000){e.idle();if(e.v('game_state')===3&&!e.v('in_transition'))worst=Math.max(worst,e.lastFrameCycles);}
- assert.equal(e.v('game_state'),2,'match reaches results');assert.ok(worst<FRAME_LIMIT,`music-on Futsal worst ${worst}/${FRAME_LIMIT}`);
- console.log({musicOnFutsalWorst:worst,limit:FRAME_LIMIT});
+ let worst=0,frames=0,borrowed=0,returned=0,since=-1;
+ while(e.v('game_state')===PLAY&&frames++<40000){
+  const was=e.v('goal_timer');e.idle();
+  if(!was&&e.v('goal_timer')&&since<0){since=0;if((e.v('music_sfx_mask')&10)===10)borrowed=1;}
+  else if(since>=0&&++since===80&&!e.v('music_sfx_mask'))returned=1;
+  if(e.v('game_state')===PLAY&&!e.v('in_transition'))worst=Math.max(worst,e.lastFrameCycles);
+ }
+ assert.ok(borrowed,'crowd and chime borrow noise and harmony');assert.ok(returned,'celebration returns its music channels');
+ assert.equal(e.v('game_state'),GAME_OVER,'match reaches results');assert.ok(worst<FRAME_LIMIT,`music-on Futnet worst ${worst}/${FRAME_LIMIT}`);
+ console.log({musicOnFutnetWorst:worst,limit:FRAME_LIMIT});
 });
 
 for(const track of PLAN.tracks)test('music sources resolve to four legal voices, a native tempo, equal loop lengths and repeatable UGE: '+track.title,()=>{

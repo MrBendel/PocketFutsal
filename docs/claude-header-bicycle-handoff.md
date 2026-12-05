@@ -21,7 +21,7 @@ Fetch origin and integrate origin/main into your working branch when your local 
 - Active art: artwork/players/bicycle/v2/native-24.json. Version 1 stays archived.
 - Four characters, front and back, three phases each (tuck/strike/recover): 24 poses, all 24×24 with palette indices . / 1 / 2 / 3. In the strike, the boot is at the top and the head is below hips and jersey. These are fresh source drawings, not rotated idle sprites.
 - tools/player-animation-library.mjs reads v2. All four canonical sheets are refreshed, including 78 frames across 17 sections per character. Header phases occupy columns 7/8 in the front/back authoring rows.
-- Futnet's existing 24-tick bicycle selector and lift values are unchanged. The game streams the new poses through the existing big-pose slots, using each side's selected character. Existing 2v2 bicycle rendering is unchanged.
+- Futnet's existing 24-tick bicycle selector and lift values are unchanged. The game streams the new poses through the existing big-pose slots, using each side's selected character.
 - Preserve main's tools/export-slide.mjs: it exports 16 frames per character (seven slide, six bicycle, three fall), src/slide_art.c/.h, and src/slide_art_<id>.c. WRAM banks 2/3 hold the two sides' big poses; reactions remain in banks 4/5. The new streams use 2816 bytes for Spiky/Crop and 2752 for Cap/Bandana, below the 4096-byte per-bank budget. At most six hardware sprites per pose. Do not revert to the old 13-frame, 0x900-byte, single-Spiky layout described by the original study branch.
 
 ## Regenerate

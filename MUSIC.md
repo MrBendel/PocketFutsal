@@ -72,7 +72,7 @@ Track duration is an arrangement choice, not a 50-second hardware limit. Each ma
 
 ## In-game soundtrack and SFX mix
 
-Music now starts automatically. `src/music_scene.c` assigns **Find Your Stride - MIDI Melody** to the title, character selection, training hub, campus and results menus, and **Under the Lights** to Futnet, 2v2 Futsal and active training minigames. Moving between scenes using the same track preserves its position. SELECT+B at the title toggles music; muting persists through subsequent scene changes. SFX remain enabled.
+Music now starts automatically. `src/music_scene.c` assigns **Find Your Stride - MIDI Melody** to the title, character selection, training hub, campus and results menus, and **Under the Lights** to Futnet and active training minigames. Moving between scenes using the same track preserves its position. SELECT+B at the title toggles music; muting persists through subsequent scene changes. SFX remain enabled.
 
 The Game Boy mixes four native voices, shared by music and effects. NR50 is a master level for both, so lowering it cannot create an independent music/SFX balance. Instead `music/manifest.json` sets `gameMixGain: 0.5`: the build halves music envelope starts and volume programs, and compresses wave samples around their midpoint. Quantized quiet notes retain a minimum nonzero level; hardware envelopes may fade faster from their lower starting volume. Upward envelopes and explicit volume slides require review before using this mix. This is an offline transformation with no per-frame mixing cost. SFX retain their authored levels and priorities; the existing claim/release mechanism borrows pulse/noise voices while protecting wave bass.
 
@@ -123,6 +123,8 @@ Existing SFX priority wins before ownership changes. SFX pulse 1/pulse 2/noise m
 ## Measurements and remaining checks
 
 The scene-integration build passes **252 tests**. With automatic gameplay music enabled, a complete seeded Futsal match peaks at **66,544 / 131,328** available CPU cycles; its simulation-only regression suite retains the original **65,664** guard (measured worst 65,656). The 1,500-frame Futnet trace peaks at 69,280 cycles with music and 66,652 without. ROM remains 256 KiB with 247,798 occupied ROM-section bytes, 14,415 fixed-bank bytes, and static RAM ending at 55,455. Under the Lights remains 10,890 bytes of song data and its driver worst tick is 6,748 cycles. Current recordings and hashes are in `music/reports/*.json`; older baseline measurements below describe the original pipeline integration.
+
+Since 2026-12-04 (2v2 Futsal removed) the music-on full-match check in `tests/music.test.mjs` plays a seeded Futnet match with the AI on your side; it peaks at **83,324 / 131,328** cycles.
 
 `music:record` produces `build/music/second_wind.hardware.json`, including ROM/UGE hashes, driver timings, loop duration, memory figures and WAV statistics. Optional `--baseline path/to/baseline.gb` compares matching baseline `.noi` and a deterministic 1500-frame gameplay trace. `music/reports/second-wind.json` records the reviewed build; regenerate when source/build changes.
 

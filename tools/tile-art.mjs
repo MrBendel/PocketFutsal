@@ -63,7 +63,7 @@ const C_COURT = 0, C_BAND = 1, C_FLOOR = 2, C_LINE = 3;
 const BOARD_TOP = 8;      // map rows above this are the far boards
 const BOARD_BOTTOM = 160; // and from this down, the near ones
 
-function drawCourt(futsal = false) {
+function drawCourt() {
   const px = Array.from({ length: H }, () => new Array(W).fill(C_FLOOR));
   const plot = (x, y, c) => {
     if (x >= 0 && x < W && y >= 0 && y < H) px[y][x] = c;
@@ -75,7 +75,7 @@ function drawCourt(futsal = false) {
     for (let x = 0; x < W; x++) {
       const fx = CX + ((x + 0.5 - CX) * 128) / projS(fy);
       // (The band behind the net from the top of its tile rows: all of them color 0.)
-      const band = (Math.floor(fy / 28) & 1) || (!futsal && y >= NET_TY0 * 8 && fy < HALF);
+      const band = (Math.floor(fy / 28) & 1) || (y >= NET_TY0 * 8 && fy < HALF);
       if (fx >= COURT_X0 && fx <= COURT_X1) px[y][x] = band ? C_BAND : C_COURT;
     }
   }
@@ -99,28 +99,16 @@ function drawCourt(futsal = false) {
     line(fx, NEAR - 1);
     line(fx, HALF);
   }
-  if (futsal) {
-    // Open futsal court: goal mouths and penalty areas at both ends.
-    for (const end of [FAR, NEAR]) {
-      const inward = end === FAR ? 1 : -1;
-      for (let t = 0; t <= 1; t += 1 / 256) {
-        line(40 + t * 80, end + inward * 32);
-        line(40, end + inward * t * 32);
-        line(120, end + inward * t * 32);
-      }
+  // The net across halfway: NET_H px high, a dark mesh under a white tape, a post
+  // at each end a little outside the sidelines.
+  const hy = projY(HALF), hx0 = projX(COURT_X0 - 6, HALF), hx1 = projX(COURT_X1 + 5, HALF);
+  for (let y = hy - NET_H; y < hy; y++) {
+    for (let x = hx0; x <= hx1; x++) {
+      if (y <= hy - NET_H + 1) plot(x, y, C_LINE);
+      else if ((x + y) % 2 === 0) plot(x, y, C_FLOOR);
+    }
   }
-  } else {
-    // The net across halfway: NET_H px high, a dark mesh under a white tape, a post
-    // at each end a little outside the sidelines.
-    const hy = projY(HALF), hx0 = projX(COURT_X0 - 6, HALF), hx1 = projX(COURT_X1 + 5, HALF);
-    for (let y = hy - NET_H; y < hy; y++) {
-      for (let x = hx0; x <= hx1; x++) {
-        if (y <= hy - NET_H + 1) plot(x, y, C_LINE);
-        else if ((x + y) % 2 === 0) plot(x, y, C_FLOOR);
-      }
-  }
-    for (let y = hy - NET_H - 2; y <= hy + 1; y++) plot(hx0, y, C_LINE), plot(hx1, y, C_LINE);
-  }
+  for (let y = hy - NET_H - 2; y <= hy + 1; y++) plot(hx0, y, C_LINE), plot(hx1, y, C_LINE);
   // The boards, top and bottom (their own palette): 1 face, 2 dark top and shadow,
   // 3 a white stripe on the court side, rivets.
   for (let y = 0; y < H; y++) {
@@ -128,56 +116,19 @@ function drawCourt(futsal = false) {
     const d = y < BOARD_TOP ? BOARD_TOP - 1 - y : y - BOARD_BOTTOM;  // 0 nearest the court
     for (let x = 0; x < W; x++) px[y][x] = d === 0 ? 2 : d === 1 ? 3 : d >= 6 ? 2 : d === 4 && x % 8 === 3 ? 2 : 1;
   }
-  if (futsal) {
-    // Club Court: a quiet blue playing surface with detailed green surrounds.
-    for (let y = 0; y < 32; y++) for (let x = 0; x < W; x++) plot(x, y, 0);
-    for (let y = 3; y <= 16; y++) for (let x = 0; x < W; x++) {
-      plot(x, y, y === 3 || y === 16 || x % 24 === 0 ? 1 : 2);
-      if (y > 4 && y < 15 && ((x + y) % 6 === 0 || (x - y + 180) % 6 === 0)) plot(x, y, 3);
-    }
-    for (let x = 0; x < W; x += 24) {
-      for (let y = 1; y < 19; y++) plot(x, y, 1), plot(x + 1, y, 3);
-    }
-    // Small shrubs around the apron; side planting stays outside the touchlines.
-    const bush = (cx, cy, top = false) => {
-      for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) {
-        if (dx * dx + dy * dy > 11) continue;
-        plot(cx + dx, cy + dy, top ? (Math.abs(dx) + Math.abs(dy) > 3 ? 2 : 1) : (Math.abs(dx) + Math.abs(dy) > 3 ? 1 : 0));
-      }
-      plot(cx - 1, cy - 2, 0);
-    };
-    for (const x of [6, 22, 38, 122]) bush(x, 25, true);
-    for (const y of [45, 69, 101, 129]) bush(3, y), bush(156, y);
-    for (let x = 0; x < W; x += 8) for (let y = 38; y < H; y += 16) {
-      if (x < 5 || x > 154 || y > 154) plot(x, y, 1);
-    }
-    // Bench occupies whole palette-aligned tiles in the top-right apron.
-    for (let y = 16; y < 32; y++) for (let x = 128; x < 152; x++) plot(x, y, 0);
-    for (let y = 20; y <= 26; y++) for (let x = 130; x <= 149; x++) plot(x, y, y % 3 === 0 ? 2 : 1);
-    for (const x of [132, 147]) for (let y = 26; y <= 29; y++) plot(x, y, 2);
-    // Center circle is projected from the same flat coordinates as the ball.
-    for (let a = 0; a < Math.PI * 2; a += 0.025) line(80 + Math.cos(a) * 21, HALF + Math.sin(a) * 21);
-    line(80, HALF);
-    // Goals are movable sprite objects; only court markings belong here.
-  }
   return px;
 }
 
 /** The court as unique tiles, a 20x21 map of tile indices and one of palettes. */
-function buildPitch(futsal = false) {
-  const px = drawCourt(futsal);
+function buildPitch() {
+  const px = drawCourt();
   const tiles = [], keys = new Map(), map = [], attrs = [];
   for (let ty = 0; ty < PITCH_H; ty++) {
     for (let tx = 0; tx < PITCH_W; tx++) {
       const rows = [];
       for (let y = 0; y < 8; y++) rows.push(px[ty * 8 + y].slice(tx * 8, tx * 8 + 8).join(''));
       let pal = ty * 8 < BOARD_TOP || ty * 8 >= BOARD_BOTTOM ? PAL_BOARD : PAL_FIELD;
-      if (futsal) {
-        const sy = ty * 8, fy = Math.min(NEAR, Math.max(0, (sy - COURT_SY) * 2));
-        pal = sy < 32 ? 1 : sy >= projY(NEAR) || tx * 8 + 7 < projX(COURT_X0, fy) || tx * 8 > projX(COURT_X1, fy) ? 3 : 0;
-        if (ty >= 2 && ty < 4 && tx >= 16 && tx < 19) pal = 2;
-      }
-      if (!futsal && ty >= NET_TY0 && ty <= NET_TY1) {
+      if (ty >= NET_TY0 && ty <= NET_TY1) {
         pal = PAL_NET;  // the band and the court swapped: the band color 0
         for (let y = 0; y < 8; y++) rows[y] = rows[y].replace(/[01]/g, (c) => (c === '0' ? '1' : '0'));
       }
@@ -341,24 +292,6 @@ export const SPRITE_TILES = [
   ['........','........','333.....','333333..','3333333.','333333..','333.....','........'], blank,
 ];
 
-export const FUTSAL_PITCH = buildPitch(true);
-// Two 8x16 pairs form a gold landing ellipse. The blank lower halves keep it
-// on the ground; futsal loads these into its final free slots below tile 128.
-const zoneLeft=['......11','...11133','.1133...','113.....','113.....','.1133...','...11133','......11'];
-export const FUTSAL_ZONE=[zoneLeft,blank,zoneLeft.map(r=>[...r].reverse().join('')),blank];
-
-
-// Movable 40x16 goals: one post column, a repeating crossbar/net column,
-// and a compact full-width player shadow. Right post uses hardware mirroring.
-export const FUTSAL_GOAL=[
- ['33333333','31111111','31111111','3112..3.','31123...','3112..3.','31123...','3112..3.'],
- ['31123...','3112..3.','31123...','3112..3.','31123...','3112..3.','31123333','33333333'],
- ['33333333','11111111','11111111','..3...3.','3...3...','..3...3.','3...3...','..3...3.'],
- ['3...3...','..3...3.','3...3...','..3...3.','3...3...','..3...3.','3.3.3.3.','33333333'],
- ['........','........','..3333..','.333333.','33333333','.333333.','..3333..','........'],
- Array(8).fill('........'),
-];
-
 // ---------------------------------------------------------------------------
 // The wall court (the wall mini games, src/play_mini.c): the near half as the match
 // draws it; the net's line is the foot of a wall standing there, its face up to the
@@ -372,7 +305,7 @@ const PAL_WALL = 5;
 export const WALL_PANEL_TY = [3, 6];          // the panels' tile rows: top (two), bottom (three, to the tin)
 export const WALL_PANEL_TX = [1, 7, 13];      // and columns (six each)
 function buildWallPitch() {
-  const px = drawCourt(false);
+  const px = drawCourt();
   const hy = projY(HALF);  // 80: the wall's foot
   for (let y = 0; y < hy; y++) {
     for (let x = 0; x < W; x++) {

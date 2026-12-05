@@ -21,7 +21,7 @@ Run `node tools/reduce-inverted-bicycles.mjs` to reproduce the native JSON, tran
 
 ## Game integration
 
-tools/player-animation-library.mjs selects this version. Run `node tools/export-player-moves.mjs`, then `node tools/export-slide.mjs` to refresh the complete roster sheets and Futnet's streamed big-pose data. Main's character-aware loader is retained: each Futnet side uses its selected character's artwork. The existing 2v2 bicycle rendering is unchanged. See [the Claude handoff](../../../../docs/claude-header-bicycle-handoff.md) for current runtime mappings.
+tools/player-animation-library.mjs selects this version. Run `node tools/export-player-moves.mjs`, then `node tools/export-slide.mjs` to refresh the complete roster sheets and Futnet's streamed big-pose data. Main's character-aware loader is retained: each Futnet side uses its selected character's artwork. See [the Claude handoff](../../../../docs/claude-header-bicycle-handoff.md) for current runtime mappings.
 
 The live sequence retains its 24-tick duration: tuck at countdown 24–21, strike at 20–11, recovery at 10–5, then existing ready at 4–1. Existing lift values remain 4/12/8/2 pixels; the ground shadow stays fixed. GIFs follow those pose/lift boundaries with rounded display timing and an idle hold between cycles. No ball is baked into the sprites.
 

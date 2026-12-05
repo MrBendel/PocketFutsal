@@ -1,16 +1,11 @@
-// Dual-league career progression for PocketFutsal RPG:
-//   - LEAGUE_FUTSAL (0): 2v2 Club League (4 divisions x 4 clubs = 3 matchdays/season)
-//   - LEAGUE_FUTNET (1): 1v1 Singles League (4 divisions x 4 clubs = 3 matchdays/season)
+// Career progression for PocketFutsal RPG: the Futnet 1v1 Singles League
+// (4 divisions x 4 clubs = 3 matchdays/season).
 // Finish 1st after Matchday 3 to win the division trophy and earn Promotion!
 #ifndef LEAGUE_H
 #define LEAGUE_H
 
 #include <gb/gb.h>
 #include <stdint.h>
-
-#define LEAGUE_FUTSAL 0
-#define LEAGUE_FUTNET 1
-#define LEAGUE_COUNT 2
 
 #define DIV_3 0
 #define DIV_2 1
@@ -53,7 +48,7 @@ typedef struct {
 } LeagueState;
 
 // --- watchable state (saved in SRAM by progress.c) ---
-extern LeagueState leagues[LEAGUE_COUNT];
+extern LeagueState league;
 extern uint8_t world_room;
 extern uint8_t world_px;
 extern uint8_t world_py;
@@ -61,16 +56,15 @@ extern uint8_t world_dir;
 
 // --- session hooks (not saved) ---
 extern uint8_t league_active;         // 1 while a league match is running
-extern uint8_t league_kind;           // LEAGUE_FUTSAL or LEAGUE_FUTNET
 extern uint8_t league_last_event;     // LE_* shown on returning to STATE_WORLD
 extern uint8_t league_last_rank;      // 1..4 final rank when a season completes
 extern uint8_t world_return_training; // 1 when Training was entered from STATE_WORLD
 extern uint8_t world_return_mg;       // 1 when a Mini Game was launched from Training Gym room
 
 void league_reset_all(void) BANKED;
-void league_launch(uint8_t kind) BANKED;
+void league_launch(void) BANKED;
 void league_record_match(uint8_t won, uint8_t you_pts, uint8_t opp_pts) BANKED;
-void league_sort_order(uint8_t kind, uint8_t out[CLUB_COUNT]) BANKED;
+void league_sort_order(uint8_t out[CLUB_COUNT]) BANKED;
 void league_div_name(uint8_t div, char *buf) BANKED;
 void league_club_name(uint8_t div, uint8_t club, char *buf) BANKED;
 

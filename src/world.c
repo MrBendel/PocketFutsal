@@ -40,14 +40,13 @@
 
 // Dialogue actions executed when a dialog / choice completes.
 #define ACT_NONE 0
-#define ACT_MATCH_PICK 1   // choice 0 = Futsal 2v2, choice 1 = Futnet 1v1
+#define ACT_PLAY_MATCH 1   // choice 0 = play the next league match, choice 1 = not now
 #define ACT_EXIT_TITLE 2   // choice 0 = YES, choice 1 = NO
 #define ACT_OPEN_TABLE 3
 #define ACT_START_MG 4     // launch mini game dlg_param
 
 // Watchable state
 uint8_t world_ui;
-uint8_t world_table_kind;
 uint8_t world_choice;
 uint8_t world_speaker;
 uint8_t world_travel_sel;
@@ -266,14 +265,13 @@ static void open_choice(uint8_t speaker, const char *name, const char *prompt,
     render_dialog();
 }
 
-// --- Dual League Table Screen (WUI_TABLE) ---
+// --- League Table Screen (WUI_TABLE) ---
 static void render_table(void) {
     draw_win_box(0, 0, 20, 18);
-    uint8_t k = world_table_kind;
-    const LeagueState *l = &leagues[k];
+    const LeagueState *l = &league;
     char line[20], tmp[16];
 
-    win_text(2, 1, k == LEAGUE_FUTSAL ? "< FUTSAL 2V2 >" : "< FUTNET 1V1 >");
+    win_text(2, 1, "FUTNET 1V1");
     league_div_name(l->division, tmp);
     win_text(2, 3, tmp);
     uint8_t at = put_s(line, 0, "MATCHDAY ");
@@ -283,7 +281,7 @@ static void render_table(void) {
 
     win_text(1, 6, "CLUB       WL GD P");
     uint8_t order[CLUB_COUNT];
-    league_sort_order(k, order);
+    league_sort_order(order);
     for (uint8_t i = 0; i < CLUB_COUNT; i++) {
         uint8_t c = order[i];
         league_club_name(l->division, c, tmp);
@@ -308,7 +306,7 @@ static void render_table(void) {
     put_s(line, at, tmp);
     win_text(1, 13, line);
 
-    win_text(1, 15, "L/R:LEAGUE  B:BACK");
+    win_text(1, 15, "B: BACK");
     win_text(1, 16, "A: PLAY NEXT MATCH");
     move_win(7, 0);
     SHOW_WIN;
@@ -321,17 +319,15 @@ static void render_trophies(void) {
     win_text(4, 1, "TROPHY CASE");
 
     static const char *const tiers[4] = {"D3", "D2", "D1", "PR"};
-    for (uint8_t k = 0; k < 2; k++) {
-        win_text(2, 3 + k * 3, k == 0 ? "FUTSAL 2V2:" : "FUTNET 1V1:");
-        uint8_t at = 0;
-        for (uint8_t d = 0; d < 4; d++) {
-            at = put_s(line, at, tiers[d]);
-            at = put_s(line, at, (leagues[k].trophies & (1 << d)) ? "* " : "- ");
-        }
-        win_text(2, 4 + k * 3, line);
+    win_text(2, 4, "FUTNET 1V1:");
+    uint8_t at = 0;
+    for (uint8_t d = 0; d < 4; d++) {
+        at = put_s(line, at, tiers[d]);
+        at = put_s(line, at, (league.trophies & (1 << d)) ? "* " : "- ");
     }
+    win_text(2, 5, line);
 
-    uint8_t at = put_s(line, 0, "PLAYER LV ");
+    at = put_s(line, 0, "PLAYER LV ");
     put_u8(line, at, player_level());
     win_text(2, 10, line);
 
@@ -448,14 +444,14 @@ static uint8_t opp_dir(uint8_t d) {
 static void interact_clubhouse(uint8_t tx, uint8_t ty) {
     if (tx >= 2 && tx <= 6 && ty >= 3 && ty <= 6) {
         sfx_play(SFX_TOUCH);
-        open_choice(CHAR_CAP, "COACH CAP", "PICK LEAGUE:", "FUTSAL 2V2", "FUTNET 1V1", ACT_MATCH_PICK);
+        open_choice(CHAR_CAP, "COACH CAP", "NEXT MATCH?", "PLAY MATCH", "NOT NOW", ACT_PLAY_MATCH);
         return;
     }
     if (tx >= 14 && tx <= 17 && ty >= 6 && ty <= 9) {
         room_npcs[1].dir = opp_dir(world_dir);
         sfx_play(SFX_TOUCH);
         char l0[20], divn[16];
-        league_div_name(leagues[LEAGUE_FUTSAL].division, divn);
+        league_div_name(league.division, divn);
         put_s(l0, 0, divn);
         open_dialog(CHAR_CROP, "SCOUT CROP", l0, "TRAIN TO WIN!", "TOP SPOT=UP!", ACT_NONE);
         return;
@@ -496,7 +492,7 @@ static void interact_locker(uint8_t tx, uint8_t ty) {
         room_npcs[0].dir = opp_dir(world_dir);
         sfx_play(SFX_TOUCH);
         char l0[20], divn[16];
-        league_div_name(leagues[LEAGUE_FUTSAL].division, divn);
+        league_div_name(league.division, divn);
         put_s(l0, 0, divn);
         open_dialog(CHAR_CAP, "PARTNER CAP", "READY TO PLAY!", l0, "WE GOT THIS!", ACT_NONE);
         return;
@@ -576,16 +572,16 @@ static void interact_tunnel(uint8_t tx, uint8_t ty) {
         room_npcs[0].dir = opp_dir(world_dir);
         sfx_play(SFX_TOUCH);
         char prompt[20], opp[16];
-        league_club_name(leagues[LEAGUE_FUTSAL].division, leagues[LEAGUE_FUTSAL].matchday + 1, opp);
+        league_club_name(league.division, league.matchday + 1, opp);
         uint8_t at = put_s(prompt, 0, "VS ");
         put_s(prompt, at, opp);
-        open_choice(room_npcs[0].ch, "RIVAL CAPT.", prompt, "FUTSAL 2V2", "FUTNET 1V1", ACT_MATCH_PICK);
+        open_choice(room_npcs[0].ch, "RIVAL CAPT.", prompt, "PLAY MATCH", "NOT NOW", ACT_PLAY_MATCH);
         return;
     }
     // Glowing north pitch exit (cols 7..12, rows 1..3)
     if (tx >= 7 && tx <= 12 && ty <= 3) {
         sfx_play(SFX_TOUCH);
-        open_choice(CHAR_CAP, "STADIUM PITCH", "KICK OFF:", "FUTSAL 2V2", "FUTNET 1V1", ACT_MATCH_PICK);
+        open_choice(CHAR_CAP, "STADIUM PITCH", "KICK OFF?", "PLAY MATCH", "NOT NOW", ACT_PLAY_MATCH);
         return;
     }
     if (tx >= 9 && tx <= 10 && ty >= 15) {
@@ -613,7 +609,7 @@ static void show_post_match_event(void) {
     uint8_t ev = league_last_event;
     league_last_event = LE_NONE;
     char l0[20], divn[16];
-    league_div_name(leagues[league_kind].division, divn);
+    league_div_name(league.division, divn);
     if (ev == LE_PROMOTED) {
         put_s(l0, 0, divn);
         open_dialog(CHAR_CAP, "PROMOTED!", "1ST PLACE!", "WELCOME TO", l0, ACT_OPEN_TABLE);
@@ -680,7 +676,7 @@ void world_enter(void) BANKED {
                      world_tunnel_bg_map, world_tunnel_bg_attr, BANK(world_tunnel_bg));
         memcpy(&pal_base_bg[0], tunnel_floor_pal, 8);
         room_npc_count = 1;
-        uint8_t rival_ch = (leagues[LEAGUE_FUTSAL].matchday & 1) ? CHAR_BANDANA : CHAR_CROP;
+        uint8_t rival_ch = (league.matchday & 1) ? CHAR_BANDANA : CHAR_CROP;
         set_npc(0, rival_ch, 72, 48, DIR_DOWN);
     }
 
@@ -703,7 +699,6 @@ void world_enter(void) BANKED {
     gfx_sprite_split(0);
 
     if (league_last_event != LE_NONE) {
-        world_table_kind = league_kind;
         show_post_match_event();
     }
     draw_actors();
@@ -727,9 +722,11 @@ void world_update(void) BANKED {
             uint8_t act = dlg_act;
             uint8_t ch = world_choice;
             close_win();
-            if (act == ACT_MATCH_PICK) {
-                progress_save();
-                league_launch(ch == 0 ? LEAGUE_FUTSAL : LEAGUE_FUTNET);
+            if (act == ACT_PLAY_MATCH) {
+                if (ch == 0) {
+                    progress_save();
+                    league_launch();
+                }
             } else if (act == ACT_EXIT_TITLE) {
                 if (ch == 0) {
                     progress_save();
@@ -748,14 +745,10 @@ void world_update(void) BANKED {
     }
 
     if (world_ui == WUI_TABLE) {
-        if (joy_pressed & (J_LEFT | J_RIGHT)) {
-            world_table_kind ^= 1;
-            sfx_play(SFX_TOUCH);
-            render_table();
-        } else if (joy_pressed & J_A) {
+        if (joy_pressed & J_A) {
             sfx_play(SFX_START);
             progress_save();
-            league_launch(world_table_kind);
+            league_launch();
         } else if (joy_pressed & (J_B | J_START)) {
             sfx_play(SFX_TOUCH);
             close_win();

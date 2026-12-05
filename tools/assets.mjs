@@ -28,17 +28,15 @@
 //
 // Called by build.mjs; generated files are only rewritten when a source PNG is newer.
 import fs from 'node:fs';
-import { fullTiles, basicTiles, actionTiles, sideAtlas, miniReactionTiles, CHARACTERS } from './player-art.mjs';
+import { fullTiles, CHARACTERS } from './player-art.mjs';
 import {BALL_EXTRA} from './ball-art.mjs';
-import {GOAL_BG_ENDS} from './goal-background.mjs';
-import {FUTSAL_COURT,FUTSAL_COURT_MAP} from './futsal-court-art.mjs';
-import {REACTION_TILES} from './reaction-art.mjs';
 import {KEEPER_TILES,SHOOTOUT_REACTIONS,KEEPER} from './shootout-player-art.mjs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
-import { FUTSAL_PITCH, FUTSAL_ZONE, FUTSAL_GOAL, PITCH, WALL_PITCH, HUD_TILES, SPRITE_TILES, asciiTile } from './tile-art.mjs';
+import { PITCH, WALL_PITCH, HUD_TILES, SPRITE_TILES, asciiTile } from './tile-art.mjs';
 import * as MG_MACHINE from './art/mg_machine.mjs';
+import * as MG_SHOOTOUT from './art/mg_shootout.mjs';
 import * as MG_SLALOM from './art/mg_slalom.mjs';
 import { campusTiles, portraitTiles } from './world-art.mjs';
 import * as WORLD_CLUBHOUSE from './art/world_clubhouse.mjs';
@@ -47,6 +45,7 @@ import * as WORLD_GYM from './art/world_gym.mjs';
 import * as WORLD_TUNNEL from './art/world_tunnel.mjs';
 const MINIGAME_ART = [
   ['machine', MG_MACHINE],
+  ['shootout', MG_SHOOTOUT],
   ['slalom', MG_SLALOM],
 ];
 
@@ -85,11 +84,6 @@ export const ASSETS = [
   { name: 'pitch', bank: true, ascii: PITCH.tiles, map: PITCH, mapBase: 80, src: 'tools/tile-art.mjs' },
   // The wall mini games' court (src/play_mini.c): the near half, a wall at the net.
   { name: 'wall_pitch', bank: true, ascii: WALL_PITCH.tiles, map: WALL_PITCH, mapBase: 80, src: 'tools/tile-art.mjs' },
-  // The 2v2 court, a fixed three-quarter view (tools/futsal-court-art.mjs): 20x32.
-  { name: 'futsal_pitch', bank: true, ascii: FUTSAL_COURT.tiles, map: FUTSAL_COURT_MAP, src:'tools/futsal-court-art.mjs' },
-  ...['far','near'].map((end,i)=>({name:`futsal_goal_${end}_bg`,bank:true,ascii:GOAL_BG_ENDS[i].tiles,map:GOAL_BG_ENDS[i],src:'tools/goal-background.mjs',deps:['tools/futsal-court-art.mjs','tools/goal-art.mjs','artwork/goals/v3/native.json']})),
-  { name: 'futsal_goal', bank: true, ascii: FUTSAL_GOAL, src: 'tools/tile-art.mjs' },
-  { name: 'futsal_zone', bank: true, ascii: FUTSAL_ZONE, src: 'tools/tile-art.mjs' },
   // The HUD's charge meter, loaded after the pitch's tiles.
   { name: 'hud', bank: true, ascii: HUD_TILES, src: 'tools/tile-art.mjs' },
   // A face for the score box before each serve (src/play_hud.c): the front view's
@@ -102,10 +96,8 @@ export const ASSETS = [
   // The players' frames, both views (VRAM bank 1).
   { name: 'avatars', bank: true, ascii: avatarTiles(), src: 'tools/assets.mjs', deps: CHARACTERS.map((id) => `artwork/players/roster/${id}/complete.json`) },
   ...CHARACTERS.map(id => ({ name: `players_${id}`, bank: true, ascii: fullTiles(id), src: `artwork/players/roster/${id}/player.json` })),
-  ...CHARACTERS.map(id => ({ name: `futsal_${id}`, bank: true, ascii: basicTiles(id), src: `artwork/players/roster/${id}/player.json` })),
-  ...CHARACTERS.map(id => ({ name: `action_${id}`, bank: true, ascii: actionTiles(id), src: `artwork/players/roster/${id}/player.json` })),
-  {name:'futsal_reactions',bank:true,ascii:REACTION_TILES,src:'tools/reaction-art.mjs',deps:CHARACTERS.map(id=>`artwork/players/roster/${id}/player.json`)},
-  { name: 'side_roster', bank: true, ascii: sideAtlas(), src: 'tools/player-art.mjs', deps: CHARACTERS.map(id=>`artwork/players/roster/${id}/player.json`) },
+  {name:'shootout_keeper',bank:true,ascii:KEEPER_TILES,src:'tools/shootout-player-art.mjs',deps:['artwork/players/keeper-dive/study-v1/native-32x24.json']},
+  {name:'shootout_reactions',bank:true,ascii:SHOOTOUT_REACTIONS,src:'tools/shootout-player-art.mjs',deps:['tools/player-art.mjs','artwork/players/roster/reactions/study-v2/native-16x24.json']},
   // The mini games (src/mg_*.c): each a background (map from SCENE_TILES on) and
   // its own sprite tiles, drawn in tools/art/mg_*.mjs.
   ...MINIGAME_ART.flatMap(([id, art]) => {

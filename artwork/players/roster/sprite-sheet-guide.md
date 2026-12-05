@@ -38,6 +38,6 @@ Futnet loads Spiky's 248-tile atlas in VRAM bank 1. Idle/run/ready/kick/volley/h
 
 The rotated standing knockdown at 216 and synthetic tuck frames remain cleared. The retired inverted-kick ranges at 56/136 now hold authored header takeoff; contact remains at 48/128. Do not restore the rotated bicycle. Knockdown bases 64, 144 and 168 remain unchanged. Mini games restore authored win/loss snapshots over 64..79 and 144..159 on entry: those fixed frame numbers must not accidentally show Futnet's falls. This costs 512 bytes of ROM data and no extra resident tiles.
 
-2v2 keeps its budgeted per-character idle/run/kick/crouch/tackle/side atlas and compact airborne-kick rendering. New 24×24 falls and dedicated full bicycle/dive sequences are available in the authoring sheets; loading them for four simultaneous 2v2 actors needs a separate OAM/VRAM integration. Shootout currently selects Spiky's keeper data; every other character now has complete keeper artwork ready for a future character selector. Campus and portrait consumers retain their dedicated palettes.
+Shootout currently selects Spiky's keeper data; every other character now has complete keeper artwork ready for a future character selector. Campus and portrait consumers retain their dedicated palettes.
 
 Old generated studies remain archived as references. Canonical complete-* files are the source for art review; legacy review.html and transition-review.html redirect there. Do not restore rotated placeholders from older studies.

@@ -5,26 +5,25 @@ import { test } from 'node:test';
 import { assert, boot, settle, bootToTitle, TITLE, TRAINING, MINIGAME, matchGolden } from './helpers.mjs';
 import { toTraining, startMinigame, toResults, phaseSettled, MG, MG_PH, MG_RUN, STAT, finishNow } from './mg_helpers.mjs';
 
-test('the title has a third mode, training, and it opens the hub', () => {
+test('the title has a second mode, training, and it opens the hub', () => {
   const e = bootToTitle();
   e.tap('DOWN').idle(40);
-  e.tap('DOWN').idle(40);
-  assert.equal(e.v('game_mode'), 2);
+  assert.equal(e.v('game_mode'), 1);
   matchGolden(e, 'menu-training');
   e.tap('DOWN').idle(40);
-  assert.equal(e.v('game_mode'), 3, 'DOWN moves to club career');
+  assert.equal(e.v('game_mode'), 2, 'DOWN moves to club career');
   e.tap('DOWN').idle(40);
   assert.equal(e.v('game_mode'), 0, 'DOWN wraps round to futnet');
   e.tap('UP').idle(40);
-  assert.equal(e.v('game_mode'), 3, 'UP wraps round to club career');
+  assert.equal(e.v('game_mode'), 2, 'UP wraps round to club career');
   e.tap('UP').idle(40);
-  assert.equal(e.v('game_mode'), 2, 'UP returns to training');
+  assert.equal(e.v('game_mode'), 1, 'UP returns to training');
   settle(e.tap('START'), TRAINING, 'the training hub');
   assert.equal(e.v('train_sel'), 0);
   e.idle(2);  // the last fade step reaches the screen
   matchGolden(e, 'training-hub');
   settle(e.tap('B'), TITLE, 'back to the title');
-  assert.equal(e.v('game_mode'), 2, 'training is still chosen');
+  assert.equal(e.v('game_mode'), 1, 'training is still chosen');
 });
 
 test('the hub chooses a game, scrolls past four, and its brief plays or goes back', () => {

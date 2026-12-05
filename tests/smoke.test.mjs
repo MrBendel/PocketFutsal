@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import {
   assert, matchGolden, settle, bootToTitle, startGame, served, FRAME_LIMIT,
-  TITLE, PLAY, GAME_OVER, YOU, CPU, SHOT_NONE, SHOT_POWER, SHOT_CURVE, SHOT_LOB, SHOT_DROP, SHOT_GOLD, SHOT_POP,
+  TITLE, PLAY, GAME_OVER, SELECT, YOU, CPU, SHOT_NONE, SHOT_POWER, SHOT_CURVE, SHOT_LOB, SHOT_DROP, SHOT_GOLD, SHOT_POP,
   CHARGE_MAX, TAP_CHARGE, TAP_MAX, YOU_TAP, MOVE_KICK, MOVE_VOLLEY, MOVE_HEADER, MOVE_BICYCLE, MOVE_SLIDE, MOVE_DOWN, MOVE_CONTROL,
   PHASE_SERVE, PHASE_TOSS, PHASE_RALLY, HALFWAY, POINT_NET, POINT_OUT, POINT_BOUNCE, POINT_TOUCHES, POINT_FAULT, COURT_NEAR, CENTER_X,
   px, at, set16, placeBall, placePlayer,
@@ -131,7 +131,7 @@ test('PLAYER: AI: the AI plays your side by your buttons, serving and returning'
 });
 
 test('START begins a match seeded by press timing', () => {
-  const play = (wait) => settle(bootToTitle().idle(wait).tap('START'), 7, 'the character select');  // (SELECT: seeded at START)
+  const play = (wait) => settle(bootToTitle().idle(wait).tap('START'), SELECT, 'the character select');  // (SELECT: seeded at START)
   const a = play(10), b = play(37);
   assert.notEqual(a.v('game_seed', 'u16'), b.v('game_seed', 'u16'));
   // Same timing, same seed: replays reproduce matches.

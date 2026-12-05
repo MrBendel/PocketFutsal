@@ -15,6 +15,5 @@ remains 8x8; the 12px and 16px sheets are comparison studies.
 
 `ball.json` holds the editable native pixel rows consumed by the build.
 The first two frames keep tile slots 0 and 2. Four extra frames occupy tiles
-20..27 in Futnet, before its effects, and 116..123 in futsal, before the signed
-background tile range. Player actions, the court, shadows and shot trails keep
+20..27 in Futnet, before its effects. Player actions, the court, shadows and shot trails keep
 their existing tile allocations. Spin follows court distance and freezes at rest.

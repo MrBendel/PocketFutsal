@@ -90,9 +90,18 @@ bicycles and falls yours bank 2 and the CPU's 3, reactions yours 4 and the CPU's
 six sprites at most: five slide frames had a seventh 8x16 cell of 1-3 stray pixels,
 dropped by the exporter.
 
-## 2v2 futsal, the Mario Strikers pass (2026-11-27)
+## 2v2 futsal (2026-11-27 to 2026-12-04): removed
 
-### Complete character sheets and retired pose cleanup (2026-11-29)
+A 2v2 futsal match (Mario Strikers' way: passes, slides, lobs into a landing ring, no
+keepers, a court twice the screen's height with goals at both ends) ran beside futnet
+from 2026-11-27, with its own career league. On 2026-12-04 it was removed whole: its
+engine (src/futsal*.c), court, goals, scoreboard, results reactions and art, its tools
+and tests, and its league (the career is one Futnet league; save version 5). Its
+design notes and measurements are in git history before that date. That gave back
+about 850 bytes of work RAM, 800 of bank 0 and some 37 KB of banked ROM. SHOOTOUT,
+which had moved onto its engine, is its own mini game again (src/mg_shootout.c).
+
+## Complete character sheets and retired pose cleanup (2026-11-29)
 
 All four character libraries now have the same 17 sections / 76 frames,
 including three-frame slip → fall → fully-down knockdowns and both eight-frame
@@ -113,202 +122,13 @@ Futnet ranges from displaying falls as wins/losses. Resident atlas size stays
 248 tiles; the mini-game snapshots cost 512 ROM bytes.
 
 The canonical art library is complete; runtime coverage remains mode-specific.
-2v2 keeps its compact per-character crouch/stumble and airborne-kick rendering
-within the four-actor OAM/VRAM budget. Full 24×24 falls and dedicated full bicycle
-poses need a separate integration there. Shootout continues to select Spiky;
+Shootout continues to select Spiky;
 the other characters now have keeper art ready without a new selection menu.
 See `artwork/players/roster/sprite-sheet-guide.md` for active mappings and rows.
 Validation: all 236 tests pass, including complete per-character coverage,
 canonical-to-resident fall pixel packing, retired-slot checks, both players'
 three-phase knockdown within the active frame budget, and mini-game VRAM
 reaction restoration. In-game fall and win/loss captures were visually reviewed.
-
-From the playtest: "It's kind of impossible to play right now. Looking for inspiration
-from Mario Strikers", and "the net field we're using for foot net is probably too small
-for two on two ... a taller field and keep the perspective fixed". A scripted player
-(run at the goal, shoot close, slide at carriers) won its matches; the trouble was a
-person's: always blue #1 (a runner when your partner had it, out of position on
-defence, hidden behind whoever stood on you), a dribble that ran away between touches
-(defenders faster than you, and poking it off you without a tackle), buttons that each
-did three things by context, hidden timings, and shots whose spread was luck.
-
-- **The court**: a fixed three-quarter view (no vanishing point, depth at 6/7), 160 x
-  256 px, the camera following the ball the length of it. The old one: 160 x 200 with
-  64 px of scroll, its far half squashed (running away read slower than toward you).
-- **Control**: you play the blue with the ball, or the one a pass is going to; as the
-  reds win it (or it comes loose from you), the nearer blue; B (without it) switches.
-  A pass of yours leads its receiver a quarter as far (you take them over as it goes:
-  stopped, a full lead sailed 40 px past).
-- **The ball at the carrier's feet**: only a tackle, a pass or a shot moves it. A slide
-  whose extended foot reaches the ball puts the carrier down (36 ticks) and pops it loose. The
-  AI presser goes in the tick the carrier's within 18 px (between its decisions too:
-  before, 11 slides in three matches; after, 20 of 25 land).
-- **Strikers' buttons**: with the ball, A held charges a shot (slowed meanwhile), B a
-  pass or (held) a lob, A+B a dodge; without, A slides, B switches.
-- **Charged shots and runs of passes**: the charge sets the pace (64 SUB a tick to 128,
-  on fire at full) and, under half, doubles the spread. Each completed pass in a row
-  adds 8 to the next shot's charge (two at most).
-- **No keepers** (playtest: "No goalkeepers they don't exist in futsal"; for a day
-  there were: with the ball held and nothing in goal, 48 of 52 AI shots went in).
-  What stops a shot instead: its aim (a snatched one sprays twice as wide, a part
-  charge half as much again, a full one is true; ±3 px close in, ±7 to 96, ±15 past
-  it and half as much again past 112; a volley is full only within 64 px of goal),
-  and the defence: a carrier runs at 19 (22 before) to a defender's 24, so they get
-  back; the AI carrier dodges only a slide it sees coming (half the time), not on a
-  whim; a missed slide recovers in 40 ticks (65); and the last defender, a carrier
-  within 80 px of goal, stands a quarter of the way out toward them on the line to
-  the goal's middle; a shot short of full is blocked within 11 px (6 for a full one).
-- **Numbers** (`node tools/futsal-balance.mjs 16`, all four AI): 123 goals from 157
-  shots (78%), the wins 6-10; a match about 45 seconds (1,700-3,250 frames). Still
-  high: with no keeper, a shot from inside 50 px finds a 40 px goal unless a body's
-  in the way.
-- **Frame budget**: the busiest frame stays under the half-frame line (64,752 of
-  65,664). Making room: the AI's shot or pass on a tick of
-  its own, as are a volley's strike, the restart after a goal or a frame hit, and the
-  goal's reset; the score row and the goal's reset queued for vblank; a shot's launch
-  with one division (no 16-bit multiply, a table for its flight); the end
-  wall's crossing sweep only near the posts. `node harness/profile.mjs futsal --seed=N`
-  profiles a match (its names for code in futsal's banks aren't reliable).
-
-- **Easier against you** (first played by hand: "as soon as the game starts the AI
-  runs up, steals the ball and scores"): a kickoff waits for its kick, as in futsal:
-  everyone holds their place, and the kicker, rooted on the spot, can only play it back
-  to the mate behind (A or B; the AI's after 30 ticks); then the other side can't slide
-  for 40 ticks (FS_KICK_GRACE) while it closes. A red in range of your carrier slides
-  on 1 tick in 8 (FS_REACT), not the first, a beat to pass or dodge; you carry at 22
-  (the AI 19); and a slide that misses, either side's, leaves the slider down 20 ticks
-  (FS_MISS_DOWN). The scripted human (build/scratch/fshuman.mjs, four seeds): 19-12
-  before, the ball lost 17 ticks after winning it (median); 20-3 with a 60-tick
-  stand-off at kickoffs instead; 20-11 with the kick back (more of the ball to the reds:
-  they kick off as often, and keep it), held 35.
-- **The pace is the reds' skill** (still "getting my butt kicked" on Casual): against
-  you, `ai_react`, `ai_chase`, `ai_grace` and a wider spray for their shots by
-  `fs_pace` (README, "Main menu"). A slower scripted human (build/scratch/fsnovice.mjs:
-  its input changes every 8 frames, it runs at goal and shoots inside 80 px, four
-  seeds) on Casual: 18-17 before, 20-7 after; Normal 20-13; Expert 16-16. Reacting
-  every 14 frames and shooting inside 60 px, on Casual: 20-13 before, 20-12 after.
-
-Not done: the stadium and scoreboard behind the far goal went with the old view.
-
-### Readable pressure in human play (2026-11-28)
-
-The next playtest still found the rush → steal → score loop too aggressive. This
-revision supersedes the older per-tick random tackle and 20-tick missed-slide
-recovery settings above **when playing**, keeping Watch's established physical
-sequence and random decisions for its pacing/balance comparisons.
-
-- Only the red presser closes; its partner keeps the existing cover role. Within
-  36 px it contains around 22 px from the ball, then plants in the existing
-  connected crouch. The approach takes 32/26/14 simulation ticks on
-  Casual/Normal/Expert, with its final 12 ticks visibly planted. Aim locks at the
-  plant. Moving away after that makes the slide miss rather than cancel or home
-  in. Passing or changing the carrier cancels an unfinished press.
-- Normal's chasing speed falls from 23 to 21 SUB/tick, below the human carrier's
-  22; Casual stays 20 and Expert stays 24. Charging still slows the human, so a
-  full-power shot needs space or a beaten defender.
-- A missed slide in human play costs either side 32 ticks down and a fresh
-  56-tick cooldown from landing: 24 ticks of standing recovery before another
-  slide. Downed players cannot collect loose balls in player-controlled games.
-- A completed blue pass grants 18/14/8 ticks of settling protection. The ball can
-  still be intercepted before the trap; an interception grants no protection.
-  Kicks, lost possession and restarts clear the window. Pressure can prepare
-  during settling, but cannot launch or connect until it expires.
-- After a red intercepts or collects a ball lost by blue, it takes a controlled
-  first touch at reduced speed for 36/28/12 ticks before shooting/passing. Human
-  input is never delayed by this timer. Casual reds do not auto-dodge; Normal's
-  chance is one in eight per perceived crouch, Expert/Watch retain one in two.
-- Pause freezes these timers; Watch/Play handoffs and kickoffs clear them.
-  No new OBJ allocations or sprite tiles are needed for the plant. Ball-arrival
-  ticks defer AI tactical replanning once to avoid combining it with a trap or
-  end-wall sweep; cached movement and human inputs continue normally.
-
-`node tools/futsal-pressure-audit.mjs [optional-ROM-path]` repeats standing,
-straight running, cuts, quick passing and charging across four seeds at all three
-paces. It reports first tackle timing, completed passes, goals and worst active
-frame cycles; it is a deterministic regression exercise, not a substitute for a
-person judging the feel. `node tools/futsal-balance.mjs 16` audits full Watch
-matches. Behaviour tests cover committed aim, missed-slide recovery, expiring
-receive protection, counterattack delay and Casual dodging.
-
-First-pass readable-pressure validation: 214 tests pass. All 16 Watch audit matches finish,
-with wins 7–9, goals 62–61 and a worst active frame of 63,924 cycles. The 60
-human-input scenarios peak at 64,364 cycles, below 65,664. The close-pressure
-quick pass on Normal completes in all four scenarios, versus one of four on the
-pre-change ROM. These are scripted checks; player comfort and feel still need
-a hands-on playtest.
-
-### Secure dribbling near a defender (2026-11-28)
-
-Playtest: moving away from a nearby defender made the ball suddenly disappear.
-Movement alone retained possession across 4,320 isolated frames at all three
-paces. The reproduced failure was a slide from behind: contact ran inside each
-actor's movement update, against the previous tick's ball and a partly updated
-carrier. Its broad contact box also fell back to tagging the carrier's body.
-
-Tackle contact now resolves once after all actors move and the owned ball has
-followed the carrier's current foot. Only the active sliding boot can win it,
-within four pixels on each axis. The old body-contact fallback is removed. The
-foot's offset represents the extended leg, not additional player movement.
-Contact cannot collect the popped ball in that same update. This is shared
-physics for both teams and all paces; it adds no new button or dribbling penalty.
-
-Regression cases cover retreating from the defender in both actor update
-orders, a body touch with the ball protected on the far side, clean contact that
-still wins an exposed ball, and ordinary movement/turning at every pace.
-
-Validation: 218 tests pass. All 16 full Watch matches finish (wins 9–7, goals
-62–63) with a worst active frame of 63,528 cycles. The 60 human-input scenarios
-peak at 64,572, below the 65,664 limit.
-
-### Pass into a first-time finish prototype (2026-11-29)
-
-The next playtest found possession manageable but solo dribble-and-shoot still
-dominant. The approved focused prototype is draw a goal-side defender → pass to
-the wide outlet → hold A while the delivery travels → strike first-time through
-the new shooting angle. The focused test uses one active defender; the same
-mechanic is available in normal 2v2 play with all four players.
-
-- Quick passes give the intended receiver a 16 px trapping reach, while an
-  opponent needs to be within 8 px of the ball. These are physical interception
-  distances for both teams, not receiver invulnerability. Loose-ball and shot
-  blocking distances retain their existing rules.
-- Human quick passes assist the receiver's run toward the delivery target.
-  D-pad movement without A overrides it. Holding A prepares the finish and
-  re-enables assistance; left/right selects the shot corner while preparing.
-  Releasing A before reception cancels the prepared finish. A during an incoming
-  quick pass no longer starts a slide.
-- A prepared, successfully received quick pass queues a full-power strike on
-  the next simulation tick. That separate launch keeps contact, four actors and
-  ball-flight work within the frame budget. Preparation uses the existing
-  crouch/bright palette; the strike uses the existing impact burst, power trail
-  and a temporary bottom-window `VOLLEY!` alert. The text event buffers quick
-  follow-up A/B inputs. Normal passes do not pause play for a preparation label.
-- The mandatory opening kick back grants neither this automatic volley nor a
-  pass-chain bonus. Holding A across it can still begin ordinary shot charging
-  once received. Lobs retain their existing aerial controls; this prototype
-  establishes the ground-pass finish first.
-- The red presser contains goal-side, toward the route between the ball and
-  goal. Kickoff grace and slide cooldown stop tackles, while the defender can
-  still screen a direct shot. After a wide pass it must physically rotate
-  across. The second defender retains the existing cover role.
-
-Pass/shot launches now live in `src/futsal_attack.c` with their existing vector,
-arc, range/accuracy and ordinary charge calculations. That separate ROM bank
-creates room in the previously full 16 KB movement/AI bank. The new globals and
-entry points are in `src/futsal_attack.h`.
-
-`node tools/futsal-volley-audit.mjs [optional-ROM-path]` compares direct snatched
-shots with tap-B/hold-A finishes against the same one-guard setup, across four
-seeds and all three paces. It reports goals, completed passes, prepared volleys
-and worst active frame cycles. This checks a useful attacking opening; whether
-the loop is satisfying still needs a person to play it.
-
-Validation: all 231 tests pass. In the focused fixture, pass/volley scored in
-12/12 cases versus 0/12 direct shots. Sixteen full Watch matches finished, with
-9–7 wins and 71–62 goals. Worst active frames: 60,672 cycles in the volley
-audit, 64,328 in Watch matches, and 64,324 across 60 human-input scenarios;
-all stay below the 65,664-cycle budget. These are controlled checks, not proof
-that the full match loop is fun.
 
 ## What ends rallies (2026-11-26)
 
@@ -438,13 +258,9 @@ The RPG side: your player has four stats, raised by playing training mini games,
      Met right in front of you, it goes up nearly straight (about 9 px off); and the ball
      stays in front of you, between you and the camera.
   4. **Shootout**: score on the CPU, then keep its shots out: timing, and guessing the
-     direction it will shoot. Since 2026-11-29 on the futsal engine (src/futsal_mini.c,
-     FM_SHOOTOUT): your kick from the spot at the top goal is futsal's own shot (A held
-     charges, the d-pad aims), a red in goal committing to a guess as you strike (weighted
-     to where you've shot) and diving with futsal's slide; a save if it's within 9 px as
-     the ball crosses the line, so a full one in the corner beats it. Then its kick at the
-     bottom goal, you in goal: the d-pad and A dive. The keeper-dive art below was the
-     earlier version's: Low/high saves use the generated keeper cycle:
+     direction it will shoot (src/mg_shootout.c; from 2026-11-29 to 12-04 it ran on the
+     2v2 futsal engine, then came back to its own when that was removed).
+     Low/high saves use the generated keeper cycle:
      ready, plant, push-off, reach, descent, landing and recovery. The leading hand
      meets the existing shot target; inputs and save deadlines retain their rules.
      Shooter and keeper use the generated win/loss reactions after each kick,
