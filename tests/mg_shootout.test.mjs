@@ -1,15 +1,20 @@
 // SHOOTOUT (src/mg_shootout.c): aiming, power meter, shooting outcomes,
 // goalkeeping dives/timing/tell, stat scaling, full shootout completion,
-// sudden death, frame budget, and golden screens.
+// sudden death, frame budget, and golden screens; the keeper's guesses (side and
+// height) and lean, the late switch, chips, the stutter, the sudden-death wobble,
+// the CPU's pressure misses, rivals and characters, and the results' record.
 import { test } from 'node:test';
 import fs from 'node:fs';
-import { assert, matchGolden, FRAME_LIMIT, set16 } from './helpers.mjs';
-import { openGame, phaseSettled, startMinigame, goLive, toResults, MG, MG_PH, MG_RUN, STAT } from './mg_helpers.mjs';
+import { assert, matchGolden, FRAME_LIMIT, set16, settle, boot, TRAINING, TITLE } from './helpers.mjs';
+import { openGame, phaseSettled, startMinigame, goLive, toResults, toTraining, MG, MG_PH, MG_RUN, STAT } from './mg_helpers.mjs';
 
 // Must match src/mg_shootout.c.
 const P = { INTRO: 0, AIM: 1, POWER: 2, RUNUP: 3, CPURUN: 4, FLIGHT: 5, RESULT: 6, DONE: 7 };
 const KICK = { YOU: 0, CPU: 1 };
 const R = { NONE: 0, GOAL: 1, SAVED: 2, OVER: 3, WIDE: 4 };
+const CHAR = { SPIKY: 0, CAP: 1, CROP: 2, BANDANA: 3 };
+const RIVAL_NAMES = ['SPIKY', 'CAP', 'CROP', 'BANDANA'];
+const RUNUP_FRAMES = 24, LATE_FRAMES = 6, CHIP_FLIGHT = 36;
 const MARK = { NONE: 0, GOAL: 1, MISS: 2 };
 const arena=JSON.parse(fs.readFileSync(new URL('../artwork/shootout/background/native-v2/arena.json',import.meta.url)));
 const keeperArt=JSON.parse(fs.readFileSync(new URL('../artwork/players/keeper-dive/study-v1/native-32x24.json',import.meta.url)));
@@ -35,7 +40,7 @@ function readCString(e, sym, max = 24) {
 }
 
 /** From P_AIM, aim at (col, row), press A, wait until power reaches targetPower, press A. */
-function takeKick(e, col, row, targetPower) {
+function takeKick(e, col, row, targetPower, { steady = false } = {}) {
   untilPhase(e, P.AIM, 120);
   while (e.v('mg_shootout_col') > col) e.tap('LEFT');
   while (e.v('mg_shootout_col') < col) e.tap('RIGHT');
@@ -43,6 +48,7 @@ function takeKick(e, col, row, targetPower) {
   if (!row && e.v('mg_shootout_row')) e.tap('DOWN');
   e.tap('A');
   assert.equal(e.v('mg_shootout_phase'), P.POWER);
+  if (steady) e.write8(e.symbols.addr('mg_shootout_wobble'), 0);
   e.until((x) => x.v('mg_shootout_power') >= targetPower, 120, `power >= ${targetPower}`);
   e.tap('A');
   assert.equal(e.v('mg_shootout_phase'), P.RUNUP);
@@ -135,6 +141,7 @@ test('goalkeeping: timely dive saves, wrong side concedes, staying still saves c
     e.write8(e.symbols.addr('mg_shootout_col'), col);
     e.write8(e.symbols.addr('mg_shootout_row'), row);
     e.write8(e.symbols.addr('mg_shootout_miss'), miss);
+    e.write8(e.symbols.addr('mg_shootout_chip'), 0);
     return e;
   }
 
@@ -143,10 +150,10 @@ test('goalkeeping: timely dive saves, wrong side concedes, staying still saves c
   const run = e.v('mg_shootout_run');
   const tell = e.v('mg_shootout_tell');
   assert.ok(tell >= 18, `readable goalie tell window (${tell}f)`);
-  e.until((x) => x.v('mg_shootout_clock', 'i16') >= run - tell + 2, 120, 'into tell window');
+  e.until((x) => x.v('mg_shootout_runpos') >= run - tell + 2, 160, 'into tell window');
   const cueY = e.read8(0xFE00 + 14 * 4);
   assert.ok(cueY > 0 && cueY < 160, `goalie aim cue reticle visible during tell (OAM y=${cueY})`);
-  e.until((x) => x.v('mg_shootout_clock', 'i16') >= run - 4, 120, 'just before kick');
+  e.until((x) => x.v('mg_shootout_runpos') >= run - 4, 160, 'just before kick');
   e.hold('LEFT+A', 1);
   assert.equal(e.v('mg_shootout_dived'), 1);
   assert.equal(e.v('mg_shootout_kguess'), 0);
@@ -159,7 +166,7 @@ test('goalkeeping: timely dive saves, wrong side concedes, staying still saves c
   // 2) Wrong direction -> GOAL!
   e = setupCpuKick(2, 1);
   const run2 = e.v('mg_shootout_run');
-  e.until((x) => x.v('mg_shootout_clock', 'i16') >= run2 - 3, 120, 'just before kick');
+  e.until((x) => x.v('mg_shootout_runpos') >= run2 - 3, 160, 'just before kick');
   e.hold('LEFT+A', 1);
   untilPhase(e, P.RESULT, 60);
   assert.equal(e.v('mg_shootout_result'), R.GOAL);
@@ -235,7 +242,7 @@ test('full shootout: scripted win reaches MG_PH.RESULT with mg_won, mg_score, an
     const col = e.v('mg_shootout_col');
     const row = e.v('mg_shootout_row');
     const run = e.v('mg_shootout_run');
-    e.until((x) => x.v('mg_shootout_clock', 'i16') >= run - 3, 120, 'dive window');
+    e.until((x) => x.v('mg_shootout_runpos') >= run - 3, 160, 'dive window');
     const keys = [];
     if (col === 0) keys.push('LEFT');
     else if (col === 2) keys.push('RIGHT');
@@ -254,7 +261,13 @@ test('full shootout: scripted win reaches MG_PH.RESULT with mg_won, mg_score, an
   assert.equal(e.v('mg_phase'), MG_PH.RESULT);
   assert.equal(e.v('mg_won'), 1);
   assert.equal(e.v('mg_score', 'u16'), goals + saves);
-  assert.equal(readCString(e, 'mg_detail'), `YOU ${goals} - ${cpuGoals} CPU`);
+  assert.equal(readCString(e, 'mg_detail'), `YOU ${goals} - ${cpuGoals} CAP`, 'the rival by name');
+  const kicks = e.v('mg_shootout_you_kicks');
+  assert.equal(readCString(e, 'mg_detail2', 34),
+    `SAVES ${saves}  BEST ${saves}  SCORED ${goals} OF ${kicks}`, 'the record line');
+  assert.equal(e.v('so_kicks', 'u16'), kicks, 'all-time kicks');
+  assert.equal(e.v('so_goals', 'u16'), goals);
+  assert.equal(e.v('so_best_saves'), saves);
 });
 
 test('sudden death: tied 5-5 continues to round 6 and decides after the pair of kicks', () => {
@@ -265,8 +278,8 @@ test('sudden death: tied 5-5 continues to round 6 and decides after the pair of 
   e.write8(e.symbols.addr('mg_shootout_cpu_goals'), 5);
   e.write8(e.symbols.addr('mg_shootout_you_kicks'), 5);
   e.write8(e.symbols.addr('mg_shootout_cpu_kicks'), 5);
-  // Score kick 6 (6-5, CPU still gets its reply!).
-  takeKick(e, 2, 1, 50);
+  // Score kick 6 (6-5, CPU still gets its reply!). (The meter wobbles: steady it.)
+  takeKick(e, 2, 1, 50, { steady: true });
   untilPhase(e, P.RESULT, 80);
   assert.equal(e.v('mg_shootout_you_goals'), 6);
   untilPhase(e, P.CPURUN, 160);
@@ -275,12 +288,13 @@ test('sudden death: tied 5-5 continues to round 6 and decides after the pair of 
   e.write8(e.symbols.addr('mg_shootout_col'), 0);
   e.write8(e.symbols.addr('mg_shootout_row'), 0);
   e.write8(e.symbols.addr('mg_shootout_miss'), 0);
+  e.write8(e.symbols.addr('mg_shootout_chip'), 0);
   const run = e.v('mg_shootout_run');
-  e.until((x) => x.v('mg_shootout_clock', 'i16') >= run - 3, 120, 'dive window');
+  e.until((x) => x.v('mg_shootout_runpos') >= run - 3, 160, 'dive window');
   e.hold('LEFT+A', 1);
   e.until((x) => x.v('mg_run') === MG_RUN.OVER, 160, 'sudden death win');
   assert.equal(e.v('mg_won'), 1);
-  assert.equal(readCString(e, 'mg_detail'), 'YOU 6 - 5 CPU');
+  assert.equal(readCString(e, 'mg_detail'), 'YOU 6 - 5 CAP');
 });
 
 test('a busy shootout stays inside the frame budget', () => {
@@ -291,7 +305,7 @@ test('a busy shootout stays inside the frame budget', () => {
     let pad = '';
     if (ph === P.AIM) pad = f & 1 ? 'RIGHT' : 'A';
     else if (ph === P.POWER && e.v('mg_shootout_power') >= 45) pad = 'A';
-    else if (ph === P.CPURUN && e.v('mg_shootout_clock', 'i16') >= e.v('mg_shootout_run') - 4) pad = 'LEFT+A';
+    else if (ph === P.CPURUN && e.v('mg_shootout_runpos') >= e.v('mg_shootout_run') - 4) pad = 'LEFT+A';
     e.hold(pad, 1);
     if (e.v('mg_phase') !== MG_PH.PLAY || e.v('in_transition')) continue;
     worst = Math.max(worst, e.lastFrameCycles);
@@ -302,6 +316,7 @@ test('a busy shootout stays inside the frame budget', () => {
 test('shootout: low/high keeper dives play every new pose, mirror, recover and react', () => {
   for (const [col,row] of [[0,0],[2,1]]) {
     const e=liveShootout(4242);
+    e.write8(e.symbols.addr('mg_shootout_rival'),CHAR.SPIKY);  // the study's reach anchors are Spiky's
     takeKick(e,2,row,50);
     untilPhase(e,P.FLIGHT,40);
     e.write8(e.symbols.addr('mg_shootout_kguess'),col);
@@ -395,7 +410,7 @@ test('screen: shootout aiming and power meter', () => {
   e.write8(e.symbols.addr('mg_shootout_row'), 0);
   e.write8(e.symbols.addr('mg_shootout_miss'), 0);
   const run = e.v('mg_shootout_run');
-  e.until((x) => x.v('mg_shootout_clock', 'i16') >= run - 3, 120, 'dive window');
+  e.until((x) => x.v('mg_shootout_runpos') >= run - 3, 160, 'dive window');
   e.hold('LEFT+A', 1);
   untilPhase(e, P.AIM, 180);
   // Round 2: aim top-right and start power meter sweeping near the sweet spot.
@@ -422,4 +437,269 @@ test('screen: shootout GOAL! banner', () => {
   untilPhase(e, P.RESULT, 80);
   e.idle(12);
   matchGolden(e, 'shootout-goal');
+});
+
+// --- the keeper's guesses, the chip, the stutter, the wobble, pressure, rivals ---
+
+/** On your kick: back to the power meter and lock it again, n times; what the keeper guessed each time. */
+function lockMany(e, n, keys = 'A') {
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    e.write8(e.symbols.addr('mg_shootout_phase'), P.POWER);
+    e.write8(e.symbols.addr('mg_shootout_t'), 0);
+    e.write8(e.symbols.addr('mg_shootout_chip'), 0);
+    e.write8(e.symbols.addr('mg_shootout_col'), 2);
+    e.write8(e.symbols.addr('mg_shootout_row'), 0);
+    e.idle(1).hold(keys, 1);
+    assert.equal(e.v('mg_shootout_phase'), P.RUNUP);
+    out.push({ col: e.v('mg_shootout_kguess'), up: e.v('mg_shootout_kup'), lean: e.v('mg_shootout_lean_col') });
+  }
+  return out;
+}
+
+test('the keeper guesses your height from where you have shot, and the wrong height concedes', () => {
+  const e = liveShootout(1201);
+  untilPhase(e, P.AIM);
+  const hr = e.symbols.addr('mg_shootout_hist_row');
+  e.write8(hr, 0); e.write8(hr + 1, 8);
+  e.tap('A');
+  const highs = lockMany(e, 40).filter((g) => g.up).length;
+  assert.ok(highs >= 28, `shot high 8 times: it guesses high (${highs}/40)`);
+  e.write8(hr, 8); e.write8(hr + 1, 0);
+  const highs2 = lockMany(e, 40).filter((g) => g.up).length;
+  assert.ok(highs2 <= 12, `shot low 8 times: it guesses low (${highs2}/40 high)`);
+
+  // The right side at the wrong height: a goal; the right height: saved.
+  for (const [kup, want] of [[1, R.GOAL], [0, R.SAVED]]) {
+    const f = liveShootout(1202);
+    takeKick(f, 0, 0, 30);
+    untilPhase(f, P.FLIGHT, 40);
+    f.write8(f.symbols.addr('mg_shootout_kguess'), 0);
+    f.write8(f.symbols.addr('mg_shootout_kup'), kup);
+    set16(f, 'mg_shootout_dive_at', f.v('mg_shootout_contact', 'i16'));
+    untilPhase(f, P.RESULT, 60);
+    assert.equal(f.v('mg_shootout_result'), want, `keeper up=${kup} on a low corner`);
+  }
+});
+
+test('the keeper leans toward its guess in your run-up, and a late switch costs the shot its pace', () => {
+  const e = liveShootout(1301);
+  takeKick(e, 2, 0, 50);
+  const from = e.v('mg_shootout_lean_from');
+  assert.ok(from >= 4, `Cap leans (from ${from} frames)`);
+  e.write8(e.symbols.addr('mg_shootout_lean_col'), 0);
+  e.until((x) => x.v('mg_shootout_t') >= RUNUP_FRAMES - from + 1, 30, 'into the lean');
+  assert.ok(e.v('mg_shootout_lean', 'i8') < 0, 'leans left, toward its guess');
+
+  const flight = e.v('mg_shootout_flight');
+  e.tap('LEFT');
+  assert.equal(e.v('mg_shootout_col'), 1, 'switched one column');
+  assert.equal(e.v('mg_shootout_late'), 1);
+  assert.ok(e.v('mg_shootout_flight') >= flight + LATE_FRAMES, 'slower');
+  assert.ok(e.v('mg_shootout_flight') > 16, 'no fire on it');
+  e.tap('LEFT');
+  assert.equal(e.v('mg_shootout_col'), 1, 'once only');
+  untilPhase(e, P.FLIGHT, 40);
+  assert.equal(e.read8(e.symbols.addr('mg_shootout_hist') + 1), 1, 'the keeper learns the kick as it went');
+
+  // Crop gives nothing away.
+  const f = liveShootout(1302);
+  f.write8(f.symbols.addr('mg_shootout_rival'), CHAR.CROP);
+  takeKick(f, 2, 0, 50);
+  assert.equal(f.v('mg_shootout_lean_from'), 0, 'Crop: no lean');
+});
+
+test('a chip (DOWN as you lock it) beats a diving keeper and is caught by one who stays', () => {
+  for (const [guess, want] of [[0, R.GOAL], [1, R.SAVED]]) {
+    const e = liveShootout(1401);
+    untilPhase(e, P.AIM);
+    e.tap('RIGHT').tap('A');
+    e.until((x) => x.v('mg_shootout_power') >= 40, 120, 'power');
+    e.hold('DOWN+A', 1);
+    assert.equal(e.v('mg_shootout_phase'), P.RUNUP);
+    assert.equal(e.v('mg_shootout_chip'), 1);
+    assert.deepEqual([e.v('mg_shootout_col'), e.v('mg_shootout_row')], [1, 1], 'down the middle');
+    assert.equal(e.v('mg_shootout_flight'), CHIP_FLIGHT);
+    untilPhase(e, P.FLIGHT, 40);
+    e.write8(e.symbols.addr('mg_shootout_kguess'), guess);
+    let top = 0;
+    while (e.v('mg_shootout_phase') === P.FLIGHT) {
+      top = Math.max(top, e.v('mg_shootout_bz', 'i16') >> 4);
+      e.idle(1);
+    }
+    assert.ok(top > arena.geometry.goal.line - arena.geometry.targets.y[1], `it loops up (${top}px) and drops in`);
+    assert.equal(e.v('mg_shootout_result'), want, `keeper at ${guess}`);
+  }
+  // The CPU's chip: standing still catches it.
+  const f = liveShootout(1402);
+  untilPhase(f, P.AIM);
+  f.write8(f.symbols.addr('mg_shootout_you_kicks'), 1);
+  f.write8(f.symbols.addr('mg_shootout_phase'), P.RESULT);
+  f.write8(f.symbols.addr('mg_shootout_t'), 79);
+  untilPhase(f, P.CPURUN, 80);
+  for (const [k, v] of [['col', 1], ['row', 1], ['miss', 0], ['chip', 1]]) f.write8(f.symbols.addr(`mg_shootout_${k}`), v);
+  untilPhase(f, P.FLIGHT, 160);
+  assert.equal(f.v('mg_shootout_flight'), CHIP_FLIGHT);
+  untilPhase(f, P.RESULT, 60);
+  assert.equal(f.v('mg_shootout_result'), R.SAVED);
+});
+
+test('the CPU stutters in its run-up: the run stops while the clock runs, and the kick waits', () => {
+  const e = liveShootout(1501);
+  untilPhase(e, P.AIM);
+  e.write8(e.symbols.addr('mg_shootout_you_kicks'), 1);
+  e.write8(e.symbols.addr('mg_shootout_phase'), P.RESULT);
+  e.write8(e.symbols.addr('mg_shootout_t'), 79);
+  untilPhase(e, P.CPURUN, 80);
+  e.write8(e.symbols.addr('mg_shootout_stut_at'), 10);
+  e.write8(e.symbols.addr('mg_shootout_stut_len'), 20);
+  e.write8(e.symbols.addr('mg_shootout_stut_t'), 0);
+  e.write8(e.symbols.addr('mg_shootout_miss'), 0);
+  const run = e.v('mg_shootout_run');
+  e.until((x) => x.v('mg_shootout_runpos') === 10, 20, 'to the stutter');
+  const clock = e.v('mg_shootout_clock', 'i16');
+  e.idle(15);
+  assert.equal(e.v('mg_shootout_runpos'), 10, 'stopped');
+  assert.equal(e.v('mg_shootout_clock', 'i16'), clock + 15, 'the clock runs on');
+  untilPhase(e, P.FLIGHT, 120);
+  assert.ok(e.v('mg_shootout_contact', 'i16') >= run + 19, 'the kick comes after the stutter');
+});
+
+test('sudden death: the meter wobbles more each round; POWER steadies it', () => {
+  const amp = (kicks, power = 1) => {
+    const e = openGame(MG.SHOOTOUT);
+    e.writeBytes(e.symbols.addr('test_seed'), [1601 & 255, 1601 >> 8]);
+    e.write8(e.symbols.addr('stat_lv') + STAT.POWER, power);
+    e.idle(25).tap('A');
+    phaseSettled(e, MG_PH.PLAY, 200, 'play');
+    goLive(e);
+    untilPhase(e, P.AIM);
+    for (const k of ['you', 'cpu']) {
+      e.write8(e.symbols.addr(`mg_shootout_${k}_kicks`), kicks);
+      e.write8(e.symbols.addr(`mg_shootout_${k}_goals`), kicks);
+    }
+    e.tap('A');
+    let off = 0;
+    for (let f = 0; f < 40; f++) {
+      e.idle(1);
+      const base = e.v('mg_shootout_power_sub', 'u16') >> 4;
+      if (base > 10 && base < 53) off = Math.max(off, Math.abs(e.v('mg_shootout_power') - base));
+    }
+    return { wobble: e.v('mg_shootout_wobble'), off };
+  };
+  assert.deepEqual(amp(4), { wobble: 0, off: 0 }, 'none in regulation');
+  const r6 = amp(5), r8 = amp(7);
+  assert.equal(r6.wobble, 2);
+  assert.equal(r8.wobble, 6);
+  assert.ok(r8.off >= 4, `the meter moves off its sweep (${r8.off})`);
+  assert.equal(amp(7, 12).wobble, 3, 'POWER 12 takes 3 off');
+});
+
+test('the CPU misses more when its kick decides the shootout', () => {
+  const plan = (you, yg, cpu, cg) => {
+    const e = liveShootout(1701);
+    untilPhase(e, P.AIM);
+    for (const [k, v] of [['you_kicks', you], ['you_goals', yg], ['cpu_kicks', cpu], ['cpu_goals', cg]])
+      e.write8(e.symbols.addr(`mg_shootout_${k}`), v);
+    e.write8(e.symbols.addr('mg_shootout_phase'), P.RESULT);
+    e.write8(e.symbols.addr('mg_shootout_t'), 79);
+    untilPhase(e, P.CPURUN, 80);
+    return e.v('mg_shootout_pressure');
+  };
+  assert.equal(plan(1, 1, 0, 0), 0, 'the first kick: no pressure');
+  assert.equal(plan(5, 4, 4, 3), 1, 'it must score to stay in');
+  assert.equal(plan(6, 5, 5, 5), 1, 'sudden death: it must score');
+  assert.equal(plan(3, 1, 2, 2), 0, 'level, early on');
+});
+
+test('rivals: the brief card names the next rival (never you) and its style; you play as your character', () => {
+  const e = openGame(MG.SHOOTOUT);
+  assert.equal(e.v('mg_shootout_rival'), CHAR.CAP, 'Spiky faces Cap first');
+
+  // As Cap: the rival skips you (Crop), then rotates (Bandana) on the next visit.
+  const f = toTraining();
+  f.write8(f.symbols.addr('pl_char'), CHAR.CAP);
+  openGame(MG.SHOOTOUT, f);
+  assert.equal(f.v('mg_shootout_rival'), CHAR.CROP, 'not Cap: Crop');
+  f.idle(25).tap('B');
+  settle(f, TRAINING, 'back to the hub');
+  f.idle(25);
+  openGame(MG.SHOOTOUT, f);
+  assert.equal(f.v('mg_shootout_rival'), CHAR.BANDANA, 'then Bandana');
+  f.write8(f.symbols.addr('mg_shootout_rival'), CHAR.CROP);
+  f.idle(25).tap('A');
+  phaseSettled(f, MG_PH.PLAY, 200, 'play as Cap against Crop');
+  assert.equal(f.v('mg_shootout_you_ch'), CHAR.CAP);
+  const obj = f.symbols.addr('pal_base_obj') + (2 * 4 + 1) * 2;  // SPR_PAL_CPU, colour 1
+  assert.equal(f.read8(obj) | (f.read8(obj + 1) << 8), (184 >> 3) | ((120 >> 3) << 5) | ((72 >> 3) << 10), "the rival's skin: Crop's");
+});
+
+test('every rival keeps goal: dives stream into the keeper tiles and its OAM fits its columns', () => {
+  for (const rival of [CHAR.CAP, CHAR.CROP, CHAR.BANDANA]) {
+    const e = liveShootout(1801);
+    e.write8(e.symbols.addr('mg_shootout_rival'), rival);
+    takeKick(e, 2, 1, 50);
+    untilPhase(e, P.FLIGHT, 40);
+    e.write8(e.symbols.addr('mg_shootout_kguess'), 2);
+    e.write8(e.symbols.addr('mg_shootout_kup'), 1);
+    set16(e, 'mg_shootout_dive_at', e.v('mg_shootout_clock', 'i16'));
+    const oam = e.symbols.addr('shadow_OAM');
+    let poses = 0;
+    for (let f = 0; f < 20; f++) {
+      e.idle(1);
+      if (e.v('mg_shootout_keeper_anim') === 255) continue;
+      poses++;
+      for (let n = 6; n < 14; n++) {
+        if (!e.read8(oam + n * 4)) continue;
+        const tile = e.read8(oam + n * 4 + 2);
+        assert.ok(tile >= 64 && tile < 80, `${RIVAL_NAMES[rival]}: keeper tiles`);
+      }
+    }
+    assert.ok(poses > 5, `${RIVAL_NAMES[rival]} dives`);
+  }
+});
+
+test('after your kick a reticle shows where the keeper guessed', () => {
+  const e = liveShootout(1901);
+  takeKick(e, 2, 1, 50);
+  untilPhase(e, P.FLIGHT, 40);
+  e.write8(e.symbols.addr('mg_shootout_kguess'), 0);
+  e.write8(e.symbols.addr('mg_shootout_kup'), 0);
+  untilPhase(e, P.RESULT, 40);
+  const oam = e.symbols.addr('shadow_OAM') + 19 * 4;
+  let seen = false;
+  for (let f = 0; f < 78; f++) {
+    e.idle(1);
+    if (e.read8(oam)) {
+      seen = true;
+      assert.equal(e.read8(oam + 1) - 8 + 4, arena.geometry.targets.x[0], 'at its column');
+      assert.equal(e.read8(oam) - 16 + 8, arena.geometry.targets.y[0], 'at its height');
+    }
+  }
+  assert.ok(seen, 'the guess reticle shows');
+});
+
+test("a version-5 save still loads, with the shootout's record starting at nothing", () => {
+  // A finished shootout saves (version 6) with a record...
+  const e = liveShootout(2001);
+  untilPhase(e, P.AIM);
+  for (const [k, v] of [['you_goals', 4], ['cpu_goals', 1], ['you_kicks', 4], ['cpu_kicks', 4], ['saves', 3], ['phase', P.RESULT], ['t', 79]])
+    e.write8(e.symbols.addr(`mg_shootout_${k}`), v);
+  e.until((x) => x.v('mg_run') === MG_RUN.OVER, 200, 'over');
+  toResults(e);
+  const sram = e.sram();
+  assert.equal(sram[4], 6, 'save version 6');
+  // ...made into the version-5 layout: its sum where the record begins (byte 61).
+  const V5 = 61;
+  sram[4] = 5;
+  let sum = 0x5a;
+  for (let i = 0; i < V5; i++) sum = (sum + sram[i]) & 255;
+  sram[V5] = sum;
+  const f = boot();
+  f.setSram(sram);
+  settle(f, TITLE, 'boot with a version-5 save');
+  assert.equal(f.v('progress_from_save'), 1, 'it loads');
+  assert.ok(f.v('stat_lv') >= 1);
+  assert.equal(f.read8(f.symbols.addr('mg_plays') + 2 * MG.SHOOTOUT), 1, 'its plays kept');
+  assert.deepEqual([f.v('so_kicks', 'u16'), f.v('so_goals', 'u16'), f.v('so_best_saves')], [0, 0, 0], 'no record yet');
 });

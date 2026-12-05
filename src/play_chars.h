@@ -25,4 +25,6 @@ extern uint8_t pl_char[2];  // by side: yours, the CPU's
 // (and front transitions) the CPU's: its front views, or at the wall its back views
 // (it faces the wall beside you). Bank 0: the CPU's side runs and lying.
 void chars_load(void) BANKED;
+// The shootout's: your back views at 0, the rival's at T_FRONT (80), and skins.
+void chars_load_backs(uint8_t you, uint8_t rival) BANKED;
 #endif

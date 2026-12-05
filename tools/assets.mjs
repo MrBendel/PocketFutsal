@@ -30,7 +30,7 @@
 import fs from 'node:fs';
 import { fullTiles, CHARACTERS } from './player-art.mjs';
 import {BALL_EXTRA} from './ball-art.mjs';
-import {KEEPER_TILES,SHOOTOUT_REACTIONS,KEEPER} from './shootout-player-art.mjs';
+import {keeperTiles,keeperMasks,reactionTiles,SHOOTOUT_CHARACTERS,KEEPER} from './shootout-player-art.mjs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
@@ -96,8 +96,13 @@ export const ASSETS = [
   // The players' frames, both views (VRAM bank 1).
   { name: 'avatars', bank: true, ascii: avatarTiles(), src: 'tools/assets.mjs', deps: CHARACTERS.map((id) => `artwork/players/roster/${id}/complete.json`) },
   ...CHARACTERS.map(id => ({ name: `players_${id}`, bank: true, ascii: fullTiles(id), src: `artwork/players/roster/${id}/player.json` })),
-  {name:'shootout_keeper',bank:true,ascii:KEEPER_TILES,src:'tools/shootout-player-art.mjs',deps:['artwork/players/keeper-dive/study-v1/native-32x24.json']},
-  {name:'shootout_reactions',bank:true,ascii:SHOOTOUT_REACTIONS,src:'tools/shootout-player-art.mjs',deps:['tools/player-art.mjs','artwork/players/roster/reactions/study-v2/native-16x24.json']},
+  // The shootout's keeper dives and result reactions, one each a character (CHAR_* order).
+  ...SHOOTOUT_CHARACTERS.flatMap((id)=>[
+    {name:`shootout_keeper_${id}`,bank:true,ascii:keeperTiles(id),src:'tools/shootout-player-art.mjs',
+     defines:{MASKS:`{${keeperMasks(id).join(',')}}`},
+     deps:['artwork/players/keeper-dive/study-v1/native-32x24.json','artwork/players/keeper-dive/roster-v1/native.json']},
+    {name:`shootout_reactions_${id}`,bank:true,ascii:reactionTiles(id),src:'tools/shootout-player-art.mjs',deps:['artwork/players/roster/reactions/study-v2/native-16x24.json']},
+  ]),
   // The mini games (src/mg_*.c): each a background (map from SCENE_TILES on) and
   // its own sprite tiles, drawn in tools/art/mg_*.mjs.
   ...MINIGAME_ART.flatMap(([id, art]) => {

@@ -56,6 +56,7 @@ extern uint8_t world_dir;
 
 // --- session hooks (not saved) ---
 extern uint8_t league_active;         // 1 while a league match is running
+extern uint8_t league_penalties;      // ... and it went to penalties (level at 10)
 extern uint8_t league_last_event;     // LE_* shown on returning to STATE_WORLD
 extern uint8_t league_last_rank;      // 1..4 final rank when a season completes
 extern uint8_t world_return_training; // 1 when Training was entered from STATE_WORLD
@@ -63,6 +64,9 @@ extern uint8_t world_return_mg;       // 1 when a Mini Game was launched from Tr
 
 void league_reset_all(void) BANKED;
 void league_launch(void) BANKED;
+// A league match level at 10 - 10: penalties against the other side's character
+// (a SHOOTOUT, straight in); its winner wins the match 11 - 10 (minigame.c).
+void league_go_to_penalties(void) BANKED;
 void league_record_match(uint8_t won, uint8_t you_pts, uint8_t opp_pts) BANKED;
 void league_sort_order(uint8_t out[CLUB_COUNT]) BANKED;
 void league_div_name(uint8_t div, char *buf) BANKED;

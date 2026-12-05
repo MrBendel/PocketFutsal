@@ -57,3 +57,13 @@ void chars_load(void) BANKED {
     pal_base_bg[(BG_PAL_FACE_YOU << 2) + 1] = skin[you];  // the score box's faces (play_hud.c)
     pal_base_bg[(BG_PAL_FACE_CPU << 2) + 1] = skin[cpu];
 }
+
+// The shootout (mg_shootout.c): both kickers' back views, yours over bank 1's
+// back views, the rival's over its front views (T_FRONT), and their skins.
+void chars_load_backs(uint8_t you, uint8_t rival) BANKED {
+    you &= 3, rival &= 3;
+    banked_sprite_data_vbk1(T_BACK, 80, tiles[you], tiles_bank(you));
+    banked_sprite_data_vbk1(T_FRONT, 80, tiles[rival], tiles_bank(rival));
+    pal_base_obj[(SPR_PAL_YOU << 2) + 1] = skin[you];
+    pal_base_obj[(SPR_PAL_CPU << 2) + 1] = skin[rival];
+}

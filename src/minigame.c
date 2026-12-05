@@ -22,6 +22,7 @@ uint16_t mg_timer, mg_score;
 uint16_t mg_xp[2];
 uint8_t mg_level_ups[2];
 char mg_detail[MG_DETAIL_MAX + 1];
+char mg_detail2[MG_DETAIL2_MAX + 1];
 uint8_t mg_card_delay;  // frames before a card takes a button (one held through the fade)
 static uint8_t mode_tile;
 
@@ -55,8 +56,8 @@ static const char *const brief[MG_COUNT][4] = {
      "HITS IN A ROW SCORE MORE!"},
     {"KEEP IT UP! A OR B AS IT COMES", "DOWN: A KICK, A VOLLEY OR A HEADER", "(2) BY ITS HEIGHT. D-PAD STEERS.",
      "IT TOUCHES DOWN, IT'S OVER!"},
-    {"FIVE PENALTIES EACH. SHOOTING:", "AIM WITH D-PAD, A FOR POWER.", "IN GOAL: READ THE CPU AND PRESS",
-     "D-PAD + A TO DIVE. TIMING!"},
+    {"FIVE EACH. AIM, A FOR POWER: HOLD", "DOWN AS YOU SHOOT TO CHIP IT. WATCH",
+     "THE KEEPER LEAN! IN GOAL: READ THE", "KICKER, D-PAD + A TO DIVE. TIMING!"},
     {"LEFT/RIGHT DRIBBLES 40M SPRINT!", "CLEAN MOVES BUILD SPRINT SPEED!", "HITTING A CONE RESETS MOMENTUM.",
      "SOLO MEDALS OR 1V1 CPU RACE!"},
     {"SQUASH! 1V1 TO 5, OR SOLO.", "PLAY FUTNET OFF THE WALL: TAKE", "TURNS, ONE BOUNCE EACH.",
@@ -160,6 +161,9 @@ static void brief_enter(void) {
         mode_tile = t;
         t += 14;
         draw_mode_row();
+    } else if (mg_id == MG_SHOOTOUT) {
+        mg_shootout_brief(line);  // VS CAP: ALWAYS DIVES
+        t += text_draw(FONT_COMPACT, TEXT_CENTER, 5, line, t, TITLE_PAL_PROMPT);
     }
     for (uint8_t i = 0; i < 4; i++) t += draw(FONT_COMPACT, TEXT_CENTER, 7 + i, brief[mg_id][i], t, TITLE_PAL_HINT);
     // BEST 12   PLAYED 3
@@ -181,6 +185,7 @@ static void result_enter(void) {
     num(line + n, mg_score);
     t += text_draw(FONT_COMPACT, TEXT_CENTER, row++, line, t, TITLE_PAL_TEXT);
     if (mg_detail[0]) t += text_draw(FONT_COMPACT, TEXT_CENTER, row++, mg_detail, t, TITLE_PAL_TEXT);
+    if (mg_detail2[0]) t += text_draw(FONT_COMPACT, TEXT_CENTER, row++, mg_detail2, t, TITLE_PAL_HINT);
     if (mg_new_best && mg_score) {
         t += draw(FONT_COMPACT, TEXT_CENTER, row, "NEW BEST!", t, TITLE_PAL_PROMPT);
     } else {
@@ -201,7 +206,7 @@ static void result_enter(void) {
             n = cat(line, 0, stat_names[s]);
             n = cat(line, n, " UP! LV ");
             num(line + n, stat_lv[s]);
-            t += text_draw(FONT_COMPACT, TEXT_CENTER, row++, line, t, TITLE_PAL_GOLD);
+            t += text_draw(FONT_COMPACT, TEXT_CENTER, row++, line, t, TITLE_PAL_PROMPT);  // (compact text in gold is too dark to read)
         }
     }
     n = cat(line, 0, "PLAYER LV ");
@@ -247,7 +252,7 @@ static void play_begin(void) {
     mg_timer = 0;
     mg_paused = mg_hud_dirty = mg_won = 0;
     mg_score = 0;
-    mg_detail[0] = 0;
+    mg_detail[0] = mg_detail2[0] = 0;
     move_win(7, HUD_WY);
     SHOW_WIN;
     gfx_sprite_split(HUD_WY);
@@ -269,6 +274,14 @@ static void score_it(void) {
     mg_xp[1] = xp >> 1;
     for (uint8_t k = 0; k < 2; k++) mg_level_ups[k] = progress_award(trains[id][k], mg_xp[k]);
     progress_save();
+}
+
+// A league match's penalties (league_penalties) are over: back to its full time,
+// the shootout's winner the match's, 11 - 10.
+static void penalties_over(void) {
+    winner = mg_won ? SIDE_YOU : SIDE_CPU;
+    score[winner] = SET_POINTS;
+    state_change(STATE_GAME_OVER);
 }
 
 void mg_finish(uint16_t score) BANKED {
@@ -302,7 +315,10 @@ void minigame_update(void) BANKED {
     }
     if (mg_paused) {
         if (joy_pressed & J_SELECT) {
-            if (world_return_mg) {
+            if (league_penalties) {  // walking off: the match is lost
+                mg_won = 0;
+                penalties_over();
+            } else if (world_return_mg) {
                 world_return_mg = 0;
                 state_change(STATE_WORLD);
             } else {
@@ -323,6 +339,11 @@ void minigame_update(void) BANKED {
             mg_hud_dirty = 1;
         }
     } else if (mg_run == MG_RUN_OVER && mg_timer >= MG_OVER_FRAMES) {
+        if (league_penalties) {
+            progress_save();  // the shootout's record
+            penalties_over();
+            return;
+        }
         score_it();
         mg_phase = MG_PH_RESULT;
         state_restart();

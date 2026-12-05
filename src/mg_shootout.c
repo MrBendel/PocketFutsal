@@ -5,19 +5,33 @@
 // you first, then sudden death if level (up to MAX_ROUNDS); it stops early once
 // one side can't catch up. The score is your goals plus your saves.
 //
+// You play as your character (pl_char[SIDE_YOU]) against a rival, one of the other
+// three, each its own kind of keeper (named on the brief card): Spiky reads where
+// you've shot, Cap loves a dive (quick, rarely stays), Crop waits late and goes
+// where the ball goes (beat it with pace), Bandana copies your last kick. A league
+// match level at 10 comes here too (league_go_to_penalties), against its captain.
+//
 // Shooting: the d-pad picks one of six spots in the goal (3 across, 2 high), A
 // starts the power meter sweeping, A again locks it and you shoot. Too weak and the
 // keeper reads it; too strong and it flies over (a low aim rises first); the gold
-// sweet spot makes a fast ball the keeper can't reach in a corner. The CPU keeper
-// guesses a side, weighted by where you've shot before, and dives after a reaction
-// delay: it saves when it went the right way and gets there before the ball.
+// sweet spot makes a fast ball the keeper can't reach in a corner. In sudden death
+// the meter wobbles, a little more each round (POWER steadies it). Hold DOWN as you
+// lock it to chip it softly down the middle: a goal if the keeper dives, an easy
+// catch if it stays. The keeper guesses a side and a height as you lock it, from
+// where you've shot before, and leans its way in the last frames of your run-up
+// (REFLEX shows it earlier and bigger; Spiky and Bandana sometimes feint): LEFT or
+// RIGHT then switches your aim once, but the late change costs the shot its pace.
+// It dives after a reaction delay: it saves when it went the right way and height
+// and gets there before the ball. After the kick a reticle shows where it guessed.
 //
 // Keeping: the CPU runs up, its target picked from a favorite side for the match.
 // In the last frames of its run it gives itself away (it drifts away from the side
 // it means, and turns toward it): higher REFLEX shows that earlier and clearer.
-// Hold LEFT or RIGHT (and UP for a high dive) and press A to dive; A alone stays
-// in the middle. Dive more than EARLY_WIN frames before the kick and the CPU may see
-// you and switch; too late and you don't get there before the ball.
+// Sometimes it stutters, stopping mid-run to draw an early dive. Hold LEFT or RIGHT
+// (and UP for a high dive) and press A to dive; A alone stays in the middle (and
+// catches a chip). Dive more than the tell before the kick and the CPU may see you
+// and switch; too late and you don't get there before the ball. It misses more
+// when the kick matters: to stay in the shootout, or to win it.
 //
 // POWER (all the XP) widens the sweet spot, slows the meter and speeds your shot.
 // REFLEX (half) makes the CPU's tell earlier and bigger, and your dives quicker.
@@ -32,8 +46,16 @@
 #include "progress.h"
 #include "mg_shootout_bg.h"
 #include "mg_shootout_spr.h"
-#include "shootout_keeper.h"
-#include "shootout_reactions.h"
+#include "game.h"
+#include "play_chars.h"
+#include "shootout_keeper_spiky.h"
+#include "shootout_keeper_cap.h"
+#include "shootout_keeper_crop.h"
+#include "shootout_keeper_bandana.h"
+#include "shootout_reactions_spiky.h"
+#include "shootout_reactions_cap.h"
+#include "shootout_reactions_crop.h"
+#include "shootout_reactions_bandana.h"
 
 // Geometry is generated from the same approved arena as the background tiles.
 #define GOAL_LINE MG_SHOOTOUT_BG_GOAL_LINE
@@ -78,7 +100,13 @@
 
 // --- timing ---
 #define INTRO_FRAMES 40
-#define RUNUP_FRAMES 16
+#define RUNUP_FRAMES 24  // the keeper may lean in its last frames: a late switch
+#define LATE_FRAMES 6    // a late switch's cost: this much slower
+#define CHIP_FLIGHT 36   // a chip: slow, and it drops in
+#define CHIP_G 3         // its gravity, sixteenths a frame a frame
+// The chip's rise, to reach the high target's height after CHIP_FLIGHT frames.
+#define CHIP_VZ ((MG_SHOOTOUT_BG_TARGET_HIGH_Z * 16 + CHIP_G * CHIP_FLIGHT * (CHIP_FLIGHT - 1) / 2) / CHIP_FLIGHT)
+#define CROP_REACT 14    // Crop waits: no guess, then late to the ball
 #define RESULT_FRAMES 80
 #define EARLY_WIN 10     // dive earlier than this before the CPU's kick and it may switch
 #define CPU_KEEPER_REACT 8
@@ -109,7 +137,7 @@
 #define T_METER (MG_SPR_TILES + 4)
 #define T_CURSOR (MG_SPR_TILES + 12)
 #define T_TICK (MG_SPR_TILES + 14)
-#define T_LETTERS (MG_SPR_TILES + 16)  // "GOAL!SVEDRWI", 2 tiles each
+#define T_LETTERS (MG_SPR_TILES + 16)  // "GOAL!SVEDRWICHP", 2 tiles each
 
 #define PAL_MARKS 3  // our own: the trail palettes, overwritten
 #define PAL_METER 4
@@ -153,6 +181,21 @@ int16_t mg_shootout_bvx, mg_shootout_bvy, mg_shootout_bvz;
 uint8_t mg_shootout_keeper_anim;       // 0..7 low, 8..15 high; 255 standing
 uint8_t mg_shootout_shooter_reaction;  // 0..5 win, 6..11 loss; 255 normal
 uint8_t mg_shootout_keeper_reaction;
+uint8_t mg_shootout_rival;             // the CPU's character (CHAR_*): set on the brief card
+uint8_t mg_shootout_you_ch;            // yours
+uint8_t mg_shootout_hist_row[2];       // your shots low and high (the keeper learns)
+uint8_t mg_shootout_last_col = 255, mg_shootout_last_row;  // your last kick (Bandana copies it)
+uint8_t mg_shootout_lean_col;          // the CPU keeper leans this way in your run-up (1: none)
+uint8_t mg_shootout_lean_from;         // ... from this many frames before the kick (0: never)
+int8_t mg_shootout_lean;               // its lean now, px
+uint8_t mg_shootout_late;              // you switched your aim in the run-up
+uint8_t mg_shootout_chip;              // the kick is a chip
+uint8_t mg_shootout_runpos;            // the CPU's run-up, frames run (stops in a stutter)
+uint8_t mg_shootout_stut_at;           // ... it stutters at this runpos
+uint8_t mg_shootout_stut_len;          // ... for this many frames (0: no stutter)
+uint8_t mg_shootout_stut_t;
+uint8_t mg_shootout_wobble;            // the meter's wobble, px either way (sudden death)
+uint8_t mg_shootout_pressure;          // the CPU's kick matters: it misses more
 
 static uint8_t hud_shown;      // what the HUD shows (redraw on change)
 static uint8_t shooter_x, shooter_feet;
@@ -165,9 +208,26 @@ static const uint16_t recip[49] = {
     102, 99, 97, 95, 93, 91, 89, 87, 85,
 };
 static uint8_t banner_n;
-static uint8_t keeper_loaded, shooter_react_loaded, keeper_react_loaded;
-// Nonempty 8x16 columns from keeper-dive/study-v1/native-32x24.json.
-static const uint8_t keeper_masks[16] = {60,60,254,254,254,254,254,126,60,60,126,126,126,126,254,62};
+static uint8_t keeper_loaded, shooter_react_loaded, keeper_react_loaded;  // pose | character << 4
+// Each character's dives and reactions (tools/shootout-player-art.mjs), and the 8x16
+// columns each dive pose uses.
+static const uint8_t *const keeper_tiles[CHAR_COUNT] = {
+    shootout_keeper_spiky_tiles, shootout_keeper_cap_tiles, shootout_keeper_crop_tiles, shootout_keeper_bandana_tiles};
+static const uint8_t *const react_tiles[CHAR_COUNT] = {
+    shootout_reactions_spiky_tiles, shootout_reactions_cap_tiles, shootout_reactions_crop_tiles,
+    shootout_reactions_bandana_tiles};
+static const uint8_t keeper_masks[CHAR_COUNT][16] = {
+    SHOOTOUT_KEEPER_SPIKY_MASKS, SHOOTOUT_KEEPER_CAP_MASKS, SHOOTOUT_KEEPER_CROP_MASKS, SHOOTOUT_KEEPER_BANDANA_MASKS};
+static uint8_t keeper_bank(uint8_t c) {
+    return c == CHAR_CAP ? BANK(shootout_keeper_cap) : c == CHAR_CROP ? BANK(shootout_keeper_crop)
+         : c == CHAR_BANDANA ? BANK(shootout_keeper_bandana) : BANK(shootout_keeper_spiky);
+}
+static uint8_t react_bank(uint8_t c) {
+    return c == CHAR_CAP ? BANK(shootout_reactions_cap) : c == CHAR_CROP ? BANK(shootout_reactions_crop)
+         : c == CHAR_BANDANA ? BANK(shootout_reactions_bandana) : BANK(shootout_reactions_spiky);
+}
+static const char *const char_names[CHAR_COUNT] = {"SPIKY", "CAP", "CROP", "BANDANA"};
+static const char *const styles[CHAR_COUNT] = {"READS YOU", "LOVES A DIVE", "WAITS LATE", "COPIES YOU"};
 static const uint8_t win_lift[6] = {0,0,1,3,0,0};
 
 static const uint8_t col_x[3] = {52, 80, 108};
@@ -192,6 +252,14 @@ static int16_t per_frame(int16_t v, uint8_t n) {
     return (int16_t)((v * (int16_t)recip[n]) >> 8);
 }
 
+// The characters kicking and keeping this kick.
+static uint8_t kicker_ch(void) {
+    return mg_shootout_kicker == KICK_YOU ? mg_shootout_you_ch : mg_shootout_rival;
+}
+static uint8_t keeper_ch(void) {
+    return mg_shootout_kicker == KICK_YOU ? mg_shootout_rival : mg_shootout_you_ch;
+}
+
 // --- the HUD ---
 #define HUD_SCORE 0
 static const char *hint(void) {
@@ -199,6 +267,7 @@ static const char *hint(void) {
         case P_INTRO: return mg_shootout_kicker == KICK_YOU ? "YOUR KICK" : " SAVE IT!";
         case P_AIM: return "  AIM + A";
         case P_POWER: return " A: SHOOT";
+        case P_RUNUP: return mg_shootout_late || mg_shootout_chip ? "         " : "L/R: SWAP";
         case P_CPURUN: return " DIVE: A!";
         default: return "         ";
     }
@@ -224,7 +293,7 @@ static void hud_draw(void) {
     win_text(0, 0, b);
 }
 static void hud_update(void) {
-    uint8_t key = (uint8_t)(mg_shootout_phase | (mg_shootout_kicker << 3));
+    uint8_t key = (uint8_t)(mg_shootout_phase | (mg_shootout_kicker << 3) | (mg_shootout_late << 6));
     key ^= (uint8_t)((mg_shootout_you_goals << 4) + mg_shootout_cpu_goals * 37);
     if (mg_hud_dirty || key != hud_shown) {
         mg_hud_dirty = 0;
@@ -252,7 +321,7 @@ static void marks_draw(void) {
 
 // --- the banner ---
 static uint8_t letter_tile(char ch) {
-    static const char order[] = "GOAL!SVEDRWI";
+    static const char order[] = "GOAL!SVEDRWICHP";
     for (uint8_t i = 0; order[i]; i++)
         if (order[i] == ch) return T_LETTERS + (i << 1);
     return 0xFF;
@@ -322,24 +391,50 @@ static void shot_from_power(void) {
     mg_shootout_flight = t;
 }
 
-// The CPU keeper picks a column at your kick: it learns where you like to shoot.
+// The CPU keeper guesses a column and a height as you lock the meter: it learns
+// where you like to shoot (each its own way), and leans that way in your run-up.
 static void cpu_keeper_guess(void) {
-    uint8_t w[3], total = 0;
-    if (mg_shootout_power < WEAK_BELOW) {
-        mg_shootout_kguess = mg_shootout_col;  // it has time to read a weak one
+    uint8_t w[3], total = 0, ch = mg_shootout_rival;
+    if (ch == CHAR_BANDANA && mg_shootout_last_col < 3 && (rand() & 3)) {
+        // Copies you: where you shot last time.
+        mg_shootout_kguess = mg_shootout_last_col;
+        mg_shootout_kup = mg_shootout_last_row;
     } else {
         for (uint8_t c = 0; c < 3; c++) {
             uint8_t h = mg_shootout_hist[c] > 8 ? 8 : mg_shootout_hist[c];
-            w[c] = (c == 1 ? 2 : 3) + h * 3;
+            // Cap loves a dive: it seldom stays in the middle.
+            w[c] = c != 1 ? 3 + h * 3 : ch == CHAR_CAP ? 1 : 2 + h * 3;
             total += w[c];
         }
         uint8_t r = below(total);
         mg_shootout_kguess = r < w[0] ? 0 : r < w[0] + w[1] ? 1 : 2;
+        uint8_t lo = mg_shootout_hist_row[0] > 8 ? 8 : mg_shootout_hist_row[0];
+        uint8_t hi = mg_shootout_hist_row[1] > 8 ? 8 : mg_shootout_hist_row[1];
+        mg_shootout_kup = below(2 + lo + hi) < 1 + hi;
     }
-    mg_shootout_kup = mg_shootout_row;  // it reads the height
-    mg_shootout_kmove = cpu_keeper_move(mg_shootout_kguess, mg_shootout_kup);
+    // Its lean: from earlier with REFLEX. Crop gives nothing away; Spiky and
+    // Bandana sometimes lean the wrong way.
+    mg_shootout_lean_col = mg_shootout_kguess;
+    mg_shootout_lean_from = 4 + (lv(STAT_REFLEX) >> 1);
+    if (mg_shootout_lean_from > 14) mg_shootout_lean_from = 14;
+    if (ch == CHAR_CROP) mg_shootout_lean_from = 0;
+    else if (mg_shootout_kguess != 1 && (ch == CHAR_SPIKY ? (rand() & 3) == 0 : ch == CHAR_BANDANA ? below(3) == 0 : 0))
+        mg_shootout_lean_col = 2 - mg_shootout_kguess;
+}
+
+// At the kick it commits: a weak one (or, for Crop, any) it reads, after its reaction.
+static void cpu_keeper_commit(void) {
+    uint8_t ch = mg_shootout_rival;
     // It reacts a little quicker as the shootout goes on.
-    uint8_t react = CPU_KEEPER_REACT - (mg_shootout_you_kicks > 6 ? 3 : mg_shootout_you_kicks >> 1);
+    uint8_t ramp = mg_shootout_you_kicks > 6 ? 3 : mg_shootout_you_kicks >> 1;
+    uint8_t react = CPU_KEEPER_REACT - ramp;
+    if (!mg_shootout_chip && (mg_shootout_power < WEAK_BELOW || ch == CHAR_CROP)) {
+        mg_shootout_kguess = mg_shootout_col;  // it has time to read it
+        mg_shootout_kup = mg_shootout_row;
+        if (ch == CHAR_CROP && mg_shootout_power >= WEAK_BELOW) react = CROP_REACT - ramp;
+    }
+    if (ch == CHAR_CAP) react -= 2;
+    mg_shootout_kmove = cpu_keeper_move(mg_shootout_kguess, mg_shootout_kup);
     mg_shootout_dive_at = mg_shootout_contact + react;
     mg_shootout_dived = 1;
 }
@@ -353,7 +448,11 @@ static uint8_t outcome(void) {
         // Your keeper never moved: it stands in the middle and stops what hits it.
         return mg_shootout_col == 1 ? R_SAVED : R_GOAL;
     }
+    // A chip: caught by a keeper who stayed, over one who went.
+    if (mg_shootout_chip) return mg_shootout_kguess == 1 ? R_SAVED : R_GOAL;
     if (mg_shootout_kguess != mg_shootout_col) return R_GOAL;
+    // The CPU keeper went the right way at the wrong height.
+    if (mg_shootout_kicker == KICK_YOU && mg_shootout_col != 1 && mg_shootout_kup != mg_shootout_row) return R_GOAL;
     uint8_t move = mg_shootout_kicker == KICK_YOU
                        ? cpu_keeper_move(mg_shootout_col, mg_shootout_row)
                        : your_keeper_move(mg_shootout_col, mg_shootout_row, mg_shootout_kup);
@@ -369,35 +468,62 @@ static void your_dive(void) {
     mg_shootout_kmove = your_keeper_move(mg_shootout_kguess, mg_shootout_kup, mg_shootout_kup);
     sfx_play(SFX_CATCH);
     // Too early (before the tell flashes), and the right way: the CPU sees you go and (mostly) switches.
-    if (mg_shootout_contact < 0 && mg_shootout_clock + (int16_t)mg_shootout_tell < (int16_t)mg_shootout_run &&
+    if (mg_shootout_contact < 0 && mg_shootout_runpos + mg_shootout_tell < mg_shootout_run &&
         mg_shootout_kguess == mg_shootout_col && (rand() & 3) != 0) {
         mg_shootout_switched = 1;
+        mg_shootout_chip = 0;
         if (mg_shootout_col == 1) mg_shootout_col = (rand() & 1) ? 2 : 0;
         else mg_shootout_col = (rand() & 1) ? 2 - mg_shootout_col : 1;
         if ((rand() & 3) == 0) mg_shootout_col = 2 - mg_shootout_kguess == 1 ? 0 : 2 - mg_shootout_kguess;
     }
 }
 
-// The CPU's plan for its kick: its favorite side mostly, the other, or the middle.
+static uint8_t decided(void);
+// Does the CPU's next kick matter: a miss, or a goal, would decide the shootout?
+static uint8_t pressure_kick(void) {
+    uint8_t p;
+    mg_shootout_cpu_kicks++;
+    p = decided();  // a miss decides it (you win)
+    mg_shootout_cpu_goals++;
+    p |= decided();  // a goal does (it wins)
+    mg_shootout_cpu_goals--;
+    mg_shootout_cpu_kicks--;
+    return p;
+}
+
+// The CPU's plan for its kick: its favorite side mostly, the other, or the middle;
+// now and then a chip.
 static void cpu_plan(void) {
     uint8_t r = rand() & 15;
     if (r < 7) mg_shootout_col = mg_shootout_fav;
     else if (r < 12) mg_shootout_col = 2 - mg_shootout_fav;
     else mg_shootout_col = 1;
     mg_shootout_row = below(3) == 0 ? 1 : 0;
-    // Off target now and then, less often as the pressure rises.
-    mg_shootout_miss = below(mg_shootout_cpu_kicks >= REGULATION ? 16 : 10) == 0;
+    // Off target now and then: more often when it matters.
+    mg_shootout_pressure = pressure_kick();
+    mg_shootout_miss = below(mg_shootout_pressure ? 5 : 14) == 0;
+    mg_shootout_chip = !mg_shootout_miss && below(mg_shootout_cpu_kicks >= REGULATION ? 6 : 12) == 0;
+    if (mg_shootout_chip) mg_shootout_col = 1, mg_shootout_row = 1;
     mg_shootout_run = 44 + (rand() & 15) + (rand() & 7);
     // The tell: REFLEX makes the aim cue flash earlier.
     mg_shootout_tell = 18 + lv(STAT_REFLEX);
     if (mg_shootout_tell > 34) mg_shootout_tell = 34;
     mg_shootout_switched = 0;
+    // A stutter, one kick in four: it stops short of the tell to draw your dive.
+    mg_shootout_runpos = mg_shootout_stut_t = mg_shootout_stut_len = 0;
+    if ((rand() & 3) == 0) {
+        int16_t at = (int16_t)mg_shootout_run - mg_shootout_tell - 4 - (rand() & 7);
+        if (at >= 10) {
+            mg_shootout_stut_at = (uint8_t)at;
+            mg_shootout_stut_len = 18 + below(13);
+        }
+    }
 }
 
 // The CPU's flight time: quicker as the shootout goes on.
 static void cpu_flight(void) {
     uint8_t ramp = mg_shootout_cpu_kicks > 4 ? 4 : mg_shootout_cpu_kicks;
-    mg_shootout_flight = 20 + (rand() & 3) - ramp;
+    mg_shootout_flight = mg_shootout_chip ? CHIP_FLIGHT : 20 + (rand() & 3) - ramp;
     if (mg_shootout_miss) mg_shootout_over = 1;
 }
 
@@ -416,16 +542,46 @@ static uint8_t decided(void) {
     return 0;
 }
 
+static uint8_t cat(char *d, uint8_t n, const char *s) {
+    while (*s) d[n++] = *s++;
+    d[n] = 0;
+    return n;
+}
+// "123" at d + n; returns the new length.
+static uint8_t put_u16(char *d, uint8_t n, uint16_t v) {
+    char t[5];
+    uint8_t k = 0;
+    do t[k++] = '0' + v % 10, v /= 10; while (v);
+    while (k) d[n++] = t[--k];
+    d[n] = 0;
+    return n;
+}
+
 static void finish(void) {
     char *d = mg_detail;
     uint8_t n = 0;
     mg_won = mg_shootout_you_goals > mg_shootout_cpu_goals;
+    // YOU 4 - 3 CAP
     d[n++] = 'Y', d[n++] = 'O', d[n++] = 'U', d[n++] = ' ';
     n = put_num(d, n, mg_shootout_you_goals);
     d[n++] = ' ', d[n++] = '-', d[n++] = ' ';
     n = put_num(d, n, mg_shootout_cpu_goals);
-    d[n++] = ' ', d[n++] = 'C', d[n++] = 'P', d[n++] = 'U';
-    d[n] = 0;
+    d[n++] = ' ';
+    cat(d, n, char_names[mg_shootout_rival]);
+    // Your record: SAVES 2  BEST 3  SCORED 37 OF 46 (best and scored: all time)
+    if (so_kicks > 900) so_kicks >>= 1, so_goals >>= 1;  // keeps the rate; the line short (3 digits)
+    so_kicks += mg_shootout_you_kicks;
+    so_goals += mg_shootout_you_goals;
+    if (mg_shootout_saves > so_best_saves) so_best_saves = mg_shootout_saves;
+    d = mg_detail2;
+    n = cat(d, 0, "SAVES ");
+    n = put_u16(d, n, mg_shootout_saves);
+    n = cat(d, n, "  BEST ");
+    n = put_u16(d, n, so_best_saves);
+    n = cat(d, n, "  SCORED ");
+    n = put_u16(d, n, so_goals);
+    n = cat(d, n, " OF ");
+    put_u16(d, n, so_kicks);
     mg_shootout_phase = P_DONE;
     mg_finish(mg_shootout_you_goals + mg_shootout_saves);
 }
@@ -458,9 +614,10 @@ static void reaction(uint8_t keeper, uint8_t won, int16_t x, int16_t feet, uint8
     uint8_t pose = phase + (won ? 0 : 6);
     uint8_t *loaded = keeper ? &keeper_react_loaded : &shooter_react_loaded;
     uint8_t tile = keeper ? T_KEEPER_REACT : T_SHOOTER_REACT;
-    if (*loaded != pose) {
-        stream_pose(tile, shootout_reactions_tiles + ((uint16_t)pose << 7), BANK(shootout_reactions), 0);
-        *loaded = pose;
+    uint8_t ch = keeper ? keeper_ch() : kicker_ch(), key = pose | (ch << 4);
+    if (*loaded != key) {
+        stream_pose(tile, react_tiles[ch] + ((uint16_t)pose << 7), react_bank(ch), 0);
+        *loaded = key;
     }
     if (keeper) mg_shootout_keeper_reaction = pose;
     else mg_shootout_shooter_reaction = pose;
@@ -468,13 +625,14 @@ static void reaction(uint8_t keeper, uint8_t won, int16_t x, int16_t feet, uint8
     actor_pose(keeper ? 6 : 2, tile, 2, 15, x - 8, feet - 23 - (won ? win_lift[phase] : 0), pal, 0, 1);
 }
 static void keeper_pose(uint8_t anim, int16_t x, int16_t y, uint8_t pal, uint8_t flip) {
+    uint8_t ch = keeper_ch(), key = anim | (ch << 4);
     mg_shootout_keeper_anim = anim;
-    if (keeper_loaded != anim) {
-        stream_pose(T_KEEPER, shootout_keeper_tiles + ((uint16_t)anim << 8), BANK(shootout_keeper), 1);
-        keeper_loaded = anim;
+    if (keeper_loaded != key) {
+        stream_pose(T_KEEPER, keeper_tiles[ch] + ((uint16_t)anim << 8), keeper_bank(ch), 1);
+        keeper_loaded = key;
     }
     ground_shadow(OAM_KEEPER_SHADOW, x, KEEPER_FEET);
-    actor_pose(6, T_KEEPER, 4, keeper_masks[anim], x - 16, y, pal, flip, 1);
+    actor_pose(6, T_KEEPER, 4, keeper_masks[ch][anim], x - 16, y, pal, flip, 1);
 }
 static void shooter_result(void) {
     reaction(0, mg_shootout_result == R_GOAL, shooter_x, shooter_feet,
@@ -483,7 +641,8 @@ static void shooter_result(void) {
 static void draw_shooter(uint8_t frame, uint8_t flip) {
     mg_shootout_shooter_reaction = 255;
     ground_shadow(OAM_SHOOTER_SHADOW, shooter_x, shooter_feet);
-    mg_player(0, MG_FRAME(MG_VIEW_BACK, frame), shooter_x, shooter_feet,
+    // The rival's back views are over the front views' tiles (chars_load_backs).
+    mg_player(0, MG_FRAME(mg_shootout_kicker == KICK_YOU ? MG_VIEW_BACK : MG_VIEW_FRONT, frame), shooter_x, shooter_feet,
               mg_shootout_kicker == KICK_YOU ? SPR_PAL_YOU : SPR_PAL_CPU, flip);
 }
 
@@ -495,10 +654,22 @@ static void draw_keeper(void) {
     if (!mg_shootout_dived || since < 0) {
         // A little sway from side to side while it waits.
         int8_t sway = ((uint8_t)mg_shootout_clock & 32) ? 1 : -1;
-        if (mg_shootout_phase == P_INTRO || mg_shootout_phase == P_AIM || mg_shootout_phase == P_POWER) sway = 0;
-        if (mg_shootout_phase == P_RESULT && mg_shootout_t >= 46) reaction(1, mg_shootout_result != R_GOAL, 80, KEEPER_FEET, pal);
+        uint8_t rise = 0, ph = mg_shootout_phase;
+        if (ph == P_INTRO || ph == P_AIM || ph == P_POWER) sway = 0;
+        // The CPU keeper's lean in your run-up: toward its guess, up on its toes for
+        // a high one. REFLEX: earlier, and further.
+        mg_shootout_lean = 0;
+        if (mg_shootout_kicker == KICK_YOU && mg_shootout_lean_from &&
+            ((ph == P_RUNUP && RUNUP_FRAMES - mg_shootout_t <= mg_shootout_lean_from) || ph == P_FLIGHT)) {
+            uint8_t amp = 2 + (lv(STAT_REFLEX) >> 2);
+            if (amp > 5) amp = 5;
+            sway = mg_shootout_lean_col == 0 ? -(int8_t)amp : mg_shootout_lean_col == 2 ? (int8_t)amp : 0;
+            mg_shootout_lean = sway;
+            rise = mg_shootout_kup ? 2 : 0;
+        }
+        if (ph == P_RESULT && mg_shootout_t >= 46) reaction(1, mg_shootout_result != R_GOAL, 80, KEEPER_FEET, pal);
         else {
-            keeper_pose(0, 80 + sway, KEEPER_FEET - 23, pal, 0);
+            keeper_pose(0, 80 + sway, KEEPER_FEET - 23 - rise, pal, 0);
             mg_shootout_keeper_anim = 255;
         }
         return;
@@ -585,6 +756,12 @@ static void begin_kick(void) {
     mg_shootout_power_sub = 0;
     mg_shootout_power_up = 1;
     mg_shootout_kup = 0;
+    mg_shootout_chip = mg_shootout_late = 0;
+    mg_shootout_lean_from = 0;
+    mg_shootout_lean = 0;
+    mg_shootout_wobble = 0;
+    mg_shootout_stut_len = 0;
+    mg_shootout_runpos = 0;
     ball_on_spot();
     banner_hide();
     meter_show(0);
@@ -606,7 +783,7 @@ static void launch(void) {
     mg_shootout_contact = mg_shootout_clock;
     mg_shootout_bvx = per_frame(tx - SPOT_X, mg_shootout_flight);
     mg_shootout_bvy = per_frame(GOAL_LINE - SPOT_Y, mg_shootout_flight);
-    mg_shootout_bvz = per_frame(tz, mg_shootout_flight);
+    mg_shootout_bvz = mg_shootout_chip ? CHIP_VZ : per_frame(tz, mg_shootout_flight);
     mg_shootout_phase = P_FLIGHT;
     mg_shootout_t = 0;
     sfx_play(mg_shootout_kicker == KICK_YOU && mg_shootout_flight <= T_SWEET ? SFX_POWER : SFX_KICK);
@@ -644,6 +821,12 @@ static void update_aim(void) {
         mg_shootout_power = 0;
         mg_shootout_power_sub = 0;
         mg_shootout_power_up = 1;
+        // Sudden death: the meter wobbles, more each round; POWER steadies it.
+        if (mg_shootout_you_kicks >= REGULATION) {
+            uint8_t a = 2 + ((mg_shootout_you_kicks - REGULATION) << 1), steady = lv(STAT_POWER) >> 2;
+            if (a > 8) a = 8;
+            mg_shootout_wobble = a > steady ? a - steady : 0;
+        }
         sfx_play(SFX_TOUCH);
     }
 }
@@ -659,13 +842,32 @@ static void update_power(void) {
         if (mg_shootout_power_sub <= step) mg_shootout_power_sub = 0, mg_shootout_power_up = 1;
         else mg_shootout_power_sub -= step;
     }
-    mg_shootout_power = mg_shootout_power_sub >> 4;
+    {
+        int16_t p = mg_shootout_power_sub >> 4;
+        if (mg_shootout_wobble) {
+            // A triangle wave either side, 16 frames round.
+            uint8_t w = mg_shootout_t & 15;
+            int8_t tri = (int8_t)((w < 8 ? w : 15 - w) << 1) - 7;  // -7 .. 7
+            p += (tri * (int8_t)mg_shootout_wobble) >> 3;
+            if (p < 0) p = 0;
+            if (p > METER_MAX) p = METER_MAX;
+        }
+        mg_shootout_power = (uint8_t)p;
+    }
     draw_shooter(MG_F_READY, 0);
     draw_aim(1);
     meter_show(1);
     if (joy_pressed & J_A) {
-        // Lock it: the run-up, then the kick.
-        shot_from_power();
+        // Lock it: the run-up, then the kick. DOWN held: a chip down the middle.
+        if (joy & J_DOWN) {
+            mg_shootout_chip = 1;
+            mg_shootout_col = mg_shootout_row = 1;
+            mg_shootout_over = 0;
+            mg_shootout_flight = CHIP_FLIGHT;
+        } else {
+            shot_from_power();
+        }
+        cpu_keeper_guess();
         mg_shootout_phase = P_RUNUP;
         mg_shootout_t = 0;
         shooter_feet = 146;
@@ -682,30 +884,52 @@ static void update_power(void) {
 
 static void update_runup(void) {
     uint8_t t = mg_shootout_t;
+    // Seen the keeper lean? LEFT or RIGHT switches your aim, once: late, and slower.
+    if (!mg_shootout_late && !mg_shootout_chip && (joy_pressed & (J_LEFT | J_RIGHT))) {
+        uint8_t c = mg_shootout_col;
+        if ((joy_pressed & J_LEFT) && c > 0) c--;
+        else if ((joy_pressed & J_RIGHT) && c < 2) c++;
+        if (c != mg_shootout_col) {
+            mg_shootout_col = c;
+            mg_shootout_late = 1;
+            mg_shootout_flight += LATE_FRAMES;
+            if (mg_shootout_flight <= T_SWEET) mg_shootout_flight = T_SWEET + 1;  // no fire on it
+            sfx_play(SFX_TOUCH);
+        }
+    }
     draw_aim(0);
     if (t < RUNUP_FRAMES) {
         // From behind and to the left, up to the ball.
-        shooter_feet = 146 - t;
-        shooter_x = 58 + (t >> 1) + (t >> 3);
+        shooter_feet = 146 - ((t * 11) >> 4);
+        shooter_x = 58 + ((t * 7) >> 4);
         draw_shooter((t & 4) ? MG_F_RUN_A : MG_F_RUN_B, 0);
         return;
     }
     draw_shooter(MG_F_KICK, 0);
     meter_show(0);
-    mg_shootout_hist[mg_shootout_col]++;
     launch();
-    cpu_keeper_guess();
+    cpu_keeper_commit();
+    // The keeper learns from this one after it's gone.
+    mg_shootout_hist[mg_shootout_col]++;
+    mg_shootout_hist_row[mg_shootout_row]++;
+    mg_shootout_last_col = mg_shootout_col;
+    mg_shootout_last_row = mg_shootout_row;
 }
 
 static void update_cpurun(void) {
-    int16_t left = (int16_t)mg_shootout_run - mg_shootout_clock;  // frames to the kick
-    uint8_t t = (uint8_t)mg_shootout_clock;
+    uint8_t stutter = 0;
+    // A stutter: it stops in its run for a moment.
+    if (mg_shootout_stut_len && mg_shootout_runpos == mg_shootout_stut_at && mg_shootout_stut_t < mg_shootout_stut_len)
+        mg_shootout_stut_t++, stutter = 1;
+    else if (mg_shootout_runpos < mg_shootout_run) mg_shootout_runpos++;
+    int16_t left = (int16_t)mg_shootout_run - mg_shootout_runpos;  // run-up frames to the kick
+    uint8_t t = (uint8_t)mg_shootout_runpos;
     int16_t x, feet;
     uint8_t flip = 0;
     if (!mg_shootout_dived && (joy_pressed & J_A)) your_dive();
     // Straight up from behind: x 58 -> 70, feet 150 -> 128.
     {
-        int16_t done = mg_shootout_clock;
+        int16_t done = mg_shootout_runpos;
         int16_t run = mg_shootout_run;
         // feet: 22 px over the run; x: 12 px. (run <= 66: 22 * 66 fits easily.)
         int16_t f = done * 22, g = done * 12;
@@ -736,7 +960,7 @@ static void update_cpurun(void) {
     }
     shooter_x = (uint8_t)x;
     shooter_feet = (uint8_t)feet;
-    draw_shooter(left <= 2 ? MG_F_KICK : (t & 4) ? MG_F_RUN_A : MG_F_RUN_B, flip);
+    draw_shooter(left <= 2 ? MG_F_KICK : stutter ? MG_F_READY : (t & 4) ? MG_F_RUN_A : MG_F_RUN_B, flip);
     if (left <= 0) {
         move_sprite(OAM_AIM, 0, 0);
         cpu_flight();
@@ -753,6 +977,7 @@ static void update_flight(void) {
     mg_shootout_bx += mg_shootout_bvx;
     mg_shootout_by += mg_shootout_bvy;
     mg_shootout_bz += mg_shootout_bvz;
+    if (mg_shootout_chip) mg_shootout_bvz -= CHIP_G;  // it drops in
     if (mg_shootout_t >= mg_shootout_flight) {
         uint8_t r = outcome();
         mg_shootout_result = r;
@@ -778,14 +1003,14 @@ static void update_flight(void) {
             mg_shootout_marks_you[mg_shootout_you_kicks] = r == R_GOAL ? MARK_GOAL : MARK_MISS;
             mg_shootout_you_kicks++;
             if (r == R_GOAL) mg_shootout_you_goals++;
-            banner_show(r == R_GOAL ? "GOAL!" : r == R_SAVED ? "SAVED!" : "OVER!",
+            banner_show(r == R_GOAL ? (mg_shootout_chip ? "CHIP!" : "GOAL!") : r == R_SAVED ? "SAVED!" : "OVER!",
                         r == R_GOAL ? SPR_PAL_POWER : SPR_PAL_CPU);
         } else {
             mg_shootout_marks_cpu[mg_shootout_cpu_kicks] = r == R_GOAL ? MARK_GOAL : MARK_MISS;
             mg_shootout_cpu_kicks++;
             if (r == R_GOAL) mg_shootout_cpu_goals++;
             if (r == R_SAVED) mg_shootout_saves++;
-            banner_show(r == R_GOAL ? "GOAL!" : r == R_SAVED ? "SAVED!" : r == R_WIDE ? "WIDE!" : "OVER!",
+            banner_show(r == R_GOAL ? (mg_shootout_chip ? "CHIP!" : "GOAL!") : r == R_SAVED ? "SAVED!" : r == R_WIDE ? "WIDE!" : "OVER!",
                         r == R_GOAL ? SPR_PAL_CPU : SPR_PAL_YOU);
         }
         marks_draw();
@@ -824,6 +1049,12 @@ static void update_result(void) {
         mg_shootout_bz = 0;
         mg_shootout_bx = -16 << 4;
     }
+    // Where the CPU keeper guessed, once it's back up (its dive fills the line before
+    // that): learn how it reads you.
+    if (mg_shootout_kicker == KICK_YOU && mg_shootout_t >= 46 && (mg_shootout_t & 4))
+        mg_sprite(OAM_CURSOR, MG_T_AIM, SPR_PAL_CPU, col_x[mg_shootout_kguess] - 4,
+                  GOAL_LINE - row_z[mg_shootout_kup] - 8);
+    else move_sprite(OAM_CURSOR, 0, 0);
     // The kicker celebrates or hangs its head.
     shooter_result();
     if (mg_shootout_t >= RESULT_FRAMES) {
@@ -834,8 +1065,23 @@ static void update_result(void) {
 }
 
 // --- the entry points ---
+// The brief card's line: the next rival (one of the other three), and its style.
+void mg_shootout_brief(char *buf) BANKED {
+    uint8_t you = pl_char[SIDE_YOU] & 3, r = mg_shootout_rival;
+    do r = (r + 1) & 3; while (r == you);
+    mg_shootout_rival = r;
+    uint8_t n = cat(buf, 0, "VS ");
+    n = cat(buf, n, char_names[r]);
+    n = cat(buf, n, ": ");
+    cat(buf, n, styles[r]);
+}
+
 void mg_shootout_enter(void) BANKED {
     keeper_loaded = shooter_react_loaded = keeper_react_loaded = 255;
+    mg_shootout_you_ch = pl_char[SIDE_YOU] & 3;
+    mg_shootout_rival &= 3;
+    if (mg_shootout_rival == mg_shootout_you_ch) mg_shootout_rival = (mg_shootout_rival + 1) & 3;
+    chars_load_backs(mg_shootout_you_ch, mg_shootout_rival);
     mg_shootout_keeper_anim = mg_shootout_keeper_reaction = mg_shootout_shooter_reaction = 255;
     banked_memcpy(pal_base_bg, mg_shootout_bg_palette,
                   MG_SHOOTOUT_BG_PALETTE_COUNT * 4 * sizeof(uint16_t), BANK(mg_shootout_bg));
@@ -850,6 +1096,8 @@ void mg_shootout_enter(void) BANKED {
     memset(mg_shootout_marks_you, 0, sizeof(mg_shootout_marks_you));
     memset(mg_shootout_marks_cpu, 0, sizeof(mg_shootout_marks_cpu));
     memset(mg_shootout_hist, 0, sizeof(mg_shootout_hist));
+    memset(mg_shootout_hist_row, 0, sizeof(mg_shootout_hist_row));
+    mg_shootout_last_col = 255;
     mg_shootout_fav = (rand() & 1) ? 2 : 0;
     {
         uint8_t bonus = (lv(STAT_POWER) - 1) >> 1;

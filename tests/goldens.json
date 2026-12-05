@@ -11,7 +11,7 @@
   "trail-curve": "bc9e8931",
   "menu-training": "26ad70ba",
   "training-hub": "945e8db4",
-  "minigame-results": "4b3a4c05",
+  "minigame-results": "e1261755",
   "training-hub-scrolled": "0af74be9",
   "slam-zone": "e8fd009d",
   "power-meter": "8fd0fc07",
@@ -32,13 +32,14 @@
   "world-tunnel": "55af3ecd",
   "juggle-play": "be3b3ecd",
   "slalom-live": "71fdd10d",
-  "shootout-aim": "159cf828",
-  "shootout-dive": "0ff53247",
-  "shootout-goal": "2855ddf2",
+  "shootout-aim": "a005d5b2",
+  "shootout-dive": "2a0e6c00",
+  "shootout-goal": "08a27ad8",
   "select": "ea63fc47",
   "ring-over-net": "c7cfec69",
   "power-slam-moment": "c3e4acf0",
   "slalom-hit": "fcf86e2e",
   "slalom-vs-live": "4b72cfb2",
-  "slalom-clear": "75a97ce7"
+  "slalom-clear": "75a97ce7",
+  "league-penalties-full-time": "2940193d"
 }

@@ -10,13 +10,15 @@ uint8_t stat_lv[STAT_COUNT];
 uint16_t stat_xp[STAT_COUNT];
 uint16_t mg_best[MG_COUNT];
 uint16_t mg_plays[MG_COUNT];
+uint16_t so_kicks, so_goals;
+uint8_t so_best_saves;
 uint8_t progress_loaded;
 uint8_t progress_from_save;
 
 // The save, at the start of SRAM bank 0: a tag, a version, the data, a checksum.
 // A new version (or a bad checksum) starts fresh: bump SAVE_VERSION when the
 // layout changes.
-#define SAVE_VERSION 5  // 5: one league (Futnet), 2v2 Futsal gone
+#define SAVE_VERSION 6  // 6: the shootout's career record (5's saves carry over)
 typedef struct {
     char tag[4];  // "PFUT"
     uint8_t version;
@@ -29,8 +31,13 @@ typedef struct {
     uint8_t px;
     uint8_t py;
     uint8_t dir;
+    uint16_t so_kicks;  // the shootout: your kicks and goals, all time
+    uint16_t so_goals;
+    uint8_t so_best_saves;  // most saves in one shootout
     uint8_t sum;  // the bytes before it, added up, plus SUM_SEED
 } Save;
+// Version 5 ended at so_kicks, with its sum there.
+#define V5_SIZE ((uint8_t)((uint16_t)&((Save *)0)->so_kicks))
 #define SUM_SEED 0x5A
 #define SRAM_SAVE ((Save *)0xA000)
 
@@ -62,16 +69,18 @@ uint8_t progress_award(uint8_t stat, uint16_t xp) BANKED {
     return gained;
 }
 
-static uint8_t checksum(const Save *s) {
+static uint8_t checksum(const Save *s, uint8_t len) {
     const uint8_t *p = (const uint8_t *)s;
     uint8_t sum = SUM_SEED;
-    for (uint8_t i = 0; i < sizeof(Save) - 1; i++) sum += p[i];
+    for (uint8_t i = 0; i < len; i++) sum += p[i];
     return sum;
 }
 
 static void fresh(void) {
     for (uint8_t s = 0; s < STAT_COUNT; s++) stat_lv[s] = 1, stat_xp[s] = 0;
     for (uint8_t g = 0; g < MG_COUNT; g++) mg_best[g] = mg_plays[g] = 0;
+    so_kicks = so_goals = 0;
+    so_best_saves = 0;
     league_reset_all();
 }
 
@@ -86,7 +95,13 @@ void progress_load(void) BANKED {
     DISABLE_RAM;
     fresh();
     if (s.tag[0] != 'P' || s.tag[1] != 'F' || s.tag[2] != 'U' || s.tag[3] != 'T') return;
-    if (s.version != SAVE_VERSION || s.sum != checksum(&s)) return;
+    if (s.version == 5) {
+        if (((uint8_t *)&s)[V5_SIZE] != checksum(&s, V5_SIZE)) return;
+        s.so_kicks = s.so_goals = 0;
+        s.so_best_saves = 0;
+    } else if (s.version != SAVE_VERSION || s.sum != checksum(&s, sizeof(Save) - 1)) {
+        return;
+    }
     for (uint8_t i = 0; i < STAT_COUNT; i++) {
         uint8_t lv = s.lv[i];
         stat_lv[i] = lv < 1 ? 1 : lv > STAT_LV_MAX ? STAT_LV_MAX : lv;
@@ -100,6 +115,9 @@ void progress_load(void) BANKED {
     world_px = s.px ? s.px : CLUBHOUSE_SPAWN_X;
     world_py = s.py ? s.py : CLUBHOUSE_SPAWN_Y;
     world_dir = s.dir < 4 ? s.dir : DIR_UP;
+    so_kicks = s.so_kicks;
+    so_goals = s.so_goals > s.so_kicks ? s.so_kicks : s.so_goals;
+    so_best_saves = s.so_best_saves;
     progress_from_save = 1;
 }
 
@@ -114,7 +132,10 @@ void progress_save(void) BANKED {
     s.px = world_px;
     s.py = world_py;
     s.dir = world_dir;
-    s.sum = checksum(&s);
+    s.so_kicks = so_kicks;
+    s.so_goals = so_goals;
+    s.so_best_saves = so_best_saves;
+    s.sum = checksum(&s, sizeof(Save) - 1);
     ENABLE_RAM;
     SWITCH_RAM(0);
     memcpy(SRAM_SAVE, &s, sizeof(Save));

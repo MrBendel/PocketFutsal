@@ -15,6 +15,7 @@
 #include "play_chars.h"
 #include <gb/cgb.h>
 #include "sfx.h"
+#include "league.h"
 #include "vfx.h"
 
 extern uint8_t note_timer, set_won, hud_pending;
@@ -199,7 +200,10 @@ void hud_draw(void) BANKED {
     if (set_won && goal_timer <= GOAL_FRAMES / 2) win_text(4, 0, you ? "SET TO YOU" : "SET TO CPU");
     else if (point_call && goal_timer <= GOAL_FRAMES / 2) {
         uint8_t c = point_call;
-        if (c == CALL_DEUCE) win_text(7, 0, "DEUCE");
+        if (c == CALL_DEUCE) {
+            if (league_active) win_text(5, 0, "PENALTIES!");  // a league match goes to them at 10 all
+            else win_text(7, 0, "DEUCE");
+        }
         else if (c == CALL_DECIDER) win_text(2, 0, "NEXT POINT WINS");
         else if (c & CALL_MATCH) win_text(2, 0, c & CALL_YOU ? "MATCH POINT YOU" : "MATCH POINT CPU");
         else win_text(3, 0, c & CALL_YOU ? "SET POINT YOU" : "SET POINT CPU");

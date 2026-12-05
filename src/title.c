@@ -101,7 +101,7 @@ static void prompt_ink(uint8_t on) {
 void title_enter(void) BANKED {
     title_timer = 0;
     progress_load();
-    league_active = 0;
+    league_active = league_penalties = 0;
     world_return_training = 0;
     world_return_mg = 0;
     palettes_title();

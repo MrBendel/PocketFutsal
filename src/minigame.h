@@ -55,6 +55,9 @@ extern uint8_t mg_level_ups[2];
 // mg_finish; empty for none. Upper case, digits and simple punctuation.
 #define MG_DETAIL_MAX 20
 extern char mg_detail[MG_DETAIL_MAX + 1];
+// A second line under it (e.g. the shootout's saves and record), or empty.
+#define MG_DETAIL2_MAX 36
+extern char mg_detail2[MG_DETAIL2_MAX + 1];
 
 // The game ends: score it, show the end's banner, then the results.
 void mg_finish(uint16_t score) BANKED;
@@ -125,6 +128,11 @@ void mg_load_spr(const uint8_t *tiles, uint8_t n, uint8_t bank) BANKED;
 // --- the games ---
 void mg_shootout_enter(void) BANKED;
 void mg_shootout_update(void) BANKED;
+// The shootout's rival (play_chars.h CHAR_*), its brief card's line ("VS CAP:
+// ALWAYS DIVES": picks the next rival first), and its score for game_over.c.
+extern uint8_t mg_shootout_rival;
+extern uint8_t mg_shootout_you_goals, mg_shootout_cpu_goals;
+void mg_shootout_brief(char *buf) BANKED;
 void mg_slalom_enter(void) BANKED;
 void mg_slalom_update(void) BANKED;
 

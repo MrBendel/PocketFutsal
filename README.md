@@ -29,7 +29,8 @@ and impact for monster slams.
 UP/DOWN chooses **Futnet Singles**, **Mini Games** or **Club Career**. START/A
 launches. Futnet's LEFT/RIGHT changes its difficulty and match length, and SELECT
 switches **You play / AI plays**: the AI plays your side with your buttons, to watch
-how fair the match is. Club Career's league is Futnet singles.
+how fair the match is. Club Career's league is Futnet singles, one set each; level at
+10 all, a league match goes to a penalty shootout against the other side's player.
 
 (A 2v2 futsal mode was removed on 2026-12-04 with its engine, court, goals and art,
 to give its RAM and ROM to the rest of the game. Its history is in git.)
@@ -45,7 +46,7 @@ mini games with your best in each. UP/DOWN chooses, A plays, B goes back.
 | **Ball Machine** | A machine fires balls over the net; return them inside the lines. Three misses and you're out | REFLEX + CONTROL |
 | **Target Wall** | Hit the ball at a wall: only the panel that lights up scores. Against the clock | AIM + POWER |
 | **Keepy-Uppy** | Juggle: time A to your foot (B to your head) as it drops. How many in a row? | CONTROL + REFLEX |
-| **Shootout** | Five penalties each: aim and time your shot, then guess the CPU's side and dive | POWER + REFLEX |
+| **Shootout** | Five penalties each against a rival with its own keeping style: aim and time your shot (or hold DOWN to chip it), watch the keeper lean, then read the kicker and dive | POWER + REFLEX |
 | **Cone Slalom** | Dribble through timed cone gates; heavy touches knock the ball loose | REFLEX + CONTROL |
 
 Every game runs through one shell (`src/minigame.c`, the contract in `src/minigame.h`): a

@@ -8,6 +8,7 @@
 #include "game.h"
 #include "league.h"
 #include "scene_text.h"
+#include "minigame.h"  // (after scene_text.h: its static function's debug name, numbered by what's before it, clashes with select.c's otherwise)
 
 #define INPUT_DELAY 30  // frames before START counts
 
@@ -35,7 +36,18 @@ void game_over_enter(void) BANKED {
     line[n++] = ' ', line[n++] = 'C', line[n++] = 'P', line[n++] = 'U';
     line[n] = 0;
     t += text_draw(FONT_COMPACT, TEXT_CENTER, 8, line, t, TITLE_PAL_TEXT);
-    if (match_sets > 1) {
+    if (league_penalties) {  // ON PENALTIES 4 - 3
+        char pl[] = "ON PENALTIES 00 - 00";
+        uint8_t k = 13;
+        for (uint8_t s = 0; s < 2; s++) {
+            uint8_t v = s ? mg_shootout_cpu_goals : mg_shootout_you_goals;
+            if (v >= 10) pl[k++] = '0' + v / 10;
+            pl[k++] = '0' + v % 10;
+            if (!s) pl[k++] = ' ', pl[k++] = '-', pl[k++] = ' ';
+        }
+        pl[k] = 0;
+        t += text_draw(FONT_COMPACT, TEXT_CENTER, 10, pl, t, TITLE_PAL_TEXT);
+    } else if (match_sets > 1) {
         char sl[] = "SETS 0 - 0";
         sl[5] = '0' + sets[SIDE_YOU];
         sl[9] = '0' + sets[SIDE_CPU];

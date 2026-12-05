@@ -53,6 +53,7 @@
 #include "play_rings.h"
 #include "play_slam.h"
 #include "play_stats.h"
+#include "league.h"
 
 // Sprites: play_draw.c, but for the aim marker (drawn here, with aim_point).
 #define S_AIM 6     // the aim marker
@@ -1555,6 +1556,10 @@ void play_update(void) BANKED {
                 }
                 score[0] = score[1] = 0;
                 s = (sets[0] + sets[1]) & 1;  // a new set: the first serve goes the other way (you, then the CPU)
+            }
+            if (league_active && score[0] == SET_POINTS - 1 && score[1] == SET_POINTS - 1) {
+                league_go_to_penalties();  // a league match level at 10: penalties
+                return;
             }
             serve_setup(play_mode == PM_WALL ? SIDE_YOU : play_mode == PM_MACHINE ? SIDE_CPU : s);  // the winner of the point serves (alone at the wall, you; the machine feeds)
         }

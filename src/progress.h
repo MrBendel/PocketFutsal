@@ -32,6 +32,8 @@ extern uint8_t stat_lv[STAT_COUNT];    // 1 .. STAT_LV_MAX
 extern uint16_t stat_xp[STAT_COUNT];   // XP into the current level
 extern uint16_t mg_best[MG_COUNT];     // best score in each mini game
 extern uint16_t mg_plays[MG_COUNT];    // times played
+extern uint16_t so_kicks, so_goals;    // the shootout: your kicks and goals, all time
+extern uint8_t so_best_saves;          // ... and the most saves in one
 extern uint8_t progress_loaded;        // progress_load has run
 extern uint8_t progress_from_save;     // ... and found a save
 

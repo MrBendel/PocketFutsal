@@ -7,6 +7,8 @@
 #include "progress.h"
 #include "state.h"
 #include "game.h"
+#include "minigame.h"
+#include "play_chars.h"
 
 LeagueState league;
 uint8_t world_room;
@@ -15,6 +17,7 @@ uint8_t world_py;
 uint8_t world_dir;
 
 uint8_t league_active;
+uint8_t league_penalties;
 uint8_t league_last_event;
 uint8_t league_last_rank;
 uint8_t world_return_training;
@@ -62,7 +65,7 @@ void league_reset_all(void) BANKED {
     world_px = CLUBHOUSE_SPAWN_X;
     world_py = CLUBHOUSE_SPAWN_Y;
     world_dir = DIR_UP;
-    league_active = 0;
+    league_active = league_penalties = 0;
     league_last_event = LE_NONE;
     league_last_rank = 0;
     world_return_training = 0;
@@ -97,6 +100,7 @@ void league_sort_order(uint8_t out[CLUB_COUNT]) BANKED {
 void league_launch(void) BANKED {
     uint8_t div = league.division;
     league_active = 1;
+    league_penalties = 0;
     league_last_event = LE_NONE;
     game_seed = test_seed ? test_seed : (frame_count + (uint16_t)(div * 37 + league.matchday * 13));
     fn_pace = div == DIV_3 ? 0 : div == DIV_2 ? 1 : 2;
@@ -105,9 +109,19 @@ void league_launch(void) BANKED {
     state_change(STATE_PLAY);
 }
 
+void league_go_to_penalties(void) BANKED {
+    league_penalties = 1;
+    mg_shootout_rival = pl_char[SIDE_CPU] & 3;
+    mg_id = MG_SHOOTOUT;
+    mg_phase = MG_PH_PLAY;
+    game_seed += 77;
+    state_change(STATE_MINIGAME);
+}
+
 void league_record_match(uint8_t won, uint8_t you_pts, uint8_t opp_pts) BANKED {
     if (!league_active) return;
     league_active = 0;
+    league_penalties = 0;
     LeagueState *l = &league;
     uint8_t opp = l->matchday + 1;
     if (opp >= CLUB_COUNT) opp = 1;

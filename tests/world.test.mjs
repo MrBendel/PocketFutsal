@@ -201,3 +201,37 @@ test('Clubhouse Gym door walks into Training Gym and all rooms stay inside frame
   }
   assert.ok(worst < FRAME_LIMIT / 2, `World worst frame ${worst} exceeded half budget ${FRAME_LIMIT / 2}`);
 });
+
+test('a league match level at 10 goes to penalties against the other side: its winner takes the match 11 - 10', () => {
+  const e = enterClubhouse();
+  e.tap('START').tap('DOWN').tap('A').idle(2).tap('A');
+  settle(e, PLAY, 'league match');
+  // 10 all, the point's celebration ending.
+  e.write8(e.symbols.addr('score') + 0, 10);
+  e.write8(e.symbols.addr('score') + 1, 10);
+  e.write8(e.symbols.addr('set_won'), 0);
+  e.write8(e.symbols.addr('last_scorer'), 1);
+  e.write8(e.symbols.addr('goal_timer'), 2);
+  settle(e, MINIGAME, 'penalties');
+  assert.equal(e.v('league_penalties'), 1);
+  assert.equal(e.v('mg_id'), 3, 'a shootout');
+  assert.equal(e.v('mg_phase'), 1, 'straight in, no brief card');
+  assert.equal(e.v('mg_shootout_rival'), e.read8(e.symbols.addr('pl_char') + 1), "the other side's character");
+  e.until((x) => x.v('mg_run') === 1, 120, 'GO!');
+  // Win it 4 - 2.
+  e.write8(e.symbols.addr('mg_shootout_you_goals'), 4);
+  e.write8(e.symbols.addr('mg_shootout_cpu_goals'), 2);
+  e.write8(e.symbols.addr('mg_won'), 1);
+  e.writeBytes(e.symbols.addr('mg_timer'), [0, 0]);
+  e.write8(e.symbols.addr('mg_run'), 2);
+  settle(e, GAME_OVER, 'full time, on penalties');
+  assert.equal(e.v('winner'), 0);
+  assert.deepEqual([e.read8(e.symbols.addr('score')), e.read8(e.symbols.addr('score') + 1)], [11, 10]);
+  matchGolden(e, 'league-penalties-full-time');
+  e.idle(35).tap('START');
+  settle(e, WORLD, 'back to the clubhouse');
+  assert.equal(e.v('league_penalties'), 0);
+  const l = readLeague(e);
+  assert.equal(l.wins[0], 1, 'the match won');
+  assert.equal(e.read8(e.symbols.addr('league') + 10), 1, 'by a point');
+});

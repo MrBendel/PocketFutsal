@@ -101,6 +101,49 @@ design notes and measurements are in git history before that date. That gave bac
 about 850 bytes of work RAM, 800 of bank 0 and some 37 KB of banked ROM. SHOOTOUT,
 which had moved onto its engine, is its own mini game again (src/mg_shootout.c).
 
+## The shootout, deeper (2026-12-05)
+
+Eleven changes to SHOOTOUT (src/mg_shootout.c), each pinned in tests/mg_shootout.test.mjs:
+
+- **The keeper guesses your height** as well as your side, from where you've shot
+  (mg_shootout_hist_row: P(high) = (1 + highs) / (2 + lows + highs), each count capped
+  at 8). The right side at the wrong height is a goal. It guesses as you lock the meter
+  (it used to at the kick, and always copied your height).
+- **The keeper leans** toward its guess in the last 4 + REFLEX / 2 frames (at most 14)
+  of your run-up (now 24 frames, was 16), 2 to 5 px (REFLEX), up on its toes for a
+  high guess. LEFT or RIGHT then switches your aim one column, once: the late change
+  adds 6 frames to the flight and takes the sweet spot's fire. A weak shot is still read.
+- **The chip**: hold DOWN as you lock the meter. Middle, high, 36 frames, looping up and
+  dropping in (gravity 3/16 px a frame). A keeper who dives is beaten; one who stays
+  catches it. The CPU chips too (1 kick in 12, 1 in 6 in sudden death): staying (or A
+  alone) catches it. "CHIP!" on a goal (three banner letters added: C, H, P).
+- **The stutter**: one CPU kick in four stops in its run-up for 18 to 30 frames, 4 to 11
+  frames before the tell, to draw an early dive (which it then switches away from, 3
+  times in 4). The run's progress is mg_shootout_runpos; the clock keeps running.
+- **Sudden death wobble**: the meter wobbles either side of its sweep, 2 px in round 6
+  and 2 more each round (at most 8), less POWER / 4.
+- **Pressure misses**: the CPU's kick goes off target 1 time in 5 when a miss or a goal
+  would decide the shootout, 1 in 14 otherwise (was 1 in 10, 1 in 16 in sudden death).
+- **Your character and rivals**: you play as pl_char[SIDE_YOU]; the rival is the next of
+  the other three each time the brief card shows, named there with its style. Both
+  kickers' back views load into VRAM bank 1 (yours at 0, the rival's over the front
+  views at 80); each character's keeper dives (4 KB) and reactions (1.5 KB) are their
+  own assets, with each pose's 8x16 column mask. Keeping styles: Spiky READS YOU (its
+  side from your history; its lean is a feint 1 time in 4), Cap LOVES A DIVE (middle
+  weight 1, never more; 2 frames quicker), Crop WAITS LATE (no guess and no lean: it
+  goes where the ball goes, 14 frames after the kick, less 1 every two of your kicks),
+  Bandana COPIES YOU (your last kick, 3 times in 4; feints 1 in 3).
+- **Career tiebreak**: a league match level at 10 calls "PENALTIES!" and goes straight to
+  a shootout (no brief card) against the CPU side's character; its winner wins the match
+  11 - 10, and full time adds "ON PENALTIES 4 - 2". SELECT on pause forfeits it.
+- **The keeper's guess** shows as a red reticle after your kick, once the keeper is
+  back up (from frame 46 of the result: with the other characters' wider dive poses,
+  sooner would put 11 sprites on a line).
+- **The results card's record**: "YOU 4 - 3 CAP", then "SAVES 2  BEST 3  SCORED 37 OF
+  46": the most saves in one shootout and your goals from kicks, all time (saved: save
+  version 6, which reads a version-5 save and starts the record at nothing; the
+  all-time counts halve past 900 kicks).
+
 ## Complete character sheets and retired pose cleanup (2026-11-29)
 
 All four character libraries now have the same 17 sections / 76 frames,
@@ -122,8 +165,8 @@ Futnet ranges from displaying falls as wins/losses. Resident atlas size stays
 248 tiles; the mini-game snapshots cost 512 ROM bytes.
 
 The canonical art library is complete; runtime coverage remains mode-specific.
-Shootout continues to select Spiky;
-the other characters now have keeper art ready without a new selection menu.
+Shootout uses all four since 2026-12-05 (you as your character, the rival one of the
+other three: see "The shootout, deeper" below).
 See `artwork/players/roster/sprite-sheet-guide.md` for active mappings and rows.
 Validation: all 236 tests pass, including complete per-character coverage,
 canonical-to-resident fall pixel packing, retired-slot checks, both players'
