@@ -18,12 +18,13 @@
 #include "scene_text.h"
 
 
-uint8_t train_sel;        // the chosen game (MG_*)
+uint8_t train_sel;        // the chosen row: 0 the drills, then each game (MG_* + 1)
 uint8_t train_scroll;     // top visible game index in the scrollable list
 uint8_t train_tile;       // the "TRAINS ..." line's tiles (redrawn as the choice moves)
 
-static uint8_t list_map[MG_COUNT][SCREEN_TW];
-static uint8_t list_attr[MG_COUNT][SCREEN_TW];
+#define ROWS (MG_COUNT + 1)  // the drills first, then the games
+static uint8_t list_map[ROWS][SCREEN_TW];
+static uint8_t list_attr[ROWS][SCREEN_TW];
 
 #define ROW_LEVEL 4
 #define ROW_STATS 6      // four rows
@@ -77,12 +78,16 @@ static void draw_trains(void) {
     char line[TEXT_MAX + 1], s[12];
     uint8_t n;
     fill_bkg_rect(0, ROW_TRAINS, SCREEN_TW, 1, 0);
-    n = cat(line, 0, "TRAINS ");
-    stat_name(mg_trains(train_sel, 0), s);
-    n = cat(line, n, s);
-    n = cat(line, n, " + ");
-    stat_name(mg_trains(train_sel, 1), s);
-    cat(line, n, s);
+    if (!train_sel) {
+        cat(line, 0, "LEARN TO PLAY, SKILL BY SKILL");
+    } else {
+        n = cat(line, 0, "TRAINS ");
+        stat_name(mg_trains(train_sel - 1, 0), s);
+        n = cat(line, n, s);
+        n = cat(line, n, " + ");
+        stat_name(mg_trains(train_sel - 1, 1), s);
+        cat(line, n, s);
+    }
     text_draw(FONT_COMPACT, TEXT_CENTER, ROW_TRAINS, line, train_tile, TITLE_PAL_HINT);
 }
 
@@ -95,7 +100,7 @@ static void draw_cursor(void) {
 static void draw_games(void) {
     for (uint8_t r = 0; r < VISIBLE_GAMES; r++) {
         uint8_t g = train_scroll + r;
-        if (g >= MG_COUNT) {
+        if (g >= ROWS) {
             fill_bkg_rect(0, ROW_GAMES + r, SCREEN_TW, 1, 0);
             continue;
         }
@@ -106,7 +111,7 @@ static void draw_games(void) {
     }
     // Scroll indicators on the right edge when more games lie above or below.
     uint8_t up = train_scroll > 0 ? ('^' - 32) : 0;
-    uint8_t dn = train_scroll + VISIBLE_GAMES < MG_COUNT ? ('V' - 32) : 0;
+    uint8_t dn = train_scroll + VISIBLE_GAMES < ROWS ? ('V' - 32) : 0;
     set_bkg_tile_xy(19, ROW_GAMES, up);
     set_bkg_tile_xy(19, ROW_GAMES + VISIBLE_GAMES - 1, dn);
     VBK_REG = 1;
@@ -117,7 +122,7 @@ static void draw_games(void) {
 
 static uint8_t sync_scroll(void) {
     uint8_t prev = train_scroll;
-    uint8_t max_scroll = MG_COUNT > VISIBLE_GAMES ? MG_COUNT - VISIBLE_GAMES : 0;
+    uint8_t max_scroll = ROWS > VISIBLE_GAMES ? ROWS - VISIBLE_GAMES : 0;
     if (train_scroll > max_scroll) train_scroll = max_scroll;
     if (train_sel < train_scroll) train_scroll = train_sel;
     else if (train_sel >= train_scroll + VISIBLE_GAMES) train_scroll = train_sel - VISIBLE_GAMES + 1;
@@ -136,7 +141,7 @@ void training_enter(void) BANKED {
     VBK_REG = 1;
     fill_bkg_rect(0, 0, 32, 32, TITLE_PAL_TEXT);
     VBK_REG = 0;
-    if (train_sel >= MG_COUNT) train_sel = 0;
+    if (train_sel >= ROWS) train_sel = 0;
     sync_scroll();
 
     t += draw(FONT_DISPLAY, TEXT_CENTER, 1, "TRAINING", t, TITLE_PAL_GOLD);
@@ -157,22 +162,36 @@ void training_enter(void) BANKED {
     // Pre-render all game rows into VRAM bank 1 while DISPLAY_OFF so scrolling is instant
     // and never collides with T_BAR (253) in bank 0 as MG_COUNT grows.
     uint8_t tb1 = 1;
-    for (uint8_t g = 0; g < MG_COUNT; g++) {
+    for (uint8_t r = 0; r < ROWS; r++) {
+        uint8_t g = r - 1;
         fill_bkg_rect(0, ROW_GAMES, SCREEN_TW, 1, 0);
         VBK_REG = 1;
         fill_bkg_rect(0, ROW_GAMES, SCREEN_TW, 1, TITLE_PAL_TEXT);
         VBK_REG = 0;
-        mg_name(g, line);
-        tb1 += text_draw(FONT_COMPACT, 24, ROW_GAMES, line, tb1, TITLE_PAL_TEXT | TEXT_BANK1);
-        if (mg_best[g]) {
+        if (!r) {
+            // DRILLS, and how many passed.
+            uint8_t k = 0;
+            for (uint8_t i = 0; i < DRILL_COUNT; i++) k += (drills_passed >> i) & 1;
+            cat(line, 0, "DRILLS");  // (copied: text_draw reads it from its own bank)
+            tb1 += text_draw(FONT_COMPACT, 24, ROW_GAMES, line, tb1, TITLE_PAL_TEXT | TEXT_BANK1);
+            uint8_t n = num(line, k);
+            n = cat(line, n, " OF ");
+            num(line + n, DRILL_COUNT);
+            tb1 += text_draw(FONT_COMPACT, 148 - text_width(FONT_COMPACT, line), ROW_GAMES, line, tb1,
+                             TITLE_PAL_HINT | TEXT_BANK1);
+        } else {
+            mg_name(g, line);
+            tb1 += text_draw(FONT_COMPACT, 24, ROW_GAMES, line, tb1, TITLE_PAL_TEXT | TEXT_BANK1);
+        }
+        if (r && mg_best[g]) {
             cat(line, 0, "BEST ");
             num(line + 5, mg_best[g]);
             tb1 += text_draw(FONT_COMPACT, 148 - text_width(FONT_COMPACT, line), ROW_GAMES, line, tb1,
                              TITLE_PAL_HINT | TEXT_BANK1);
         }
-        get_bkg_tiles(0, ROW_GAMES, SCREEN_TW, 1, list_map[g]);
+        get_bkg_tiles(0, ROW_GAMES, SCREEN_TW, 1, list_map[r]);
         VBK_REG = 1;
-        get_bkg_tiles(0, ROW_GAMES, SCREEN_TW, 1, list_attr[g]);
+        get_bkg_tiles(0, ROW_GAMES, SCREEN_TW, 1, list_attr[r]);
         VBK_REG = 0;
     }
     draw_trains();
@@ -182,8 +201,8 @@ void training_enter(void) BANKED {
 
 void training_update(void) BANKED {
     if (joy_pressed & (J_UP | J_DOWN)) {
-        if (joy_pressed & J_UP) train_sel = train_sel ? train_sel - 1 : MG_COUNT - 1;
-        else train_sel = train_sel + 1 < MG_COUNT ? train_sel + 1 : 0;
+        if (joy_pressed & J_UP) train_sel = train_sel ? train_sel - 1 : ROWS - 1;
+        else train_sel = train_sel + 1 < ROWS ? train_sel + 1 : 0;
         sfx_play(SFX_TOUCH);
         if (sync_scroll()) draw_games();
         draw_trains();
@@ -191,8 +210,14 @@ void training_update(void) BANKED {
     }
     if (joy_pressed & (J_A | J_START)) {
         sfx_play(SFX_START);
-        mg_id = train_sel;
-        mg_vs = (train_sel == MG_RALLY) ? 1 : 0;
+        if (!train_sel) {
+            mg_id = MG_DRILL;
+            drill_id = drills_open() - 1;  // the first not passed (or the last)
+            mg_vs = 0;
+        } else {
+            mg_id = train_sel - 1;
+            mg_vs = (mg_id == MG_RALLY) ? 1 : 0;
+        }
         mg_phase = MG_PH_BRIEF;
         state_change(STATE_MINIGAME);
     } else if (joy_pressed & J_B) {

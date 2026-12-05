@@ -14,6 +14,17 @@ uint16_t so_kicks, so_goals;
 uint8_t so_best_saves;
 uint8_t progress_loaded;
 uint8_t progress_from_save;
+uint8_t drill_id;
+uint8_t drills_passed;
+
+// The drills passed: a record of their own, past the save (its layout untouched):
+// 'D', 'R', the bits, their sum.
+#define SRAM_DRILLS ((uint8_t *)0xA100)
+uint8_t drills_open(void) BANKED {
+    uint8_t n = 0;
+    while (n < DRILL_COUNT && ((drills_passed >> n) & 1)) n++;
+    return n < DRILL_COUNT ? n + 1 : DRILL_COUNT;
+}
 
 // The save, at the start of SRAM bank 0: a tag, a version, the data, a checksum.
 // A new version (or a bad checksum) starts fresh: bump SAVE_VERSION when the
@@ -77,6 +88,7 @@ static uint8_t checksum(const Save *s, uint8_t len) {
 }
 
 static void fresh(void) {
+    drills_passed = 0;
     for (uint8_t s = 0; s < STAT_COUNT; s++) stat_lv[s] = 1, stat_xp[s] = 0;
     for (uint8_t g = 0; g < MG_COUNT; g++) mg_best[g] = mg_plays[g] = 0;
     so_kicks = so_goals = 0;
@@ -92,8 +104,11 @@ void progress_load(void) BANKED {
     ENABLE_RAM;
     SWITCH_RAM(0);
     memcpy(&s, SRAM_SAVE, sizeof(Save));
+    uint8_t d[4];
+    memcpy(d, SRAM_DRILLS, 4);
     DISABLE_RAM;
     fresh();
+    if (d[0] == 'D' && d[1] == 'R' && (uint8_t)(d[2] + 0x5A) == d[3]) drills_passed = d[2];
     if (s.tag[0] != 'P' || s.tag[1] != 'F' || s.tag[2] != 'U' || s.tag[3] != 'T') return;
     if (s.version == 5) {
         if (((uint8_t *)&s)[V5_SIZE] != checksum(&s, V5_SIZE)) return;
@@ -139,6 +154,8 @@ void progress_save(void) BANKED {
     ENABLE_RAM;
     SWITCH_RAM(0);
     memcpy(SRAM_SAVE, &s, sizeof(Save));
+    SRAM_DRILLS[0] = 'D', SRAM_DRILLS[1] = 'R', SRAM_DRILLS[2] = drills_passed;
+    SRAM_DRILLS[3] = drills_passed + 0x5A;
     DISABLE_RAM;
 }
 

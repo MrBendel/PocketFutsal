@@ -175,6 +175,9 @@ void hud_draw(void) BANKED {
     if (mode == HUD_BOX && hud_mode == HUD_BOX) return;  // (the serve's note running out: as it was)
     if (hud_mode == HUD_BOX && mode != HUD_BOX) face_attrs(BG_PAL_UI, BG_PAL_UI);
     hud_mode = mode;
+    // The banner's row: sprites off under it (the LCD interrupt at its line), so the
+    // players don't draw over it; on again for the box and the rally.
+    gfx_sprite_split(mode == HUD_BANNER ? HUD_WY : 0);
     if (mode == HUD_NONE) {
         HIDE_WIN;
         return;

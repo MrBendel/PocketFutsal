@@ -5,6 +5,27 @@ Tennis: singles, top down, a net between the halves. The ball is always loose, e
 touch is a strike, and the skill is in reading where the ball goes and charging the
 right strike early. Proposals, not decisions: change freely.
 
+## Drills: learning to play (2026-12-04)
+
+Playtest: "I'd like to follow a similar pattern to Mario tennis where we teach how to
+play through drills." DRILLS head the training hub's list: eight, a skill each, in
+order, on the match with the ball machine feeding gentle drives to you (play_mini.c,
+mg_id MG_DRILL; the cards in minigame.c). A card says how; the HUD counts toward the
+goal; misses cost nothing; passed, the next opens (saved: drills_passed, a record of its
+own in SRAM past the save) and A goes on to it. No score, no XP.
+
+1. RETURN IT: to the ball, A, and it's struck as it reaches you. 3 back over and in.
+2. AIM: LEFT or RIGHT held while ready, landing on the gold ring's side. 4, alternating.
+3. POWER: A pressed again and again, on fire. 2 in.
+4. POP & BICYCLE: B pops it up, A as it comes down kicks it over backwards. 3 in.
+5. SERVE: you serve every point (the machine idle); NICE! ones (kicked at the toss's
+   top) landing in. 2.
+6. RINGS: a ring over the net for every return (as in a match once earned). 4 through
+   fill the meter.
+7. POWER SLAM: the meter's full at each ball; A+B, and the strike goes gold. 2 in.
+8. DEFEND: the machine fires power slams (gold, on fire) right at you: A within 5
+   frames of it reaching you returns it, else down you go. 2 returned.
+
 ## Rings over the net: the power meter (2026-11-29)
 
 Playtest: "I'm trying to figure out how we make it a different game from Mario tennis

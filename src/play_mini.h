@@ -23,6 +23,8 @@
 #define PM_NO_CPU ((0x16 >> play_mode) & 1)  // the machine's, alone: the CPU not drawn
 #define PM_FOLDED (play_mode >= PM_SQUASH)
 extern uint8_t play_mode;
+extern uint8_t drill_serve;  // the SERVE drill: you serve every point (play.c), the machine idle
+extern uint8_t drill_rings;  // the RINGS drill: rings over the net for your returns (play.c)
 
 #define WALL_CAM 16   // at the wall the camera's still: the face from map row 16, its foot at 80
 

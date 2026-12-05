@@ -65,6 +65,33 @@ static const char *const brief[MG_COUNT][4] = {
 };
 static const char *const stat_names[STAT_COUNT] = {"POWER", "CONTROL", "AIM", "REFLEX"};
 
+// --- the drills (mg_id MG_DRILL, drill_id; play_mini.c plays them) ---
+#define DRILLS_BUILT DRILL_COUNT  // the ones playable so far
+static const char *const drill_names[DRILL_COUNT] = {
+    "RETURN IT", "AIM", "POWER", "POP & BICYCLE", "SERVE", "RINGS", "POWER SLAM", "DEFEND",
+};
+static const char *const drill_brief[DRILL_COUNT][4] = {
+    {"GET TO THE BALL WITH THE D-PAD,", "THEN PRESS A: YOU STAND AND KICK", "IT AS IT REACHES YOU.",
+     "PUT 3 BACK OVER THE NET AND IN!"},
+    {"PRESS A, THEN HOLD LEFT OR RIGHT", "AS IT COMES: THE BALL GOES THAT", "WAY. LAND IT ON THE RING'S SIDE.",
+     "4 TO PASS. THE RING SWAPS SIDES!"},
+    {"EVERY PRESS OF A ADDS POWER: YOU", "FLASH BRIGHTER. PRESS IT 8 TIMES", "AND IT GOES ON FIRE (A RED TRAIL).",
+     "RETURN 2 ON FIRE AND IN!"},
+    {"B POPS THE BALL UP IN FRONT OF YOU.", "AS IT COMES DOWN, PRESS A: A", "BICYCLE KICK OVER THE NET.",
+     "3 TO PASS!"},
+    {"PRESS A TO TOSS THE BALL UP, AND A", "AGAIN TO KICK IT. RIGHT AT THE TOP", "IT'S A NICE! SERVE, ON FIRE.",
+     "LAND 2 NICE! SERVES IN THE BOX!"},
+    {"A GOLD RING OVER THE NET: AIM YOUR", "RETURN THROUGH IT. EACH ONE FILLS", "A QUARTER OF YOUR METER.",
+     "FILL IT: 4 RINGS!"},
+    {"YOUR METER'S FULL: PRESS A AND B", "TOGETHER. YOUR NEXT KICK GOES GOLD,", "THE FASTEST IN THE GAME.",
+     "LAND 2 POWER SLAMS IN!"},
+    {"THE MACHINE FIRES POWER SLAMS! BE", "IN ITS WAY AND PRESS A JUST AS IT", "REACHES YOU: TOO SOON OR LATE,",
+     "IT KNOCKS YOU DOWN. RETURN 2!"},
+};
+static uint8_t is_drill(void) {
+    return mg_id == MG_DRILL;
+}
+
 // For other banks (training.c): copies, since a string here isn't visible there.
 static void copy(char *dst, const char *s) {
     while ((*dst++ = *s++)) {}
@@ -110,6 +137,7 @@ static void banner(const char *s) {
 static void game_enter(void) {
     switch (mg_id) {
         case MG_MACHINE:  // on the match (play_mini.c)
+        case MG_DRILL:
         case MG_JUGGLE:
         case MG_WALL:
         case MG_RALLY: mini_enter(); break;
@@ -120,6 +148,7 @@ static void game_enter(void) {
 static void game_update(void) {
     switch (mg_id) {
         case MG_MACHINE:
+        case MG_DRILL:
         case MG_JUGGLE:
         case MG_WALL:
         case MG_RALLY: mini_update(); break;
@@ -146,10 +175,58 @@ static void draw_mode_row(void) {
     draw(FONT_COMPACT, TEXT_CENTER, 5, mg_vs ? "< MODE: VS CPU >" : "< MODE: SOLO >", mode_tile, TITLE_PAL_TEXT);  // (gold is the display font's: compact text in it is too dark to read)
 }
 
+// A drill's card: its name, DRILL 2 OF 8 (PASSED), how to do it; LEFT/RIGHT step
+// through the drills open to you.
+static void drill_brief_enter(void) {
+    char line[TEXT_MAX + 1];
+    uint8_t t = SCENE_TILES, n, d = drill_id;
+    t += draw(FONT_DISPLAY, TEXT_CENTER, 1, drill_names[d], t, TITLE_PAL_GOLD);
+    n = cat(line, 0, "DRILL ");
+    n += num(line + n, d + 1);
+    n = cat(line, n, " OF ");
+    n += num(line + n, DRILL_COUNT);
+    if ((drills_passed >> d) & 1) cat(line, n, "  PASSED");
+    t += text_draw(FONT_COMPACT, TEXT_CENTER, 4, line, t, TITLE_PAL_TEXT);
+    if (d >= DRILLS_BUILT) {
+        t += draw(FONT_COMPACT, TEXT_CENTER, 8, "COMING SOON!", t, TITLE_PAL_HINT);
+    } else {
+        for (uint8_t i = 0; i < 4; i++) t += draw(FONT_COMPACT, TEXT_CENTER, 7 + i, drill_brief[d][i], t, TITLE_PAL_HINT);
+    }
+    draw(FONT_COMPACT, TEXT_CENTER, 16, drills_open() > 1 ? "L/R: DRILL  A: GO  B: BACK" : "A: START     B: BACK", t,
+         TITLE_PAL_PROMPT);
+}
+
+// Passed: on to the next (A), or back to training.
+static void drill_result_enter(void) {
+    char line[TEXT_MAX + 1];
+    uint8_t t = SCENE_TILES, n, d = drill_id;
+    t += draw(FONT_DISPLAY, TEXT_CENTER, 1, drill_names[d], t, TITLE_PAL_GOLD);
+    t += draw(FONT_COMPACT, TEXT_CENTER, 5, "DRILL PASSED!", t, TITLE_PAL_PROMPT);
+    if (mg_detail[0]) t += text_draw(FONT_COMPACT, TEXT_CENTER, 7, mg_detail, t, TITLE_PAL_TEXT);
+    n = cat(line, 0, "PASSED ");
+    uint8_t k = 0;
+    for (uint8_t i = 0; i < DRILL_COUNT; i++) k += (drills_passed >> i) & 1;
+    n += num(line + n, k);
+    n = cat(line, n, " OF ");
+    num(line + n, DRILL_COUNT);
+    t += text_draw(FONT_COMPACT, TEXT_CENTER, 10, line, t, TITLE_PAL_HINT);
+    if (d + 1 < DRILL_COUNT) {
+        n = cat(line, 0, "NEXT: ");
+        cat(line, n, drill_names[d + 1]);
+        t += text_draw(FONT_COMPACT, TEXT_CENTER, 12, line, t, TITLE_PAL_TEXT);
+    }
+    draw(FONT_COMPACT, TEXT_CENTER, 16, d + 1 < DRILL_COUNT ? "A: NEXT DRILL  B: TRAINING" : "A: AGAIN    B: TRAINING", t,
+         TITLE_PAL_PROMPT);
+}
+
 static void brief_enter(void) {
     char line[TEXT_MAX + 1];
     uint8_t t = SCENE_TILES, n;
     card_begin();
+    if (is_drill()) {
+        drill_brief_enter();
+        return;
+    }
     t += draw(FONT_DISPLAY, TEXT_CENTER, 1, names[mg_id], t, TITLE_PAL_GOLD);
     // TRAINS REFLEX + CONTROL
     n = cat(line, 0, "TRAINS ");
@@ -180,6 +257,10 @@ static void result_enter(void) {
     char line[TEXT_MAX + 1];
     uint8_t t = SCENE_TILES, n, row = 5;
     card_begin();
+    if (is_drill()) {
+        drill_result_enter();
+        return;
+    }
     t += draw(FONT_DISPLAY, TEXT_CENTER, 1, names[mg_id], t, TITLE_PAL_GOLD);
     n = cat(line, 0, "SCORE ");
     num(line + n, mg_score);
@@ -220,7 +301,23 @@ static void card_update(void) {
         mg_card_delay--;
         return;
     }
-    if (mg_phase == MG_PH_BRIEF && has_vs[mg_id] && (joy_pressed & (J_LEFT | J_RIGHT))) {
+    if (is_drill()) {
+        uint8_t open = drills_open();
+        if (mg_phase == MG_PH_BRIEF && open > 1 && (joy_pressed & (J_LEFT | J_RIGHT))) {
+            drill_id = joy_pressed & J_LEFT ? (drill_id ? drill_id - 1 : open - 1) : (drill_id + 1 < open ? drill_id + 1 : 0);
+            sfx_play(SFX_TOUCH);
+            state_restart();
+            return;
+        }
+        if (mg_phase == MG_PH_RESULT && (joy_pressed & (J_A | J_START))) {
+            sfx_play(SFX_START);
+            if (drill_id + 1 < DRILL_COUNT) drill_id++;
+            mg_phase = MG_PH_BRIEF;
+            state_restart();
+            return;
+        }
+        if (mg_phase == MG_PH_BRIEF && drill_id >= DRILLS_BUILT && (joy_pressed & (J_A | J_START))) return;
+    } else if (mg_phase == MG_PH_BRIEF && has_vs[mg_id] && (joy_pressed & (J_LEFT | J_RIGHT))) {
         mg_vs ^= 1;
         sfx_play(SFX_TOUCH);
         draw_mode_row();
@@ -263,6 +360,11 @@ static void play_begin(void) {
 // Score the game: bests, plays, XP, level ups, and save.
 static void score_it(void) {
     uint8_t id = mg_id;
+    if (is_drill()) {  // no score, no XP: passed
+        drills_passed |= 1 << drill_id;
+        progress_save();
+        return;
+    }
     mg_plays[id]++;
     mg_new_best = mg_score > mg_best[id];
     if (mg_new_best) mg_best[id] = mg_score;
@@ -289,7 +391,7 @@ void mg_finish(uint16_t score) BANKED {
     mg_score = score;
     mg_run = MG_RUN_OVER;
     mg_timer = 0;
-    banner(mg_won ? "YOU WIN!" : "FINISH!");
+    banner(is_drill() ? "PASSED!" : mg_won ? "YOU WIN!" : "FINISH!");
     sfx_score();
 }
 

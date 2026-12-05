@@ -3,7 +3,7 @@
 // in tests/mg_<name>.test.mjs.
 import { test } from 'node:test';
 import { assert, boot, settle, bootToTitle, TITLE, TRAINING, MINIGAME, matchGolden } from './helpers.mjs';
-import { toTraining, startMinigame, toResults, phaseSettled, MG, MG_PH, MG_RUN, STAT, finishNow } from './mg_helpers.mjs';
+import { toTraining, startMinigame, toResults, phaseSettled, MG, MG_PH, MG_RUN, STAT, finishNow, ROW } from './mg_helpers.mjs';
 
 test('the title has a second mode, training, and it opens the hub', () => {
   const e = bootToTitle();
@@ -30,22 +30,22 @@ test('the hub chooses a game, scrolls past four, and its brief plays or goes bac
   const e = toTraining();
   assert.equal(e.v('train_scroll'), 0);
   e.tap('DOWN');
-  assert.equal(e.v('train_sel'), 1);
-  // Stepping down to the 5th and 6th games scrolls the 4-row window down.
-  e.tap('DOWN').tap('DOWN').tap('DOWN');
-  assert.equal(e.v('train_sel'), MG.SLALOM);
-  assert.equal(e.v('train_scroll'), 1);
+  assert.equal(e.v('train_sel'), ROW(MG.MACHINE), 'the drills first, then the games');
+  // Stepping down past the 4th row scrolls the 4-row window down.
+  e.tap('DOWN').tap('DOWN').tap('DOWN').tap('DOWN');
+  assert.equal(e.v('train_sel'), ROW(MG.SLALOM));
+  assert.equal(e.v('train_scroll'), 2);
   matchGolden(e, 'training-hub-scrolled');
   e.tap('DOWN');
-  assert.equal(e.v('train_sel'), MG.RALLY);
-  assert.equal(e.v('train_scroll'), 2);
-  // Wrapping DOWN from last jumps to 0; UP from 0 jumps to MG.RALLY.
+  assert.equal(e.v('train_sel'), ROW(MG.RALLY));
+  assert.equal(e.v('train_scroll'), 3);
+  // Wrapping DOWN from last jumps to 0 (the drills); UP from 0 jumps to the last.
   e.tap('DOWN');
   assert.equal(e.v('train_sel'), 0);
   assert.equal(e.v('train_scroll'), 0);
   e.tap('UP');
-  assert.equal(e.v('train_sel'), MG.RALLY);
-  assert.equal(e.v('train_scroll'), 2);
+  assert.equal(e.v('train_sel'), ROW(MG.RALLY));
+  assert.equal(e.v('train_scroll'), 3);
   settle(e.tap('A'), MINIGAME, 'the brief');
   assert.equal(e.v('mg_id'), MG.RALLY);
   assert.equal(e.v('mg_phase'), MG_PH.BRIEF);
@@ -56,8 +56,8 @@ test('the hub chooses a game, scrolls past four, and its brief plays or goes bac
   e.tap('RIGHT');
   assert.equal(e.v('mg_vs'), 1, 'RIGHT toggles brief mode back to VS CPU');
   settle(e.tap('B'), TRAINING, 'back to the hub');
-  assert.equal(e.v('train_sel'), MG.RALLY, 'the hub remembers the choice');
-  assert.equal(e.v('train_scroll'), 2, 'the hub stays scrolled to the choice');
+  assert.equal(e.v('train_sel'), ROW(MG.RALLY), 'the hub remembers the choice');
+  assert.equal(e.v('train_scroll'), 3, 'the hub stays scrolled to the choice');
 });
 
 test('a game counts down, plays, pauses, and ends with XP and a new best', () => {

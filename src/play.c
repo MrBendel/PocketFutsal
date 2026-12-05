@@ -1398,7 +1398,7 @@ static void ball_update(void) {
                 pl_shots[SIDE_CPU]++;  // (the AI on your side reacts to it)
                 new_flight();
             }
-            if (!play_mode) ring_cross(x);  // through the striker's ring? (play_rings.c: the meter)
+            if (!play_mode || drill_rings) ring_cross(x);  // through the striker's ring? (play_rings.c: the meter)
             // Over: the other side's ball now, their two touches and one bounce.
             holder = y < HALFWAY * SUB ? SIDE_CPU : SIDE_YOU;
             touches = ball_landings = 0;
@@ -1561,7 +1561,7 @@ void play_update(void) BANKED {
                 league_go_to_penalties();  // a league match level at 10: penalties
                 return;
             }
-            serve_setup(play_mode == PM_WALL ? SIDE_YOU : play_mode == PM_MACHINE ? SIDE_CPU : s);  // the winner of the point serves (alone at the wall, you; the machine feeds)
+            serve_setup(play_mode == PM_WALL || (play_mode == PM_MACHINE && drill_serve) ? SIDE_YOU : play_mode == PM_MACHINE ? SIDE_CPU : s);  // the winner of the point serves (alone at the wall, you; the machine feeds)
         }
         draw();
         return;
