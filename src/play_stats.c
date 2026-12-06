@@ -46,6 +46,8 @@ static const uint8_t control_straight[8] = { 6, 5, 3, 2, 2, 1, 1, 1 };
 // curves (their arcs and bends are timed), slams and gold aren't touched.
 static const int8_t power_pace[8] = { -18, -12, -6, 0, 4, 8, 12, 16 };
 
+static const int8_t cpu_calm_pace[3] = { 0, 16, 40 };  // Casual, Normal, Expert: on its calm
+static const uint8_t cpu_meet_pace[3] = { 0, 3, 8 };   // off the charge that meets fire clean
 void stats_apply(void) BANKED {
     for (uint8_t i = 0; i < 2; i++) {
         uint8_t s = pl_speed_lv[i], c = pl_control_lv[i];
@@ -72,4 +74,8 @@ void stats_apply(void) BANKED {
     }
     cpu_calm = PRESSURE_FREE + (int8_t)((pl_control_lv[SIDE_CPU] - STAT_MID) << 2);
     if (pl_control_lv[SIDE_CPU] < 1 || pl_control_lv[SIDE_CPU] > 8) cpu_calm = PRESSURE_FREE;
+    // The difficulty (playtest 2026-12-05: three presses to the ball on fire made the CPU
+    // easy to beat): steadier under fire, and set for it with less meter.
+    cpu_calm += cpu_calm_pace[fn_pace > 2 ? 2 : fn_pace];
+    pl_fire_meet[SIDE_CPU] -= cpu_meet_pace[fn_pace > 2 ? 2 : fn_pace];
 }

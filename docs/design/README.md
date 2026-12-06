@@ -598,6 +598,18 @@ slammed (the Captain Tsubasa feel).
   (`you_lock` in play_ai.c). The kick's swing still locks you where you are, and with
   no spot traced (or the ball going out) powering up locks you at once; so does the
   mini games' power-up, as before.
+- **The difficulty answers your power** (2026-12-05, playtest: "it does make the game
+  easier ... it should scale with difficulty"): with three presses to the ball on fire,
+  a bot playing as an average person took 62% of points off a Normal CPU, 45% off
+  Expert. Your fire mostly popped up off the CPU (its pressure roll, a fast ball), and
+  your slam off that pop-up needed a full meter it never had. Now, by the difficulty
+  (Casual, Normal, Expert): the CPU's calm (`cpu_calm`) is up 0, 16, 40 and the charge
+  it meets fire with down 0, 3, 8 (play_stats.c); readied for your slam, it's set with
+  a full meter 0, 2, 4 times in four (`cpu_brace`, play_ai.c); and after a strike of
+  yours struck flashing it plays where you aren't 1, 2, 3 times in four: a lob over you
+  up near the net, a drop shot with you back, else a drive to the far side from you
+  (`cpu_pick`). Measured (average and strong bots, your stats at 4): Casual 62% and 69%,
+  Normal 42% and 38%, Expert 33% and 33%.
 - **Aim** (2026-11-22, from the playtest: "it doesn't feel like I can control the
   ball", then "the reticle's left but the ball goes straight"): a direction from where
   you are. LEFT / RIGHT angle it as far across as a strike goes (half as far as down

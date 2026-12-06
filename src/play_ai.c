@@ -134,3 +134,40 @@ uint8_t you_lock(void) BANKED {
     }
     return 1;
 }
+
+// The CPU's strike as it readies (play.c's cpu_ready, in this bank: play.c's is full).
+// r: its roll (bits 0-1 the lob or the drop shot, 2-3 the curve, 4-5 the depth, play.c;
+// 6-7 here). 0 a drive, 1 a curve, 2 a lob (A, B), 3 a drop shot (B, A).
+// Before: a lob over you if you're up near halfway, a drop shot if you're back on your
+// line, one time in four; else a curve one time in four, else power.
+// Punishing power (playtest 2026-12-05: three presses made it easy, "it should scale
+// with difficulty"): after a strike of yours struck flashing (its trail), one time in
+// four, two, three by the difficulty, it plays where you aren't: over you up near the
+// net, short with you back, else a drive to the far side from you.
+#define PUNISH_UP 176    // px: you nearer the net than this, a lob over you
+#define PUNISH_BACK 196  // further back than this, a drop shot
+extern uint8_t ball_trail, ball_finisher, cpu_aim, fn_pace;
+uint8_t cpu_pick(uint8_t r) BANKED {
+    int16_t yy = PX(pl_y[SIDE_YOU]);
+    uint8_t p = fn_pace > 2 ? 2 : fn_pace;
+    if (last_touch == SIDE_YOU && ball_trail && (r >> 6) <= p) {
+        cpu_aim = PX(pl_x[SIDE_YOU]) < CENTER_X ? 2 : 0;
+        return yy < PUNISH_UP ? 2 : yy > PUNISH_BACK ? 3 : 0;
+    }
+    if (yy < 160 && (r & 3) == 0) return 2;
+    if (yy > 196 && (r & 3) == 1) return 3;
+    return ((r >> 2) & 3) == 0;
+}
+
+// Your slam (a finisher: only a full meter meets it clean, play.c's meet), readied for:
+// once a flight, set for it with a full meter one time in four on Normal, two on
+// Expert (Casual never). (Each frame from cpu_update: it's often readied already, for
+// the pop-up you slammed.)
+static const uint8_t slam_ready[3] = { 0, 2, 4 };  // quarters
+uint8_t brace_flight;
+extern uint8_t ball_flight;
+void cpu_brace(void) BANKED {
+    if (!ball_finisher || !pl_shot[SIDE_CPU] || brace_flight == ball_flight) return;
+    brace_flight = ball_flight;
+    if ((rand() & 3) < slam_ready[fn_pace > 2 ? 2 : fn_pace]) pl_charge[SIDE_CPU] = CHARGE_MAX;
+}

@@ -7,8 +7,9 @@ import {
 } from './helpers.mjs';
 
 /** A match started with these levels: { speed: [you, cpu], control: [you, cpu] }. */
-function withStats({ speed = [4, 4], control = [4, 4] } = {}) {
+function withStats({ speed = [4, 4], control = [4, 4], pace } = {}) {
   const emu = bootToTitle();
+  if (pace !== undefined) emu.write8(emu.symbols.addr('fn_pace'), pace);
   emu.writeBytes(emu.symbols.addr('pl_speed_lv'), speed);
   emu.writeBytes(emu.symbols.addr('pl_control_lv'), control);
   return served(startGame(emu));
@@ -27,8 +28,8 @@ function quiet(emu, x = 80) {
   return emu;
 }
 
-test('the middle levels are the old tuning: your 22 a frame, the CPU 20, fire met at 19 and 12 (yours 8 till presses went 4 to 11)', () => {
-  const emu = withStats();
+test('the middle levels are the old tuning: your 22 a frame, the CPU 20, fire met at 19 and 12 (yours 8 till presses went 4 to 11), on Casual', () => {
+  const emu = withStats({ pace: 0 });
   assert.equal(at(emu, 'pl_top', YOU, 'i8'), 22);
   assert.equal(at(emu, 'pl_top', CPU, 'i8'), 20);
   assert.equal(at(emu, 'pl_fire_meet', YOU), 19);
@@ -81,8 +82,15 @@ test('Control, the defensive stat: the charge that meets a ball on fire cleanly'
   assert.equal(meet(4, 19), 'clean');
   assert.equal(meet(8, 15), 'clean', 'level 8: 15 is enough');
   assert.equal(meet(1, 24), 'popped', 'level 1: it takes 25');
-  assert.equal(at(withStats({ control: [4, 8] }), 'pl_fire_meet', CPU), 8, "the CPU's too");
-  assert.equal(withStats({ control: [4, 1] }).v('cpu_calm', 'i8'), 18, 'and it mishits under less pressure');
+  assert.equal(at(withStats({ control: [4, 8], pace: 0 }), 'pl_fire_meet', CPU), 8, "the CPU's too");
+  assert.equal(withStats({ control: [4, 1], pace: 0 }).v('cpu_calm', 'i8'), 18, 'and it mishits under less pressure');
+});
+
+test('the difficulty: the CPU steadier under fire, and set for it with less meter, Normal and Expert (play_stats.c)', () => {
+  const cpu = (pace) => { const e = withStats({ pace }); return [at(e, 'pl_fire_meet', CPU), e.v('cpu_calm', 'i8')]; };
+  assert.deepEqual(cpu(0), [12, 30], 'Casual: as it was');
+  assert.deepEqual(cpu(1), [9, 46], 'Normal');
+  assert.deepEqual(cpu(2), [4, 70], 'Expert');
 });
 
 /** Your drive (a power shot, two presses' charge) from (x, 190), aimed LEFT: where it first lands, across. */
@@ -161,4 +169,31 @@ test('the title\'s playtest level: B on Futnet steps Speed, Control and Power to
   assert.deepEqual(lv(), ['555', '555']);
   for (let k = 0; k < 4; k++) emu.tap('B');
   assert.deepEqual(lv(), ['111', '111'], 'past 8, round to 1');
+});
+
+test('the difficulty: after your flashing strike, with you up at the net, the CPU lobs you, more often the harder it is', () => {
+  const lobs = (pace) => {
+    let n = 0;
+    for (let k = 0; k < 8; k++) {
+      const emu = withStats({ pace });
+      emu.idle(k * 7);  // (a different roll each time)
+      emu.write8(emu.symbols.addr('phase'), PHASE_RALLY);
+      emu.write8(emu.symbols.addr('last_touch'), YOU);
+      emu.write8(emu.symbols.addr('holder'), YOU);
+      placePlayer(emu, YOU, 80, 140);
+      placePlayer(emu, CPU, 80, 40);
+      placeBall(emu, 80, 100);
+      set16(emu, 'ball_z', 16 * 12);
+      set16(emu, 'ball_vy', -24);
+      set16(emu, 'ball_vx', 0);
+      emu.write8(emu.symbols.addr('ball_trail'), 1);  // struck flashing
+      emu.write8(emu.symbols.addr('ball_flight'), emu.v('ball_flight') + 1);
+      emu.until((e) => { placePlayer(e, YOU, 80, 140); return at(e, 'pl_shot', CPU) !== 0; }, 90, 'the CPU readying');
+      if (at(emu, 'pl_shot', CPU) === 3) n++;  // SHOT_LOB
+    }
+    return n;
+  };
+  const casual = lobs(0), expert = lobs(2);
+  assert.ok(expert >= 5, `Expert lobbed ${expert} of 8`);
+  assert.ok(casual < expert, `Casual ${casual}, Expert ${expert}`);
 });

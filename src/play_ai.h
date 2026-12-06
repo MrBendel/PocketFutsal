@@ -11,6 +11,8 @@ void ai_input(void) BANKED;  // sets joy and joy_pressed for you
 #define LOCK_PULL_X 24    // px across: this near the spot, you're run onto it (a reach and a half)
 #define LOCK_PULL_Y 16    // px in depth
 uint8_t you_lock(void) BANKED;
+uint8_t cpu_pick(uint8_t r) BANKED;
+void cpu_brace(void) BANKED;
 extern uint8_t ai_seen, ai_wait, ai_plan, ai_presses, ai_sp_t;
 extern uint8_t ai_skill;  // 0 the bot as it was; 1 weak, 2 average, 3 strong (tools/progression.mjs)
 extern uint8_t sp_try[2];  // play.c's: pressed since the power slam was struck at you
