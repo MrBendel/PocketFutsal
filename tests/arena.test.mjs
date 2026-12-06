@@ -234,6 +234,15 @@ test('the score box before a serve: the faces are sprites, on a card, in the pla
   assert.equal(v[win + 32 * 3 + 1] & 0x80, 0);
   const space = [...v.subarray(0x1000, 0x1010)];
   assert.deepEqual(space, [0xff, 0, 0xff, 0, 0xff, 0, 0xff, 0, 0xff, 0, 0xff, 0, 0xff, 0, 0xff, 0], 'the blank: colour 1');
+  // You under the card (playtest 2026-12-05: "the player is still showing up on top of
+  // the HUD for score"): no sprite but the faces over it while the box shows.
+  for (let f = 0; f < 4; f++) { placePlayer(e, YOU, 110, 232); e.idle(1); }
+  assert.equal(e.v('hud_mode'), 2, 'still the box');
+  for (let n = 0; n < 40; n++) {
+    if (n >= 11 && n < 15) continue;
+    const y = e.read8(0xfe00 + n * 4), x = e.read8(0xfe00 + n * 4 + 1);
+    assert.ok(!(y > 128 - 16 && x > 112 - 8 && x < 128), `sprite ${n} (${x}, ${y}) off the card`);
+  }
   served(e);
   e.idle(3);
   for (let k = 0; k < 4; k++) assert.equal(e.read8(0xfe00 + (11 + k) * 4), 0, 'gone with the box');

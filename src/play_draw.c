@@ -468,6 +468,7 @@ void play_draw(void) BANKED {
     }
     if (play_mode == PM_MACHINE) mini_draw();
     if ((!play_mode || drill_rings) && !slam_freeze && (hoop_on[0] | hoop_on[1] | hoop_flash | hoop_fade | hoop_shown)) ring_draw();  // your ring over the net (play_rings.c)
+    if (faces_up) box_clip();  // the score box's card over you (play_hud.c), last
 }
 
 

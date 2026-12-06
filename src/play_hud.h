@@ -60,5 +60,7 @@ extern uint8_t hint_done;     // shown this match
 extern int16_t you_sx, you_sy;  // where you're drawn this frame (play.c)
 void hud_init(void) BANKED;    // the board, the faces, the gauges: once, entering
 void hud_draw(void) BANKED;    // the overlay, for the state of play (cold)
+void box_clip(void) BANKED;  // after the sprites are placed: none over the score box's card
+extern uint8_t faces_up;
 void hud_update(uint8_t busy) BANKED;  // each frame, after draw(); busy: a strike's frame
 #endif

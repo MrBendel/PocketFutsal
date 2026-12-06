@@ -353,6 +353,21 @@ static void faces_update(void) {
     }
 }
 
+// The card the faces sit on (its first two columns): the faces are sprites, so it
+// can't take the window's priority bit as the rest of the box does (colours 1-3 over
+// the sprites, court_arena.c), and you, serving from the right under it, drew over it
+// (playtest 2026-12-05: "the player is still showing up on top of the HUD for
+// score"). Every other sprite over it (8x16, OAM x, y) is off while the box shows.
+#define CARD_OX (8 + (BOX_X << 3))                     // the card's left edge, as an OAM x
+#define CARD_OY (16 + ((SCREEN_TH - BOX_ROWS) << 3))   // its top, as an OAM y
+void box_clip(void) BANKED {
+    for (uint8_t n = 0; n < 40; n++) {
+        if ((uint8_t)(n - OAM_FACE) < 4) continue;
+        uint8_t x = shadow_OAM[n].x, y = shadow_OAM[n].y;
+        if (y > CARD_OY - 16 && x > CARD_OX - 8 && x < CARD_OX + 16) shadow_OAM[n].y = 0;
+    }
+}
+
 void hud_update(uint8_t busy) BANKED {
     // The box goes once the server may toss (it's over them, serving from the right,
     // behind the baseline), and comes back for the next serve: on the frame after,
