@@ -175,9 +175,18 @@ void fc_arc(int16_t land, uint8_t clear) {
     arc_clear = clear;
 }
 
+// Lifted over the net, a fast one's slowed (below), so it takes longer to get there and
+// drops further on the way: once more, at its new pace (playtest 2026-12-05: "why does
+// the AI's power slams often not make it over the net": from its baseline the slam was
+// lifted for 15 frames to the net at 88, slowed to 42, and took 30, down 4-6 px up, into
+// it). Your slam, from near the net, came through: little to slow.
+static uint8_t net_lift(void);
 void fc_net_clear(void) {
+    for (uint8_t k = 0; k < 3 && net_lift(); k++) {}
+}
+static uint8_t net_lift(void) {
     int16_t vy = ball_vy < 0 ? -ball_vy : ball_vy;
-    if (!vy || (ball_vy < 0 ? PX(ball_y) <= HALFWAY : PX(ball_y) >= HALFWAY)) return;
+    if (!vy || (ball_vy < 0 ? PX(ball_y) <= HALFWAY : PX(ball_y) >= HALFWAY)) return 0;
     int16_t dy = HALFWAY - PX(ball_y);
     uint16_t ady = dy < 0 ? (uint16_t)(-dy) : (uint16_t)dy;
     // (A frame on: the division rounds down, and it crosses on the frame after; on its
@@ -186,7 +195,7 @@ void fc_net_clear(void) {
     uint8_t tn8 = utn < 6 ? 6 : utn > 160 ? 160 : (uint8_t)utn;
     int16_t d = (int16_t)(((uint16_t)tn8 * (uint8_t)(tn8 + 1)) >> 3);
     int16_t drop = d + (d << 1);
-    if (ball_z + ball_vz * (int16_t)tn8 - drop >= TO_SUB(NET_H + 3)) return;
+    if (ball_z + ball_vz * (int16_t)tn8 - drop >= TO_SUB(NET_H + 3)) return 0;
     // (Rounded up: rounded down, a slow one, a drop shot, lost up to 4 px by the net.)
     int16_t vz0 = ball_vz;
     ball_vz = (TO_SUB(NET_H + 3) + drop - ball_z + tn8 - 1) / tn8;
@@ -195,13 +204,22 @@ void fc_net_clear(void) {
     // at its speed it flew long: a power slam struck low or deep went out (playtest
     // 2026-11-30: "I just A+B'd from mid field and it went out"). Once a strike.
     if ((ball_power || ball_gold) && arc_t > 0) {
+        // Only if it'd land out lifted at its pace (the CPU's power slam, from its
+        // baseline, comes down well in: slowed, it floated, a lob).
+        int16_t z0 = ball_z;
+        uint16_t t = 0;
+        do t++; while (t < 160 && z0 + ball_vz * (int16_t)t > (int16_t)((3 * t * (t + 1)) >> 3));
+        int16_t ly = PX(ball_y) + (int16_t)((t * (uint16_t)vy) >> 4) * (ball_vy < 0 ? -1 : 1);
+        if (ly >= COURT_FAR && ly <= COURT_NEAR) return 0;
         uint16_t t0 = (uint16_t)arc_t, t1 = t0 + (uint16_t)((((ball_vz - vz0) << 3) + 2) / 3);
         int16_t vx = (int16_t)(((uint16_t)abs16(ball_vx) * t0) / t1);
         int16_t vy = (int16_t)(((uint16_t)abs16(ball_vy) * t0) / t1);
         ball_vx = ball_vx < 0 ? -vx : vx;
         ball_vy = ball_vy < 0 ? -vy : vy;
         arc_t = (int16_t)t1;
+        return 1;  // slowed: again, at the new pace
     }
+    return 0;
 }
 
 uint8_t fc_gold_speed = FC_GOLD_SPEED;  // a gold strike's speed (play.c's power slam sets it for a frame)

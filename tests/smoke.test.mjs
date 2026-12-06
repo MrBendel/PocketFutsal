@@ -1442,3 +1442,32 @@ test('screen: full time', () => {
   emu.write8(emu.symbols.addr('next_state'), GAME_OVER);
   matchGolden(settle(emu, GAME_OVER, 'full time').idle(20), 'full-time');
 });
+
+// The CPU's power slam from its baseline (playtest 2026-12-05: "why does the AI's power
+// slams often not make it over the net"): lifted to clear the net and then slowed, it
+// took twice as long to get there and dropped into it, 4-6 px up. Over, at its pace.
+test("the CPU's power slams clear the net at their pace", () => {
+  const t = bootToTitle();
+  t.write8(t.symbols.addr('ai_skill'), 2);
+  const emu = startGame(t, 1);
+  emu.write8(emu.symbols.addr('you_ai'), 1);
+  const pw = emu.symbols.addr('pl_power') + 1;
+  const crossed = [];
+  let watching = false, at_net = null;
+  for (let f = 0; f < 12000 && crossed.length < 8; f++) {
+    if (!emu.v('ball_special') && !at(emu, 'pl_special', CPU)) emu.write8(pw, 64);
+    const sp0 = emu.v('ball_special');
+    emu.idle(1);
+    if (!sp0 && emu.v('ball_special') && emu.v('last_touch') === CPU) { watching = true; at_net = null; }
+    if (watching && !emu.v('slam_freeze')) {
+      const y = emu.v('ball_y', 'i16') >> 4;
+      if (y >= 108 && at_net === null) at_net = { z: emu.v('ball_z', 'i16') >> 4, speed: Math.abs(emu.v('ball_vy', 'i16')) + Math.abs(emu.v('ball_vx', 'i16')) };
+      if (!emu.v('ball_special') || y > 130) { if (at_net) crossed.push(at_net); watching = false; }
+    }
+  }
+  assert.ok(crossed.length >= 4, `slams seen: ${crossed.length}`);
+  for (const c of crossed) {
+    assert.ok(c.z >= 10, `over the net (10 px): ${c.z} px up`);
+    assert.ok(c.speed >= 80, `at its pace (88), not floated: ${c.speed}`);
+  }
+});
