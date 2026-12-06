@@ -23,11 +23,16 @@ function vramTile(e, cx, cy) {
   const addr = (id < 128 ? 0x1000 : 0x0800) + (id & 127) * 16 + (attr & 8 ? 0x2000 : 0);
   return { bytes: [...s.vram.subarray(addr, addr + 16)], attr };
 }
-/** The art's tile at a cell, flipped as its attribute says. */
+/** The art's tile at a cell (in the UI's palette, 5: colours 0 and 1 swapped, as tools/arena.mjs). */
 function artTile(cx, cy) {
   const k = cy * 32 + cx, t = ART.map[k], a = ART.attrs[k];
   const rows = [];
-  for (let r = 0; r < 8; r++) rows.push([ART.tiles[t * 16 + r * 2], ART.tiles[t * 16 + r * 2 + 1]]);
+  for (let r = 0; r < 8; r++) {
+    let lo = ART.tiles[t * 16 + r * 2];
+    const hi = ART.tiles[t * 16 + r * 2 + 1];
+    if ((a & 7) === 5) lo ^= ~hi & 0xff;
+    rows.push([lo, hi]);
+  }
   return { rows, a };
 }
 const rev = (b) => { let o = 0; for (let i = 0; i < 8; i++) if (b & (1 << i)) o |= 0x80 >> i; return o; };
@@ -50,10 +55,15 @@ test('the match is on the arena: every cell the screen can show is the art\'s, i
     checked++;
   }
   assert.equal(checked, 26 * 32 - 4);
-  // The palettes as the art's (its 5 and 6 swapped: the scoreboard's is the window's).
+  // The palettes as the art's (its 5 and 6 swapped: the scoreboard's is the window's,
+  // its colours 0 and 1 swapped).
   const pals = fs.readFileSync(path.join(NATIVE, 'arena.palettes.bin'));
   const bg = e.snapshot().bgpal;
-  for (let p = 0; p < 8; p++) assert.deepEqual([...bg.subarray(PERM[p] * 8, PERM[p] * 8 + 8)], [...pals.subarray(p * 8, p * 8 + 8)], `palette ${p}`);
+  for (let p = 0; p < 8; p++) {
+    let want = [...pals.subarray(p * 8, p * 8 + 8)];
+    if (p === 5) want = [...want.slice(2, 4), ...want.slice(0, 2), ...want.slice(4)];
+    assert.deepEqual([...bg.subarray(PERM[p] * 8, PERM[p] * 8 + 8)], want, `palette ${p}`);
+  }
   void rev;
 });
 
@@ -175,6 +185,16 @@ test('the score box before a serve: the faces are sprites, on a card, in the pla
     assert.equal(e.read8(o + 3) & 0x0f, k < 2 ? 0 : 2, 'its palette, in VRAM bank 0');
   }
   matchGolden(e, 'arena-serve-box');
+  // Over the players: the box's cells have the priority bit, the font's background is
+  // colour 1 (the window's navy), so a player under the box is behind it. Not the faces'
+  // card: the faces are sprites on it.
+  const v = e.snapshot().vram, win = 0x2000 + 0x1c00;
+  assert.equal(v[win + 2] & 0x87, 0x86, 'a box cell: over the sprites, the UI palette');
+  assert.equal(v[win + 32 * 3 + 6] & 0x80, 0x80);
+  assert.equal(v[win + 0] & 0x80, 0, "the card's: not");
+  assert.equal(v[win + 32 * 3 + 1] & 0x80, 0);
+  const space = [...v.subarray(0x1000, 0x1010)];
+  assert.deepEqual(space, [0xff, 0, 0xff, 0, 0xff, 0, 0xff, 0, 0xff, 0, 0xff, 0, 0xff, 0, 0xff, 0], 'the blank: colour 1');
   served(e);
   e.idle(3);
   for (let k = 0; k < 4; k++) assert.equal(e.read8(0xfe00 + (11 + k) * 4), 0, 'gone with the box');
@@ -202,6 +222,8 @@ test('leaving the match puts the dialogue frame\'s tiles back (the arena borrows
   settle(e, TITLE);
   e.idle(10);
   assert.deepEqual(frame(), before);
+  assert.deepEqual([...e.snapshot().vram.subarray(0x1000, 0x1010)], Array(16).fill(0), "the font's blank as it was");
+  assert.equal(e.snapshot().vram[0x2000 + 0x1c00 + 2], 6, "the window's cells: the UI palette, nothing over the sprites");
   assert.equal(e.v('arena_on'), 0);
   assert.equal(e.v('cam_dx', 'i16'), 0);
 });

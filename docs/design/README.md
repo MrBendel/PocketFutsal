@@ -43,6 +43,12 @@ wall games) keep the old pitch.
   in it. The box's faces can't have their own BG palettes any more: they're four
   sprites in the players' palettes (the same skin, shirt and ink) on the cream card,
   in the trail's sprite slots, which are free before a serve.
+- **The box over the players** (playtest 2026-12-05: "the HUD shows up under the player
+  sprites"): waiting for the CPU's serve you can stand where the box is. The window's
+  cells have the CGB priority bit (BG colours 1-3 over sprites), all but the faces'
+  card. For the navy to count it's colour 1: the UI palette's navy and slate are
+  swapped (the roof's tiles, the only ones in it, swapped to match) and the font's
+  background redrawn in colour 1 as the match loads; `arena_leave` puts both back.
 - **The scoreboard** is live: each player's points in 3x5 gold digits, tens from 10,
   redrawn (64 bytes in the vblank queue) when the HUD is.
 - **The net** no longer hides what's behind it. The old pitch drew everything round the net

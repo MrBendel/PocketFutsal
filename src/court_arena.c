@@ -7,6 +7,7 @@
 #include "game.h"
 #include "court_arena.h"
 #include "frame.h"
+#include "font.h"
 
 uint8_t arena_on;
 static uint8_t score_tiles[64];  // the four digit cells as drawn (a copy waits on them till the vblank)
@@ -34,6 +35,20 @@ void arena_load(void) BANKED {
         VBK_REG = 0;
     }
     banked_memcpy(pal_base_bg, arena_palettes, sizeof(arena_palettes), BANK(arena));
+    // The font's background redrawn in colour 1 (the UI palette's navy here, tools/arena.mjs)
+    // and the window's cells over the sprites (the priority bit: colours 1-3 over them):
+    // the score box shows over a player under it. Not the faces' card (its first two
+    // columns' four rows): the faces are sprites on it.
+    for (uint8_t k = 0; k < FONT_TILE_COUNT; k++) {
+        uint8_t g[16];
+        banked_memcpy(g, font_tiles + ((uint16_t)k << 4), 16, BANK(font));
+        for (uint8_t r = 0; r < 16; r += 2) g[r] |= ~(g[r] | g[r + 1]);
+        set_bkg_data(FONT_TILES + k, 1, g);
+    }
+    VBK_REG = 1;
+    fill_win_rect(0, 0, 32, 32, BG_PAL_UI | 0x80);
+    fill_win_rect(0, 0, 2, 4, BG_PAL_UI);
+    VBK_REG = 0;
     arena_shown[0] = arena_shown[1] = 0xFF;
     cam_max = ARENA_CAM_MAX;
     cam_dx = 0;
@@ -44,6 +59,10 @@ void arena_leave(void) BANKED {
     arena_on = 0;
     cam_dx = 0;
     banked_bkg_data(FRAME_TILES, FRAME_TILE_COUNT, frame_tiles, BANK(frame));
+    banked_bkg_data(FONT_TILES, FONT_TILE_COUNT, font_tiles, BANK(font));
+    VBK_REG = 1;
+    fill_win_rect(0, 0, 32, 32, BG_PAL_UI);  // (gfx_init's: the UI's palette, nothing over the sprites)
+    VBK_REG = 0;
 }
 
 // A digit's five rows (3 px, at the top of the byte) into cell c's tile at its x, in

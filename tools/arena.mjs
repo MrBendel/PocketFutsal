@@ -15,7 +15,11 @@
 //     no match uses (128-135 hold the score box's faces, the gauges' start at 140).
 // The palettes: all eight. The art's palette 5 (the scoreboard's navy, slate, gold,
 // cream) goes in slot 6, BG_PAL_UI, so the window (the banner, the score box) shows
-// in it; the art's 6 goes in slot 5.
+// in it; the art's 6 goes in slot 5. Its navy and slate swapped (UI_SWAP): navy is
+// colour 1 there, so the window's navy (the font's background, redrawn so by
+// court_arena.c) is a colour the BG-over-sprites priority counts, and the score box
+// shows over the players. The roof's tiles (the only ones in that palette) swapped
+// to match: they look the same.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -30,6 +34,8 @@ const COL0 = (ARENA_SCX - ARENA_PAN) >> 3, COL1 = (ARENA_SCX + ARENA_PAN + 159) 
 const B1_MAX = 128, B0_FIRST = 80;
 const B0_POOL = [[85, 43], [73, 7], [136, 4], [64, 9]];  // [first, count]: bank 0's free BG tiles, in the order used
 const PERM = [0, 1, 2, 3, 4, 6, 5, 7];  // the art's palette p goes in slot PERM[p]
+const UI_ART = 5;                       // the art's palette in the UI's slot: colours 0 and 1 swapped
+const swap01 = (lo, hi) => { const m = ~hi & 0xff; return [lo ^ m, hi]; };  // colour 0 <-> 1 (a 2bpp row)
 
 // 3x5 digits for the scoreboard, a row a string.
 const DIGITS = [
@@ -82,13 +88,21 @@ export function buildArena({ quiet = false } = {}) {
     outMap.push(s.id);
     outAttr.push(PERM[a & 7] | (a & 0x60) | (s.bank << 3));
   }
-  const tileBytes = (list) => list.flatMap((t) => [...tiles.subarray(t * 16, t * 16 + 16)]);
+  // The tiles in the UI's palette, their colours 0 and 1 swapped (none's used in another).
+  const uiTiles = new Set(), otherTiles = new Set();
+  for (let k = 0; k < 1024; k++) ((attrs[k] & 7) === UI_ART ? uiTiles : otherTiles).add(map[k]);
+  for (const t of uiTiles) if (otherTiles.has(t)) throw new Error(`arena: tile ${t} is in the UI's palette and another`);
+  const tileBytes = (list) => list.flatMap((t) => {
+    const b = [...tiles.subarray(t * 16, t * 16 + 16)];
+    if (uiTiles.has(t)) for (let r = 0; r < 16; r += 2) [b[r], b[r + 1]] = swap01(b[r], b[r + 1]);
+    return b;
+  });
   const bases = slots.flatMap((s) => {
     const b = [];
     for (const row of s.baseRows) {
       let lo = 0, hi = 0;
       for (let x = 0; x < 8; x++) { const v = +row[x]; lo |= (v & 1) << (7 - x); hi |= (v >> 1) << (7 - x); }
-      b.push(lo, hi);
+      b.push(...(s.palette === UI_ART ? swap01(lo, hi) : [lo, hi]));
     }
     return b;
   });
@@ -98,7 +112,7 @@ export function buildArena({ quiet = false } = {}) {
   const palWords = [];
   for (let slotIdx = 0; slotIdx < 8; slotIdx++) {
     const p = PERM.indexOf(slotIdx);
-    for (let k = 0; k < 4; k++) palWords.push(pals.readUInt16LE((p * 4 + k) * 2));
+    for (let k = 0; k < 4; k++) palWords.push(pals.readUInt16LE((p * 4 + (p === UI_ART && k < 2 ? k ^ 1 : k)) * 2));
   }
 
   const hex = (v) => '0x' + v.toString(16).padStart(2, '0');
