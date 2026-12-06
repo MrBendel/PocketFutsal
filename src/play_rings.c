@@ -146,7 +146,7 @@ void ring_draw(void) BANKED {
     set_sprite_tile(OAM_RING, t);
     set_sprite_tile(OAM_RING + 1, t);
     uint8_t pal = ((hoop_flash & 4) ? SPR_PAL_UI : SPR_PAL_POWER) | S_BANK;
-    int16_t sx = hoop_sx, sy = hoop_wy - cam_y - (((uint8_t)frame_count >> 4) & 1);
+    int16_t sx = hoop_sx - cam_dx, sy = hoop_wy - cam_y - (((uint8_t)frame_count >> 4) & 1);
     set_sprite_prop(OAM_RING, pal);
     set_sprite_prop(OAM_RING + 1, pal | S_FLIPX);
     place(OAM_RING, sx, sy);

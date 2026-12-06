@@ -298,7 +298,7 @@ static uint8_t trail_clear;
 
 void fc_trail_draw(uint8_t oam_first, int16_t sx, int16_t wy, int16_t cam_y) {
     trail_i = (trail_i + 1) & 15;
-    trail_x[trail_i] = sx;
+    trail_x[trail_i] = sx + cam_dx;  // unpanned (the arena's pan: drawn less it)
     trail_y[trail_i] = wy;
     if (trail_n < 16) trail_n++;
     if (!ball_trail && trail_len && !((uint8_t)frame_count & 1)) trail_len--;
@@ -321,7 +321,7 @@ void fc_trail_draw(uint8_t oam_first, int16_t sx, int16_t wy, int16_t cam_y) {
             continue;
         }
         uint8_t e = (trail_i - age) & 15;
-        int16_t px = trail_x[e], py = trail_y[e] - cam_y;
+        int16_t px = trail_x[e] - cam_dx, py = trail_y[e] - cam_y;
         if (py < 0 || py > 160 || px < 0 || px > 168) {
             shadow_OAM[n].y = 0;
         } else {

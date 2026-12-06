@@ -18,16 +18,23 @@ wall games) keep the old pitch.
   the far line on row 71, the net's foot on 126, the near line on 197, 134 px across
   at the far line and 154 at the near (the 144 of the game's court, scaled). The game's
   coordinates, lines, net and out-of-bounds are unchanged; only the drawing moved.
-- **The camera:** x fixed at 48, the courts' middle on the screen's (the 154 px court
-  fits the 160 px screen). y halfway between the ball and you, 0 to 96: you're always on
-  the screen. At the far end it shows the roof and scoreboard, at the near end the
+- **The camera:** across, it pans after the ball as Mario Tennis's does (measured from
+  the ROM, `build/scratch/mt/pan.mjs`: its scroll moves half the ball's way from the
+  middle, at most a pixel a frame, over 76 px). Ours: x 48 (the courts' middle on the
+  screen's) plus half the ball's way out from the middle, at most 24 either side
+  (`ARENA_PAN`), a pixel a frame, from where the ball was drawn last frame (no
+  multiply on a strike's frame). The sprites and effects keep unpanned x and draw less
+  `cam_dx`. y halfway between the ball and you, 0 to 96: you're always on the screen. At the far end it shows the roof and scoreboard, at the near end the
   barrier and the chair tops. The court and players (164 rows) don't fit the 144-row
   screen, so the far player is off the top when you're back at your line.
-- **VRAM (`tools/arena.mjs`):** only the columns the fixed camera shows (6-25) are kept:
-  164 of the 227 tiles. 128 go in VRAM bank 1's BG tiles 0-127 (free: the players'
-  sprite tiles fill bank 1's 0-247), 36 in bank 0 from 80, then the scoreboard's four
-  live digit tiles and a cream card, ending before 128. Fonts, the frame, effects,
-  gauges, slides and the players' tiles are untouched.
+- **VRAM (`tools/arena.mjs`):** only the columns the camera can show (3-28) are kept:
+  190 of the 227 tiles. 128 go in VRAM bank 1's BG tiles 0-127 (free: the players'
+  sprite tiles fill bank 1's 0-247). Bank 0 has the scoreboard's four live digit tiles
+  and a cream card at 80, then 62 more in 85-127, 73-79, 136-139 (sprite tiles no
+  match uses) and 64-71, the dialogue frame's: the match draws no frame, and
+  `arena_leave` (main.c, leaving the match) loads it back. One slot is left: a wider
+  pan needs other room. Fonts, effects, gauges, slides and the players' tiles are
+  untouched.
 - **Palettes:** the arena uses all eight BG palettes. Its scoreboard palette (navy,
   slate, gold, cream) sits in slot 6, the UI's, so the banner and the score box show
   in it. The box's faces can't have their own BG palettes any more: they're four
@@ -42,8 +49,8 @@ wall games) keep the old pitch.
 - **The referee (referee-v8) is left out for now.** All 40 sprites and all 8 sprite
   palettes are in use in a match, and his colours aren't in the arena's palettes:
   baked into the background, his face and the walkway would lose their colours. He
-  needs 8 sprites and 2 sprite palettes freed first, and a camera that pans right (he
-  sits at x 216, past the fixed view's 207).
+  needs 8 sprites and 2 sprite palettes freed first, and the pan reaches him only at its
+  right end (he sits at x 216; the view's right edge is at 231 at most).
 
 ## Drills: learning to play (2026-12-04)
 

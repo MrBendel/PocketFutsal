@@ -217,7 +217,7 @@ int16_t meet_x[2], meet_y[2];  // where each side means to meet the ball (court 
 uint8_t meet_out[2];  // the ball's landing out: that side lets it go
 uint8_t ball_flight;    // counts each change in the ball's flight (a touch, a bounce, the net)
 uint8_t flight_frame;   // the frame it last changed on
-int16_t ball_hx, ball_hwy;  // the ball's centre as last drawn: hardware x, hardware y + camera (for effects)
+int16_t ball_hx, ball_hwy;  // the ball's centre as last drawn: hardware x + pan, hardware y + camera (for effects)
 uint8_t you_leap;  // you leapt at a slam last frame: strike it now
 uint8_t meet_slam[2];   // meet_* is the slam spot: a lob or a pop-up, met coming down
 uint8_t meet_flight[2]; // the flight each side's meet_* was traced for
@@ -319,7 +319,7 @@ static int16_t drag(int16_t v) {
 #define PROJ_I(fy) ((uint8_t)((fy) + PROJ_OFS))
 // A court point -> screen x (px).
 static int16_t proj_x(int16_t fx, int16_t fy) {
-    return CENTER_X + (((fx - CENTER_X) * (int16_t)proj_s[PROJ_I(fy)]) >> 7);
+    return CENTER_X + (((fx - CENTER_X) * (int16_t)proj_s[PROJ_I(fy)]) >> 7);  // (unpanned: cam_dx)
 }
 
 // --- the HUD: YOU 0 [meter] 0 CPU (this set's points), or a note for a moment ---
@@ -445,7 +445,7 @@ static void draw(void) {
         set_sprite_tile(OAM_AIM, S_AIM);
         set_sprite_prop(OAM_AIM, SPR_PAL_UI);
         int16_t al = PM_FOLDED && aim_land < HALFWAY ? (HALFWAY << 1) - aim_land : aim_land;  // at the wall: folded back
-        place(OAM_AIM, proj_x(aim_tx, al) + 4, (int16_t)proj_y[PROJ_I(al)] - cam_y + 12);
+        place(OAM_AIM, proj_x(aim_tx, al) + 4 - cam_dx, (int16_t)proj_y[PROJ_I(al)] - cam_y + 12);
     } else move_sprite(OAM_AIM, 0, 0);
 }
 

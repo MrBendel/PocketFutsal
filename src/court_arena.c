@@ -6,6 +6,7 @@
 #include "gfx.h"
 #include "game.h"
 #include "court_arena.h"
+#include "frame.h"
 
 uint8_t arena_on;
 static uint8_t score_tiles[64];  // the four digit cells as drawn (a copy waits on them till the vblank)
@@ -15,7 +16,14 @@ void arena_load(void) BANKED {
     VBK_REG = 1;
     banked_bkg_data(0, ARENA_B1_COUNT, arena_tiles_b1, BANK(arena));
     VBK_REG = 0;
-    banked_bkg_data(ARENA_B0_FIRST, ARENA_B0_COUNT + 5, arena_tiles_b0, BANK(arena));
+    banked_bkg_data(ARENA_B0_FIRST, 5, arena_tiles_b0, BANK(arena));  // the scoreboard's digits, the card
+    const uint8_t *t = arena_tiles_b0 + 5 * 16;
+    uint8_t segs[ARENA_B0_SEGS * 2];
+    banked_memcpy(segs, arena_b0_segs, sizeof(segs), BANK(arena));
+    for (uint8_t k = 0; k < ARENA_B0_SEGS * 2; k += 2) {
+        banked_bkg_data(segs[k], segs[k + 1], t, BANK(arena));
+        t += (uint16_t)segs[k + 1] << 4;
+    }
     uint8_t row[32];
     for (uint8_t y = 0; y < 32; y++) {
         banked_memcpy(row, arena_map + ((uint16_t)y << 5), 32, BANK(arena));
@@ -28,7 +36,14 @@ void arena_load(void) BANKED {
     banked_memcpy(pal_base_bg, arena_palettes, sizeof(arena_palettes), BANK(arena));
     arena_shown[0] = arena_shown[1] = 0xFF;
     cam_max = ARENA_CAM_MAX;
-    scroll_x = ARENA_SCX;  // fixed: the courts' middle on the screen's (gfx_clear puts it back)
+    cam_dx = 0;
+    scroll_x = ARENA_SCX;  // the courts' middle on the screen's, panning from there (play_draw; gfx_clear puts it back)
+}
+
+void arena_leave(void) BANKED {
+    arena_on = 0;
+    cam_dx = 0;
+    banked_bkg_data(FRAME_TILES, FRAME_TILE_COUNT, frame_tiles, BANK(frame));
 }
 
 // A digit's five rows (3 px, at the top of the byte) into cell c's tile at its x, in

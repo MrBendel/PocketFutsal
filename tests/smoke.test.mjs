@@ -1198,7 +1198,9 @@ test('a busy match stays inside the frame budget', () => {
   // (Under half, with a little room: a strike's frame, charged past half, its trail drawn
   // and trued to its aim, measured 67,900 once the CPU's run changed, 2026-12-02; a
   // CPU strike on frame 987, 77,188, once it held its box through your toss and the
-  // rallies went another way, 2026-12-04: strike, aim_point, aim_true, struck.)
+  // rallies went another way, 2026-12-04: strike, aim_point, aim_true, struck; 78,660
+  // with the arena's pan, 2026-12-05: the drawing the same, the CPU's prediction on that
+  // strike longer, the rally a little different.)
   assert.ok(worst < FRAME_LIMIT * 0.6, `worst frame ${worst} cycles`);
 });
 

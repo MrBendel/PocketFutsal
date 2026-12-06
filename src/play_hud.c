@@ -297,7 +297,7 @@ static void meter_events(void) {
     if (ready_spark) {
         ready_spark--;
         if (vfx_kind == 0xFF) {
-            vfx_start(VFX_SPARK, you_sx + 8, you_sy + cam_y - 12);
+            vfx_start(VFX_SPARK, you_sx + cam_dx + 8, you_sy + cam_y - 12);
             ready_spark = 0;
         }
     }

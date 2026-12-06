@@ -28,7 +28,7 @@
 static int16_t abs16(int16_t v) { return v < 0 ? -v : v; }
 #define PROJ_I(fy) ((uint8_t)((fy) + PROJ_OFS))
 static int16_t proj_x(int16_t fx, int16_t fy) {
-    return CENTER_X + (((fx - CENTER_X) * (int16_t)proj_s[PROJ_I(fy)]) >> 7);
+    return CENTER_X - cam_dx + (((fx - CENTER_X) * (int16_t)proj_s[PROJ_I(fy)]) >> 7);
 }
 // Coming this way (toward player i's baseline).
 static uint8_t coming(uint8_t i) {
@@ -81,6 +81,7 @@ static const uint8_t zone_tiles[32] = {
 // player blocks by court depth; shadows remain underneath.
 #define OAM_BALL ball_oam
 uint8_t ball_oam;  // 0, 4 or 8: before, between or behind the players
+int16_t cam_dx;
 uint8_t pl_oam[2];
 // The CPU's side-run poses and lying (its own character's: yours are in VRAM bank 1
 // at 224 and 160 / 216, the CPU's front views over the bank's own): VRAM bank 0's free
@@ -280,6 +281,18 @@ void play_draw(void) BANKED {
     else if (cam_y > t + 1) cam_y -= 2;
     else if (cam_y > t) cam_y--;
     scroll_y = cam_y;
+    // And on the arena across, after the ball as Mario Tennis's does: half its way from
+    // the middle, a pixel a frame at most (the ball's measured there, 2026-12-05). Where
+    // the ball was drawn last frame (ball_hx: no projection's multiply here, on a strike's
+    // frame the busiest).
+    if (arena_on) {
+        int16_t d = (ball_hx - 8 - CENTER_X) >> 1;
+        if (d > ARENA_PAN) d = ARENA_PAN;
+        if (d < -ARENA_PAN) d = -ARENA_PAN;
+        if (cam_dx < d) cam_dx++;
+        else if (cam_dx > d) cam_dx--;
+        scroll_x = ARENA_SCX + cam_dx;
+    }
 
     // Depth order, nearest on top: the ball (one sprite) among the players' fours.
     // In a match you're always the nearer; at the wall, either.
@@ -373,7 +386,7 @@ void play_draw(void) BANKED {
     set_sprite_tile(OAM_BALL, gfx_ball_tile());
     set_sprite_prop(OAM_BALL, ball_power ? SPR_PAL_POWER : SPR_PAL_BALL);
     place(OAM_BALL, sx, sy - bz);
-    ball_hx = sx + 4;
+    ball_hx = sx + 4 + cam_dx;
     ball_hwy = sy - bz + 4 + cam_y;
     if (flight_frame != (uint8_t)frame_count) vfx_draw(cam_y);  // (not a strike's busy frame: a slam's burst shows a frame on)
     set_sprite_tile(OAM_SHADOW, S_SHADOW);

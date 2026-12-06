@@ -146,6 +146,8 @@ extern uint8_t ball_serve;    // a serve, not yet over the net
 extern uint8_t paused;
 extern uint8_t cam_y;         // the background's scroll, 0 .. cam_max
 extern uint8_t cam_max;       // CAM_MAX, or ARENA_CAM_MAX on the arena
+extern int16_t cam_dx;        // the arena's pan: the screen this far right of ARENA_SCX
+                              // (-ARENA_PAN..ARENA_PAN; 0 off the arena). Sprites' x less it.
 
 // --- the players, by side ---
 extern int16_t pl_x[2], pl_y[2];

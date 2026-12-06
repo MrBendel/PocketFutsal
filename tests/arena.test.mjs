@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import fs from 'node:fs';
 import path from 'node:path';
-import { assert, ROOT, FRAME_LIMIT, startGame, served, matchGolden, placePlayer, placeBall, at, YOU, CPU } from './helpers.mjs';
+import { assert, ROOT, FRAME_LIMIT, TITLE, bootToTitle, settle, startGame, served, matchGolden, placePlayer, placeBall, at, YOU, CPU } from './helpers.mjs';
 import { toTraining, openGame, phaseSettled, goLive, MG, MG_PH } from './mg_helpers.mjs';
 
 const NATIVE = path.join(ROOT, 'artwork/courts/futnet-arena-v21/native');
@@ -14,7 +14,7 @@ const ART = {
   map: fs.readFileSync(path.join(NATIVE, 'arena.tilemap.bin')),
   attrs: fs.readFileSync(path.join(NATIVE, 'arena.attributes.bin')),
 };
-const SCX = 48;
+const SCX = 48, PAN = 24;
 
 /** The 16 bytes of the tile at a map cell as VRAM has it (bank and signed addressing). */
 function vramTile(e, cx, cy) {
@@ -36,10 +36,11 @@ test('the match is on the arena: every cell the screen can show is the art\'s, i
   const e = startGame();
   e.idle(10);
   assert.equal(e.v('arena_on'), 1);
-  assert.equal(e.read8(0xff43), SCX, 'the camera\'s x fixed: the courts\' middle on the screen\'s');
+  const scx = e.read8(0xff43);
+  assert.ok(scx >= SCX - PAN && scx <= SCX + PAN, `the camera's x in the pan's range: ${scx}`);
   const PERM = [0, 1, 2, 3, 4, 6, 5, 7];
   let checked = 0;
-  for (let cy = 0; cy < 32; cy++) for (let cx = SCX >> 3; cx < (SCX >> 3) + 20; cx++) {
+  for (let cy = 0; cy < 32; cy++) for (let cx = (SCX - PAN) >> 3; cx <= (SCX + PAN + 159) >> 3; cx++) {
     if (cy === 1 && cx >= 14 && cx <= 17) continue;  // the scoreboard's live cells
     const v = vramTile(e, cx, cy), want = artTile(cx, cy);
     // VRAM holds the art's tile unflipped; the flips are in the attribute, as the art's.
@@ -48,7 +49,7 @@ test('the match is on the arena: every cell the screen can show is the art\'s, i
     assert.deepEqual(v.bytes, want.rows.flat(), `tile at ${cx},${cy}`);
     checked++;
   }
-  assert.equal(checked, 20 * 32 - 4);
+  assert.equal(checked, 26 * 32 - 4);
   // The palettes as the art's (its 5 and 6 swapped: the scoreboard's is the window's).
   const pals = fs.readFileSync(path.join(NATIVE, 'arena.palettes.bin'));
   const bg = e.snapshot().bgpal;
@@ -76,6 +77,33 @@ test('the camera: the far end shows the scoreboard, the near end the barrier; yo
   assert.equal(e.v('cam_y'), 0, 'up at the top: the roof and the board');
   for (let f = 0; f < 90; f++) { placePlayer(e, YOU, 80, 224); placeBall(e, 80, 224); e.write8(e.symbols.addr('serve_timer'), 40); e.idle(1); }
   assert.equal(e.v('cam_y'), 96, 'down at the near end');
+});
+
+test('the camera pans across after the ball, as Mario Tennis\'s: half its way out, a pixel a frame, the sprites with the court', () => {
+  const e = served(startGame());
+  // (You and the ball together: before the serve it's in your hands, and you in the
+  // half you serve from.)
+  const hold = (bx, n) => { for (let f = 0; f < n; f++) { e.write8(e.symbols.addr('serve_right'), bx > 80 ? 1 : 0); placePlayer(e, YOU, bx, 200); placeBall(e, bx, 200); e.write8(e.symbols.addr('serve_timer'), 40); e.idle(1); } };
+  hold(80, 30);
+  let last = e.read8(0xff43), worst = 0;
+  for (let f = 0; f < 60; f++) { hold(12, 1); const x = e.read8(0xff43); worst = Math.max(worst, Math.abs(x - last)); last = x; }
+  assert.equal(last, SCX - PAN, 'all the way left at the left sideline');
+  assert.ok(worst <= 1, 'a pixel a frame at most');
+  hold(152, 100);
+  assert.equal(e.read8(0xff43), SCX + PAN, 'and right at the right one');
+  hold(80, 60);
+  assert.equal(e.read8(0xff43), SCX, 'back in the middle');
+  // Your sprite stays on the court as it moves: its x on the map the same at any pan.
+  const mapX = () => e.read8(0xfe00 + 4 * e.v('pl_oam') + 1) + e.read8(0xff43);
+  hold(140, 60);
+  assert.equal(e.read8(0xff43), SCX + PAN, 'panned');
+  const panned = mapX();
+  e.write8(e.symbols.addr('cam_dx'), 0);  // (back in the middle: a pixel on next frame)
+  hold(140, 3);
+  assert.ok(e.read8(0xff43) < SCX + 8, `moved: ${e.read8(0xff43)}`);
+  assert.equal(mapX(), panned, 'your sprite on the map where it was');
+  hold(140, 30);
+  matchGolden(e, 'arena-panned-right');
 });
 
 test('in a rally the camera keeps you on the screen, halfway between you and the ball', () => {
@@ -161,4 +189,19 @@ test('the mini games keep the old pitch: the ball machine', () => {
   assert.equal(e.v('arena_on'), 0);
   assert.equal(e.read8(0xff43), 0, 'no fixed x');
   assert.equal(e.v('cam_max'), 24);
+});
+
+test('leaving the match puts the dialogue frame\'s tiles back (the arena borrows them) and the pan off', () => {
+  const t = bootToTitle();
+  const frame = () => [...t.snapshot().vram.subarray(0x1400, 0x1400 + 9 * 16)];
+  const before = frame();
+  const e = startGame(t);
+  e.idle(10);
+  assert.notDeepEqual(frame(), before, 'the arena\'s tiles in them in the match');
+  e.write8(e.symbols.addr('next_state'), TITLE);
+  settle(e, TITLE);
+  e.idle(10);
+  assert.deepEqual(frame(), before);
+  assert.equal(e.v('arena_on'), 0);
+  assert.equal(e.v('cam_dx', 'i16'), 0);
 });
