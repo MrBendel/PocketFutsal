@@ -609,7 +609,11 @@ slammed (the Captain Tsubasa feel).
   yours struck flashing it plays where you aren't 1, 2, 3 times in four: a lob over you
   up near the net, a drop shot with you back, else a drive to the far side from you
   (`cpu_pick`). Measured (average and strong bots, your stats at 4): Casual 62% and 69%,
-  Normal 42% and 38%, Expert 33% and 33%.
+  Normal 42% and 38%, Expert 33% and 33%. **The CPU keeps off the lines** (2026-12-05, playtest: won
+  11-4 at level 8): at Control 8 it aimed a px inside a sideline and, at Power 8, landed
+  4-14 px off, a quarter of the points its drives out. Its aim now stays at least 12 px
+  inside (`CPU_AIM_IN`; Control 1-3 aim further in already): at level 8 its outs went
+  from 21-26% of points to 2-6%, the bots' share from 62-68% to 53-56%.
 - **Aim** (2026-11-22, from the playtest: "it doesn't feel like I can control the
   ball", then "the reticle's left but the ball goes straight"): a direction from where
   you are. LEFT / RIGHT angle it as far across as a strike goes (half as far as down

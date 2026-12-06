@@ -31,6 +31,7 @@ static const int8_t control_meet[8] = { 6, 4, 2, 0, -1, -2, -3, -4 }; // + FIRE_
 // stood, at most half its length across. Now LEFT and RIGHT aim at the line, 8 px
 // inside at the middle, as much as three quarters of its length across.)
 static const uint8_t control_aim_in[8] = { 20, 16, 12, 8, 6, 4, 2, 1 };
+#define CPU_AIM_IN 12
 static const uint8_t control_wide[8] = { 5, 5, 6, 6, 7, 8, 9, 10 };  // fc_wide, eighths: 6 at the middle
 static const uint8_t control_true[8] = { 0, 0, 0, 0, 1, 2, 3, 4 };
 // The CPU's aim: eighths of its strikes straight back down the middle, not angled away
@@ -59,6 +60,10 @@ void stats_apply(void) BANKED {
         pl_lag[i] = 0;
         pl_fire_meet[i] = (i ? FIRE_MEET : FIRE_MEET_YOU) + control_meet[c - 1];
         pl_aim_in[i] = control_aim_in[c - 1];
+        // The CPU keeps off the lines (playtest 2026-12-05, "I can womp the CPU" at level
+        // 8: a quarter of the points were its drives out, aimed a px inside and landing
+        // 4-14 px off at Power 8): its aim at least CPU_AIM_IN inside.
+        if (i == SIDE_CPU && pl_aim_in[i] < CPU_AIM_IN) pl_aim_in[i] = CPU_AIM_IN;
         pl_wide[i] = control_wide[c - 1];
         pl_true[i] = control_true[c - 1];
         int8_t p = (int8_t)pl_power_lv[i];
