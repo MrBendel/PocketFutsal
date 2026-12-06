@@ -20,11 +20,14 @@ wall games) keep the old pitch.
   coordinates, lines, net and out-of-bounds are unchanged; only the drawing moved.
 - **The camera:** across, it pans after the ball as Mario Tennis's does (measured from
   the ROM, `build/scratch/mt/pan.mjs`: its scroll moves half the ball's way from the
-  middle, at most a pixel a frame, over 76 px). Ours: x 48 (the courts' middle on the
-  screen's) plus half the ball's way out from the middle, at most 24 either side
-  (`ARENA_PAN`), a pixel a frame, from where the ball was drawn last frame (no
-  multiply on a strike's frame). The sprites and effects keep unpanned x and draw less
-  `cam_dx`. y halfway between the ball and you, 0 to 96: you're always on the screen. At the far end it shows the roof and scoreboard, at the near end the
+  middle, about 3 px every 4 frames, over 76 px; up and down 0.4 of the ball's shadow's
+  way, over 67 px, never its height; every serve a cut to the same framing, no drift).
+  Ours: x 48 (the courts' middle on the screen's) plus half the ball's way out from the
+  middle, at most 24 either side (`ARENA_PAN`), 3 px every 4 frames, from where the ball
+  was drawn last frame (no multiply on a strike's frame). The sprites and effects keep
+  unpanned x and draw less `cam_dx`. y halfway between the ball's shadow (a lob doesn't
+  pull it up) and you, 0 to 96: you're always on the screen. A new point cuts straight
+  to the serve's framing (`cam_snap`, set by serve_setup). At the far end it shows the roof and scoreboard, at the near end the
   barrier and the chair tops. The court and players (164 rows) don't fit the 144-row
   screen, so the far player is off the top when you're back at your line.
 - **VRAM (`tools/arena.mjs`):** only the columns the camera can show (3-28) are kept:

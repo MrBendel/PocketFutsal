@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import fs from 'node:fs';
 import path from 'node:path';
-import { assert, ROOT, FRAME_LIMIT, TITLE, bootToTitle, settle, startGame, served, matchGolden, placePlayer, placeBall, at, YOU, CPU } from './helpers.mjs';
+import { assert, ROOT, FRAME_LIMIT, TITLE, bootToTitle, settle, startGame, served, matchGolden, placePlayer, placeBall, set16, at, YOU, CPU } from './helpers.mjs';
 import { toTraining, openGame, phaseSettled, goLive, MG, MG_PH } from './mg_helpers.mjs';
 
 const NATIVE = path.join(ROOT, 'artwork/courts/futnet-arena-v21/native');
@@ -204,4 +204,24 @@ test('leaving the match puts the dialogue frame\'s tiles back (the arena borrows
   assert.deepEqual(frame(), before);
   assert.equal(e.v('arena_on'), 0);
   assert.equal(e.v('cam_dx', 'i16'), 0);
+});
+
+test('as Mario Tennis\'s: a new point cuts straight to the serve; the camera follows the ball\'s shadow, so a lob doesn\'t pull it up', () => {
+  const e = served(startGame());
+  e.idle(30);
+  const y0 = e.v('cam_y'), x0 = e.v('cam_dx', 'i16');
+  // Thrown off as a point ended somewhere else; the next point's set up: back in one frame.
+  e.write8(e.symbols.addr('cam_y'), 0);
+  set16(e, 'cam_dx', -24);
+  e.write8(e.symbols.addr('cam_snap'), 1);
+  e.write8(e.symbols.addr('serve_timer'), 40);
+  e.idle(1);
+  assert.equal(e.v('cam_y'), y0, 'the serve\'s framing, at once');
+  assert.ok(Math.abs(e.v('cam_dx', 'i16') - x0) <= 1, `and across: ${e.v('cam_dx', 'i16')} for ${x0}`);
+  // The ball held up high over the same spot: the camera stays put.
+  const hold = (z, n) => { for (let f = 0; f < n; f++) { placePlayer(e, YOU, 80, 200); placeBall(e, 80, 120); set16(e, 'ball_z', z * 16); e.write8(e.symbols.addr('serve_timer'), 40); e.idle(1); } };
+  hold(0, 60);
+  const ground = e.v('cam_y');
+  hold(60, 60);
+  assert.equal(e.v('cam_y'), ground, 'a lob 60 px up: no higher');
 });

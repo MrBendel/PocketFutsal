@@ -82,6 +82,7 @@ static const uint8_t zone_tiles[32] = {
 #define OAM_BALL ball_oam
 uint8_t ball_oam;  // 0, 4 or 8: before, between or behind the players
 int16_t cam_dx;
+uint8_t cam_snap;
 uint8_t pl_oam[2];
 // The CPU's side-run poses and lying (its own character's: yours are in VRAM bank 1
 // at 224 and 160 / 216, the CPU's front views over the bank's own): VRAM bank 0's free
@@ -269,28 +270,43 @@ static int16_t fold(int16_t y) {
 void play_draw(void) BANKED {
     // The camera: after the ball, a pixel or two a frame (at the wall, still).
     int16_t by = fold(PX(ball_y)), bz = PX(ball_z);
-    int16_t t = (int16_t)proj_y[PROJ_I(by)] - (bz >> 1) - 72;
+    int16_t t = (int16_t)proj_y[PROJ_I(by)] - 72;
     // On the arena (126 rows of court, 256 of map: the screen can't hold both ends)
-    // halfway between the ball and you, so you're always on the screen.
+    // halfway between the ball's shadow and you, so you're always on the screen. The
+    // shadow, not the ball up in the air, as Mario Tennis's (2026-12-05): a lob doesn't
+    // pull it up.
     if (arena_on) t = (t + (int16_t)proj_y[PROJ_I(PX(pl_y[SIDE_YOU]))] - 72) >> 1;
+    else t -= bz >> 1;
     if (t < 0) t = 0;
     if (t > cam_max) t = cam_max;
     if (PM_FOLDED) cam_y = t = WALL_CAM;
+    // A new point on the arena: straight to the serve, no drift there (Mario Tennis's cuts).
+    if (cam_snap) {
+        cam_snap = 0;
+        if (arena_on) {
+            cam_y = t;
+            cam_dx = (proj_x(PX(ball_x), by) + cam_dx - CENTER_X) >> 1;
+            if (cam_dx > ARENA_PAN) cam_dx = ARENA_PAN;
+            if (cam_dx < -ARENA_PAN) cam_dx = -ARENA_PAN;
+        }
+    }
     if (cam_y + 1 < t) cam_y += 2;
     else if (cam_y < t) cam_y++;
     else if (cam_y > t + 1) cam_y -= 2;
     else if (cam_y > t) cam_y--;
     scroll_y = cam_y;
     // And on the arena across, after the ball as Mario Tennis's does: half its way from
-    // the middle, a pixel a frame at most (the ball's measured there, 2026-12-05). Where
+    // the middle, 3 px every 4 frames at most (the ball's measured there, 2026-12-05). Where
     // the ball was drawn last frame (ball_hx: no projection's multiply here, on a strike's
     // frame the busiest).
     if (arena_on) {
         int16_t d = (ball_hx - 8 - CENTER_X) >> 1;
         if (d > ARENA_PAN) d = ARENA_PAN;
         if (d < -ARENA_PAN) d = -ARENA_PAN;
-        if (cam_dx < d) cam_dx++;
-        else if (cam_dx > d) cam_dx--;
+        if ((uint8_t)frame_count & 3) {
+            if (cam_dx < d) cam_dx++;
+            else if (cam_dx > d) cam_dx--;
+        }
         scroll_x = ARENA_SCX + cam_dx;
     }
 

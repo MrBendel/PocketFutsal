@@ -373,6 +373,7 @@ extern uint8_t rally_n, rally_heat, rally_meet, ball_finisher;  // (below: what 
 
 static void serve_setup(uint8_t side) {
     server = side;
+    cam_snap = 1;
     ball_special = 0;
     phase = PHASE_SERVE;
     for (uint8_t i = 0; i < 2; i++) {
