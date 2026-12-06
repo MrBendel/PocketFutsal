@@ -1248,7 +1248,10 @@ static void cpu_update(void) {
         }
     } else if (phase == PHASE_RALLY && !goal_timer && !pl_move_timer[SIDE_CPU]) {
         uint8_t loose = loose_here(SIDE_CPU);
-        if (loose || coming(SIDE_CPU)) {
+        // Your control touch (B) drifts its way, still over your half: not coming, it's
+        // for your slam. It waits back, not run up to the net to meet it (playtest
+        // 2026-12-05: "the AI always rushes the net when I use B to pop up the shot").
+        if (loose || (coming(SIDE_CPU) && !(last_touch == SIDE_YOU && pl_last_move[SIDE_YOU] == MOVE_CONTROL && !in_half(SIDE_CPU)))) {
             int16_t dist = by - cy;
             if (loose) {
                 // Get behind it.

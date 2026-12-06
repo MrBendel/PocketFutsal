@@ -613,7 +613,11 @@ slammed (the Captain Tsubasa feel).
   11-4 at level 8): at Control 8 it aimed a px inside a sideline and, at Power 8, landed
   4-14 px off, a quarter of the points its drives out. Its aim now stays at least 12 px
   inside (`CPU_AIM_IN`; Control 1-3 aim further in already): at level 8 its outs went
-  from 21-26% of points to 2-6%, the bots' share from 62-68% to 53-56%.
+  from 21-26% of points to 2-6%, the bots' share from 62-68% to 53-56%. **And it waits for your
+  slam** (2026-12-05, playtest: "the AI always rushes the net when I use B to pop up the
+  shot"): your control touch drifts its way (`ball_vy` -2), so it read the ball as
+  coming and ran up to meet it by the net, open to the slam. Over your half, it's not
+  coming: the CPU waits back, home, and plays the slam.
 - **Aim** (2026-11-22, from the playtest: "it doesn't feel like I can control the
   ball", then "the reticle's left but the ball goes straight"): a direction from where
   you are. LEFT / RIGHT angle it as far across as a strike goes (half as far as down

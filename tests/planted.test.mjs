@@ -91,3 +91,22 @@ test('a second press in the kick makes it a power-up: queued till the ball comes
   emu.until((e) => at(e, 'pl_shots', YOU) > 0, 80, 'the strike');
   assert.ok(emu.v('ball_vy', 'i16') < 0, 'returned');
 });
+
+test("your control touch (B) is for your slam: the CPU waits back, it doesn't rush the net for it", () => {
+  const emu = served(startGame());
+  emu.write8(emu.symbols.addr('phase'), PHASE_RALLY);
+  emu.write8(emu.symbols.addr('last_touch'), CPU);
+  emu.write8(emu.symbols.addr('holder'), YOU);
+  placePlayer(emu, CPU, 80, 30);
+  placePlayer(emu, YOU, 80, 170);
+  placeBall(emu, 80, 130);
+  set16(emu, 'ball_z', 16 * 4);
+  set16(emu, 'ball_vy', 24);
+  emu.write8(emu.symbols.addr('ball_flight'), emu.v('ball_flight') + 1);
+  emu.tap('B');
+  emu.until((e) => at(e, 'pl_shots', YOU) > 0, 60, 'the touch');
+  assert.equal(at(emu, 'pl_last_move', YOU), 7, 'a control touch (MOVE_CONTROL)');
+  let nearest = 0;
+  for (let f = 0; f < 60; f++) { emu.idle(1); nearest = Math.max(nearest, at(emu, 'pl_y', CPU, 'i16') >> 4); }
+  assert.ok(nearest < 40, `the CPU stayed back (came to ${nearest}; it ran to 91, by the net)`);
+});
