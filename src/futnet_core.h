@@ -16,8 +16,9 @@
 #define FC_GRIP 1
 #define FC_BRAKE 4
 #define FC_SKID_FRAMES 9
-#define FC_YOU_TAP 4
-#define FC_SLAM_CHARGE 16  // your charge for a slam: four presses, mashed as it comes down
+#define FC_YOU_TAP 11      // each press (the first too): two flash, three a full meter, the ball on fire
+                           // (playtest 2026-12-05: Mario Tennis's feel like 2 taps; was 4, eight presses)
+#define FC_SLAM_CHARGE 16  // your charge for a slam: two presses, mashed as it comes down
 #define FC_COMBO_FRAMES 24
 // The ball's speeds (SUB a frame, |vx| + |vy|), in steps you can see: a lob floats
 // (about 20), a drive about 50 (ARC_FLAT's pace, deep), a full meter on fire 60,

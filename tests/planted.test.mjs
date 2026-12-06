@@ -1,5 +1,6 @@
-// Readying a strike plants you only once the ball's coming, and only powering up (flashing,
-// half a meter) locks you: a tap is a kick, and you run on to meet it (play.c, you_planted).
+// Readying a strike plants you only once the ball's coming: a tap is a kick, and you run on
+// to meet it; powering up locks you once you're near where you'll meet it, run onto the spot
+// (play.c, you_planted; play_ai.c, you_lock).
 import { test } from 'node:test';
 import { assert, startGame, served, YOU, CPU, PHASE_RALLY, at, set16, placeBall, placePlayer } from './helpers.mjs';
 
@@ -17,7 +18,7 @@ function afterYourKick() {
   return emu;
 }
 
-test('queued while your own shot is going over, you still run; powering up once it is coming plants you at once (not from half a meter)', () => {
+test("queued while your own shot is going over, you still run; powering up with the ball coming, far from the spot you still steer, near it you're run onto it and locked", () => {
   const emu = afterYourKick();
   emu.tap('A').tap('A');  // two presses: a power-up (one is a kick, at the air)
   assert.ok(at(emu, 'pl_shot', YOU), 'queued');
@@ -26,21 +27,29 @@ test('queued while your own shot is going over, you still run; powering up once 
   assert.ok(at(emu, 'pl_x', YOU, 'i16') - x0 > 16 * 20, 'ran right with the strike queued');
   assert.ok(at(emu, 'pl_shot', YOU), 'still queued');
   emu.idle(20);  // stopped
-  emu.write8(emu.symbols.addr('last_touch'), CPU);  // the CPU's return
-  placeBall(emu, 80, 100);  // over the net, high, coming slowly
+  // The CPU's return, over the net high and slow, coming down to the left of the middle:
+  // you're over on the right, well away from where you'll meet it.
+  emu.write8(emu.symbols.addr('last_touch'), CPU);
+  placePlayer(emu, YOU, 100, 150);
+  placeBall(emu, 60, 100);
   set16(emu, 'ball_z', 16 * 40);
   set16(emu, 'ball_vy', 12);
-  emu.hold('A', 2);
+  emu.write8(emu.symbols.addr('ball_landings'), 0);
+  emu.write8(emu.symbols.addr('ball_flight'), emu.v('ball_flight') + 1);  // a new flight: traced afresh
+  emu.hold('A', 2);  // the third press: on, the ball coming
+  emu.idle(4);       // (the spot traced)
+  const spot = at(emu, 'meet_x', YOU, 'i16');
+  assert.ok(at(emu, 'pl_charge', YOU) >= 16, 'three presses: half a meter or more, flashing');
+  assert.ok(100 - spot > 30, `the spot (${spot}) well across`);
   x0 = at(emu, 'pl_x', YOU, 'i16');
-  emu.hold('RIGHT', 8);
-  assert.ok(at(emu, 'pl_x', YOU, 'i16') - x0 < 16 * 4, 'one more press, the ball coming: powering up, planted (stopped within a few px, no running on)');
-  emu.idle(6);
-  for (let k = 0; k < 2; k++) { emu.hold('A', 2); emu.idle(2); }
-  assert.ok(at(emu, 'pl_charge', YOU) >= 16, 'half a meter: flashing');
-  emu.until((e) => at(e, 'pl_vx', YOU) === 0, 40, 'the coast over');
-  x0 = at(emu, 'pl_x', YOU, 'i16');
-  emu.hold('RIGHT', 20);
-  assert.equal(at(emu, 'pl_x', YOU, 'i16'), x0, 'powering up: locked, the d-pad only aims');
+  emu.hold('LEFT', 10);
+  assert.ok(x0 - at(emu, 'pl_x', YOU, 'i16') > 16 * 6, 'far from it, the d-pad still runs you, powering up');
+  emu.until((e) => { e.hold('LEFT', 1); return Math.abs((at(e, 'pl_x', YOU, 'i16') >> 4) - spot) <= 24; }, 60, 'near the spot');
+  // Near it: run onto it and locked there, RIGHT (back the way you came) only aiming.
+  emu.hold('RIGHT', 4);
+  assert.equal(at(emu, 'pl_aim', YOU), 2, 'aimed right');
+  emu.hold('RIGHT', 12);
+  assert.ok(Math.abs((at(emu, 'pl_x', YOU, 'i16') >> 4) - spot) <= 2, `on the spot: ${at(emu, 'pl_x', YOU, 'i16') >> 4} for ${spot}`);
 });
 
 /** Mid-rally, the CPU's ball rolling at you from (80, y) at 2.25 px a frame; you at (80, 190). */

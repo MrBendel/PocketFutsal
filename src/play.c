@@ -92,7 +92,7 @@
 #define DROP_HOP 16       // a drop shot's: about 11 px, 43 frames
 #define BOUNCE_DEAD 4     // a bounce lower than this: it rolls
 #define POWER_FADE 20     // a ball on fire burns out below this speed (|vx| + |vy|)
-#define SLAM_CHARGE FC_SLAM_CHARGE  // your charge for a slam off a pop-up or a lob: four presses (the CPU's: half a meter)
+#define SLAM_CHARGE FC_SLAM_CHARGE  // your charge for a slam off a pop-up or a lob: two presses (the CPU's: half a meter)
 #define SLAM_LEAP_X 28    // px across: your slam's reach, charged, at a lob or a pop-up coming down (a strike's 16)
 #define SLAM_LEAP_FWD 20  // px either way in depth (a strike's 4 behind, 8 in front); 12 px of it a leap
 #define ZONE_PULL_X 40    // px across: powering up this near the slam zone, you're run to its middle
@@ -347,9 +347,10 @@ uint8_t you_roll;       // frames left for the other button to make a lob or a d
 // keep running (playtest 2026-11-26: queued straight after a kick you were stuck
 // where you stood while the CPU lobbed it to the far side); the next press plants you.
 // A press is a kick: planted for its swing. Powering up (the second press on) locks
-// you, the d-pad only aiming (playtest 2026-11-26: "it should only lock if you're
-// powering up"; 2026-11-29: from the second press, not half a meter, or mashing
-// you ran on past the spot). Out of reach as it comes, you slide for it.
+// you once you're near where you'll meet it, run onto the spot, the d-pad only aiming
+// (playtest 2026-11-26: "it should only lock if you're powering up"; 2026-12-05: "it
+// locks as soon as you get into position": you_lock, play_ai.c). Out of reach as it
+// comes, you slide for it.
 uint8_t you_planted;
 // A press is a kick, now (playtest 2026-11-26: "make it kick on press and only do
 // power ups on repeated presses ... closer to the Mario Tennis model"): you swing for
@@ -985,11 +986,10 @@ static void player_update(uint8_t i, int8_t dx, int8_t dy) {
     // (playtest: "powering up doesn't feel like it's locking correctly"; the other
     // button calls it off, so pressing early no longer leaves you stuck); the CPU
     // once the ball's over the net into its half. Serving: along the line only.
-    // You: from the kick's press, and from powering up (the second), not from half a
-    // meter (playtest 2026-11-29: run to the spot, mash to charge, and you'd run on
-    // 20 px past it in the four presses that took). Stopped quick, no skid on: a
+    // You: from the kick's press, and powering up, once you're near the spot (you_lock),
+    // not from half a meter (playtest 2026-11-29: you'd run on 20 px past it). Stopped quick, no skid on: a
     // run's speed halved a frame (it slid on 8 px more).
-    if ((pl_shot[i] && phase == PHASE_RALLY && (i == SIDE_YOU ? you_swing || you_planted : in_half(i))) || (phase == PHASE_TOSS && server == i)) {
+    if ((pl_shot[i] && phase == PHASE_RALLY && (i == SIDE_YOU ? you_lock() : in_half(i))) || (phase == PHASE_TOSS && server == i)) {
         dx = dy = 0;
         if (i == SIDE_YOU && !pl_auto[i]) {
             // (Shifts, toward 0: a signed division is a call.)

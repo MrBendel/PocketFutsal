@@ -78,9 +78,9 @@
 #define SHOT_POP 6   // B on the other side's ball: a control touch, up in front of you
 // Readying a strike plants you until it goes, and you can only ready one with the
 // ball coming your way (or loose in your half). Your meter fills only as you press
-// (YOU_TAP each press, the first too) and stays till the strike or SELECT; the CPU's
-// fills as it waits, and each tap adds more (up to TAP_MAX taps). A full meter on A
-// or B sets the ball on fire.
+// (FC_YOU_TAP, 11, each press, the first too: two flash, three fill it) and stays till
+// the strike or SELECT; the CPU's fills as it waits, and each tap adds more (up to
+// TAP_MAX taps). A full meter on A or B sets the ball on fire.
 #define CHARGE_MAX 32
 #define TAP_CHARGE 3
 #define TAP_MAX 5

@@ -27,11 +27,11 @@ function quiet(emu, x = 80) {
   return emu;
 }
 
-test('the middle levels are the old tuning: your 22 a frame, the CPU 20, fire met at 8 and 12', () => {
+test('the middle levels are the old tuning: your 22 a frame, the CPU 20, fire met at 19 and 12 (yours 8 till presses went 4 to 11)', () => {
   const emu = withStats();
   assert.equal(at(emu, 'pl_top', YOU, 'i8'), 22);
   assert.equal(at(emu, 'pl_top', CPU, 'i8'), 20);
-  assert.equal(at(emu, 'pl_fire_meet', YOU), 8);
+  assert.equal(at(emu, 'pl_fire_meet', YOU), 19);
   assert.equal(at(emu, 'pl_fire_meet', CPU), 12);
   assert.equal(emu.v('cpu_calm', 'i8'), 30);
 });
@@ -77,10 +77,10 @@ test('Control, the defensive stat: the charge that meets a ball on fire cleanly'
     emu.until((e) => at(e, 'pl_shots', YOU) > 0, 40, 'the touch');
     return emu.v('ball_pop') ? 'popped' : 'clean';
   };
-  assert.equal(meet(4, 6), 'popped', 'the middle: 8 to meet it');
-  assert.equal(meet(4, 8), 'clean');
-  assert.equal(meet(8, 6), 'clean', 'level 8: 4 is enough');
-  assert.equal(meet(1, 12), 'popped', 'level 1: it takes 14');
+  assert.equal(meet(4, 18), 'popped', 'the middle: 19 to meet it');
+  assert.equal(meet(4, 19), 'clean');
+  assert.equal(meet(8, 15), 'clean', 'level 8: 15 is enough');
+  assert.equal(meet(1, 24), 'popped', 'level 1: it takes 25');
   assert.equal(at(withStats({ control: [4, 8] }), 'pl_fire_meet', CPU), 8, "the CPU's too");
   assert.equal(withStats({ control: [4, 1] }).v('cpu_calm', 'i8'), 18, 'and it mishits under less pressure');
 });

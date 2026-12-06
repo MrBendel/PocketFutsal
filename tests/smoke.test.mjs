@@ -264,9 +264,7 @@ test('your meter fills only as you press (not waiting, not holding); full, the s
   emu.idle(12);
   assert.equal(at(emu, 'pl_charge', YOU), 2 * YOU_TAP, 'waiting adds nothing');
   emu.hold('A', 12);
-  assert.equal(at(emu, 'pl_charge', YOU), 3 * YOU_TAP, 'holding adds nothing after its press');
-  emu.idle(1).tap('A');
-  assert.equal(at(emu, 'pl_charge', YOU), 4 * YOU_TAP, 'each press adds');
+  assert.equal(at(emu, 'pl_charge', YOU), CHARGE_MAX, 'holding adds nothing after its press: three presses, full');
   for (let k = 0; k < 8; k++) emu.tap('A');
   assert.equal(at(emu, 'pl_charge', YOU), CHARGE_MAX, 'pressed full: no cap on presses');
   // RIGHT aims once the ball's in your half (before, it would run you).
@@ -548,6 +546,7 @@ test('a lob coming down to you: a flashing marker where to meet it; there and qu
   low.write8(low.symbols.addr('ball_lob'), 1);
   standAtMeet(low);
   low.tap('A').tap('A');
+  low.write8(low.symbols.addr('pl_charge') + YOU, YOU_TAP);  // (two presses are half a meter now: one's worth)
   low.until((e) => at(e, 'pl_shots', YOU) > 0 || e.v('goal_timer'), 120, 'the header');
   assert.equal(at(low, 'pl_last_move', YOU), MOVE_HEADER, 'less than half a meter: still out of the air');
   assert.equal(low.v('ball_power'), 0, 'a header, not a slam');
@@ -643,12 +642,12 @@ test('a slam by the button: A red, B blue (bending), both gold (faster; only a f
     emu.write8(emu.symbols.addr('ball_gold'), gold);
     standAtMeet(emu);
     emu.tap('A');
-    for (let k = 0; k < 5; k++) emu.tap('A');  // 24 of 32
+    emu.tap('A');  // 22 of 32
     emu.until((e) => at(e, 'pl_shots', YOU) > 0, 80, 'the touch');
     return emu.v('ball_pop');
   };
-  assert.equal(meetIt(0), 0, 'fire, three quarters: clean');
-  assert.equal(meetIt(1), 1, 'gold, three quarters: popped up');
+  assert.equal(meetIt(0), 0, 'fire, two thirds: clean');
+  assert.equal(meetIt(1), 1, 'gold, two thirds: popped up');
 });
 
 test('a drop shot coming to you shows where to meet it, after its bounce too', () => {
@@ -737,14 +736,14 @@ test('B then A is a drop shot (your second touch), just over the net and barely 
   assert.equal(emu.v('point_reason'), POINT_BOUNCE);
 });
 
-test('powering up, you are locked where you stand: a ball in reach, you return it', () => {
+test("powering up near where you'll meet it, you're run onto the spot and locked: a ball in reach, you return it", () => {
   const emu = quietRally();
   ballAt(emu, 92, 120, 0, 0, 30);  // 12 px across: in reach
-  emu.tap('A').tap('A').tap('A').tap('A');
-  const x = at(emu, 'pl_x', YOU, 'i16'), y = at(emu, 'pl_y', YOU, 'i16');
-  emu.hold('RIGHT', 8);
-  assert.equal(at(emu, 'pl_x', YOU, 'i16'), x, 'the d-pad aims, it does not move you');
-  assert.equal(at(emu, 'pl_y', YOU, 'i16'), y);
+  emu.tap('A').tap('A').tap('A');
+  emu.hold('LEFT', 12);  // (away from it)
+  const spot = at(emu, 'meet_x', YOU, 'i16');
+  assert.ok(Math.abs(px(at(emu, 'pl_x', YOU, 'i16')) - spot) <= 2, `on the spot (${spot}), the d-pad only aiming: ${px(at(emu, 'pl_x', YOU, 'i16'))}`);
+  assert.equal(at(emu, 'pl_aim', YOU), 0, 'aimed left');
   emu.until((e) => at(e, 'pl_shots', YOU) > 0, 80, 'the strike');
   assert.notEqual(at(emu, 'pl_last_move', YOU), MOVE_SLIDE, 'reached without a slide');
   assert.ok(emu.v('ball_vy', 'i16') < 0, 'returned');
@@ -1092,13 +1091,14 @@ test('running side to side costs you: a turn skids first', () => {
 });
 
 test('rushing the net: a ball over it high, mashed four times, is smashed down short, and the CPU can only pop it up', () => {
-  const shot = (youY, presses) => {
+  const shot = (youY, presses, charge) => {
     const emu = quietRally();
     placePlayer(emu, YOU, 78, youY);
     placePlayer(emu, CPU, 80, 30);
     ballAt(emu, 80, 70, 16, 0, 44);
     set16(emu, 'ball_vz', 8);
     for (let k = 0; k < presses; k++) emu.tap('A').idle(1);
+    if (charge !== undefined) emu.write8(emu.symbols.addr('pl_charge') + YOU, charge);
     emu.until((e) => at(e, 'pl_shots', YOU) > 0, 60, 'the strike');
     emu.idle(1);
     return emu;
@@ -1115,7 +1115,7 @@ test('rushing the net: a ball over it high, mashed four times, is smashed down s
   emu.write8(emu.symbols.addr('cpu_idle'), 0);
   emu.until((e) => at(e, 'pl_shots', CPU) > 0 || e.v('goal_timer'), 200, 'the CPU at it');
   if (!emu.v('goal_timer')) assert.equal(emu.v('ball_pop'), 1, 'only a full meter meets it clean: the CPU pops it up');
-  assert.ok(speed(shot(132, 2)) < 72, 'two presses: no smash');
+  assert.ok(speed(shot(132, 2, YOU_TAP)) < 72, "one press's worth: no smash");
   assert.ok(speed(shot(160, 4)) < 72, 'back from the net: no smash');
 });
 
@@ -1150,8 +1150,8 @@ test('cues: the ball coming and nothing queued, you blink; each press ticks, hal
   emu.tap('A');
   assert.equal(emu.v('go_cue'), 0, 'queued: no more cue');
   assert.equal(emu.v('sfx_last'), 10, 'a tick');
-  emu.tap('A').tap('A').tap('A');
-  assert.equal(at(emu, 'pl_charge', YOU), CHARGE_MAX / 2);
+  emu.tap('A');
+  assert.equal(at(emu, 'pl_charge', YOU), 2 * YOU_TAP, 'two presses: past half');
   assert.equal(emu.v('sfx_last'), 11, 'half: a slam is ready');
 });
 

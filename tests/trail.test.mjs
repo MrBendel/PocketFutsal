@@ -18,10 +18,10 @@ function driveWith(presses) {
 }
 
 test('an A drive struck flashing (half a meter) leaves a red trail, shorter than on fire; less, none', () => {
-  const half = driveWith(4);
+  const half = driveWith(2);  // (11 a press: two are past half)
   assert.equal(half.power, 0, 'not on fire');
   assert.equal(half.trail, 1, 'a red trail');
   assert.equal(half.len, 3, 'three dots');
-  const two = driveWith(2);
-  assert.equal(two.trail, 0, 'two presses (not flashing): none');
+  const one = driveWith(1);
+  assert.equal(one.trail, 0, 'one press (not flashing): none');
 });

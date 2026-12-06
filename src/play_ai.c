@@ -39,9 +39,11 @@ uint8_t ai_sp_t;     // the power slam: it presses this many frames out (0-7; wi
 // it reacts, how far off it reads where it'll meet the ball, how many presses it charges
 // with, how near it times the power slam coming. Bots only: nothing reads it in play.
 uint8_t ai_skill;
+extern uint8_t ball_flight, meet_flight[2];
 static const uint8_t skill_react[4] = {12, 22, 14, 8};     // frames, + 0-15 (strong: 0-7)
 static const uint8_t skill_misread[4] = {0, 15, 7, 3};     // px either way, across and in depth
-static const uint8_t skill_presses[4] = {1, 0, 1, 2};      // + 0-1 after the first
+static const uint8_t skill_presses[4] = {1, 0, 1, 1};      // after the first (+ 0-1, strong): a press is 11 of 32
+                                                            // now (was 4, {1, 0, 1, 2} + 0-1): two flash, half a meter; weak, a kick
 static const uint8_t skill_sp_mask[4] = {7, 15, 7, 3};     // the power slam's press, frames out
 static int16_t misread(void) {
     uint8_t e = skill_misread[ai_skill & 3];
@@ -74,7 +76,14 @@ void ai_input(void) BANKED {
             ai_tx = meet_x[SIDE_YOU] + misread();
             ai_ty = clamp16(meet_y[SIDE_YOU] + misread(), 140, 205);
         }
-        if (pl_shot[SIDE_YOU]) {
+        if (pl_shot[SIDE_YOU] == SHOT_POP) {
+            // A control touch queued: free to run, so on to where it'll meet it.
+            if (meet_flight[SIDE_YOU] == ball_flight) {
+                int16_t dx = meet_x[SIDE_YOU] - PX(pl_x[SIDE_YOU]), dy = meet_y[SIDE_YOU] - PX(pl_y[SIDE_YOU]);
+                if (dx > 3) pad = J_RIGHT; else if (dx < -3) pad = J_LEFT;
+                if (dy > 3) pad |= J_DOWN; else if (dy < -3) pad |= J_UP;
+            }
+        } else if (pl_shot[SIDE_YOU]) {
             pad = ai_aim;
             if (ai_presses && ai_next && !--ai_next && !ball_special) press = ai_btn, ai_presses--, ai_next = 8;
         } else if (loose_here(SIDE_YOU) && !pl_move_timer[SIDE_YOU] && !ball_special) {
@@ -90,7 +99,7 @@ void ai_input(void) BANKED {
                 if (!ball_special && ((abs16(dx) <= 4 && abs16(dy) <= 6) || abs16(PX(ball_y) - PX(pl_y[SIDE_YOU])) < 40)) {
                     pad = 0;
                     press = pl_power[SIDE_YOU] == POWER_MAX ? J_A | J_B : ai_btn;  // full: the power slam
-                    ai_presses = skill_presses[ai_skill & 3] + (rand() & 1);
+                    ai_presses = skill_presses[ai_skill & 3] + (ai_skill == 3 && (rand() & 1));
                     ai_next = 8;
                     ai_plan = 0;
                 }
@@ -101,3 +110,27 @@ void ai_input(void) BANKED {
     joy_pressed = press;
 }
 
+
+// Your lock, powering up (play.c's player_update, in this bank: play.c's is full).
+// Mario Tennis's way (playtest 2026-12-05: "it locks as soon as you get into
+// position"): from the second press you keep the d-pad till the spot you'll meet the
+// ball at (meet_x, meet_y: trace.c) is near, then you're run onto it and locked
+// there, the d-pad only aiming. Your kick's swing locks you where you are; with no
+// spot traced yet (or the ball going out), so does powering up; in the mini games,
+// powering up locks you at once, as before. 1: locked.
+extern uint8_t you_planted, you_swing, pl_auto[2];
+extern int8_t pl_wx[2], pl_wy[2];
+uint8_t you_lock(void) BANKED {
+    if (you_swing) return 1;
+    if (!you_planted || play_mode) return you_planted;  // (the mini games: locked from the press, as they were)
+    if (meet_flight[SIDE_YOU] != ball_flight || meet_out[SIDE_YOU] || !coming(SIDE_YOU)) return 1;
+    int16_t dx = meet_x[SIDE_YOU] - PX(pl_x[SIDE_YOU]), dy = meet_y[SIDE_YOU] - PX(pl_y[SIDE_YOU]);
+    if (abs16(dx) > LOCK_PULL_X || abs16(dy) > LOCK_PULL_Y) return 0;  // not there yet: run on
+    if (dx || dy) {
+        int8_t sp = pl_top[SIDE_YOU];
+        pl_wx[SIDE_YOU] = (int8_t)clamp16(dx << 2, -sp, sp);  // a quarter of the way (SUB) a frame, near
+        pl_wy[SIDE_YOU] = (int8_t)clamp16(dy << 2, -sp, sp);
+        pl_auto[SIDE_YOU] = 1;
+    }
+    return 1;
+}

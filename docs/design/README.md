@@ -453,7 +453,7 @@ give the serve; where they're silent, our calls are marked *(ours)*.
 
 The two touches give the game its set-up-and-attack move: reached unready, your first
 touch **controls** the ball up in front of you (not over the net); ready a strike as
-it comes down, and with four presses your second touch is a **slam**, on fire.
+it comes down, and with two presses your second touch is a **slam**, on fire.
 
 A banner along the bottom says how each point ended: NET!, OUT!, 2 BOUNCES!, 3 TOUCHES!, FAULT! (a serve
 that didn't go over, or didn't come down in its box), ACE! (the serve never touched; yours
@@ -583,11 +583,21 @@ slammed (the Captain Tsubasa feel).
   own half: no reaching over the net.
 - **The meter fills only as you press** (2026-11-22, from the playtest: "repeatedly
   pressing A should fill the gauge, not holding it, and it shouldn't go down"): each
-  press of A or B adds 4, the first too, as many as you like; waiting and holding add
+  press of A or B adds 11 (`FC_YOU_TAP`), the first too; waiting and holding add
   nothing, and it never drains or gives up. SELECT calls the strike off. The CPU's
   still fills as it waits (a step every 4 frames, and up to 5 taps of 3) and gives up
-  a strike held full for 90 frames. Meeting a ball on fire cleanly takes 8 (two
-  presses; the CPU 12); less, and it pops up off you.
+  a strike held full for 90 frames. Meeting a ball on fire cleanly takes 19 (two
+  presses, 15-25 by your Control; the CPU 12); less, and it pops up off you.
+- **Three presses, and the lock in position** (2026-12-05, playtest: "In Mario tennis
+  it feels like 2 taps, and it locks as soon as you get into position. Maybe we can do
+  3 taps"): a press was 4 of 32, eight to a full meter; now it's 11: two presses flash
+  (half a meter), three fill it, the ball on fire. Powering up no longer locks you
+  where you stand: you keep the d-pad till the spot you'll meet the ball at
+  (`meet_x`, `meet_y`) is within 24 px across and 16 in depth (`LOCK_PULL_X`,
+  `LOCK_PULL_Y`), then you're run onto it and locked there, the d-pad only aiming
+  (`you_lock` in play_ai.c). The kick's swing still locks you where you are, and with
+  no spot traced (or the ball going out) powering up locks you at once; so does the
+  mini games' power-up, as before.
 - **Aim** (2026-11-22, from the playtest: "it doesn't feel like I can control the
   ball", then "the reticle's left but the ball goes straight"): a direction from where
   you are. LEFT / RIGHT angle it as far across as a strike goes (half as far as down
@@ -645,7 +655,7 @@ slammed (the Captain Tsubasa feel).
 - **Slam spot** (2026-11-22, from the playtest: "you should be able to knock lobs out
   of the air"; Mario Tennis shows a flashing circle): a lob or a pop-up coming down over
   your half has a flashing marker where it drops to 26 px up. Get there (a charged slam
-  leaps up to 28 px across to it); met in the air with two presses (8; the CPU half a meter) it's a **slam**, on fire, deep; with less, a
+  leaps up to 28 px across to it); met in the air with two presses (16; the CPU half a meter) it's a **slam**, on fire, deep; with less, a
   header, still out of the air. A drop shot gets the marker too, off its bounce as well,
   and hops higher (about 11 px). The CPU taps hard against a ball on fire, so a slam can
   be met clean.
@@ -769,7 +779,7 @@ slammed (the Captain Tsubasa feel).
 - **The net smash** (2026-11-24, playtest: "when you rush the net you should be able to
   bicycle kick to knock the ball out of the air for a smash"): within NET_RUSH (30 px)
   of the net, a ball of the CPU's at NET_SMASH_Z (14 px) or higher, met with a slam's
-  charge (four presses), is a slam, leapt for as a lob is (SLAM_LEAP_X/FWD). Before,
+  charge (two presses), is a slam, leapt for as a lob is (SLAM_LEAP_X/FWD). Before,
   the same ball came back a header at 26-34 or a bicycle kick on fire at 60. The
   smash goes at your slam's 72, aimed NET_SMASH_LAND (36 px) past the net and driven
   down onto it (its own vz: fc_arc's net lift left it flat, landing 59 past), with
