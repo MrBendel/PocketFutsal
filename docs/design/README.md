@@ -31,9 +31,10 @@ wall games) keep the old pitch.
   screen. Both serves fit (yours exactly: the hair on row 0, your shadow to 142);
   both players a little behind their lines are a few rows more than 144, lost at the
   ends. So it hardly moves in a rally (the court between them all but fits), a lob
-  goes off the top as in Mario Tennis, and the scoreboard over the far stand is seen
-  only with the CPU right back. A new point cuts straight to the serve's framing
-  (`cam_snap`, set by serve_setup). At the far end it shows the roof and scoreboard, at the near end the
+  goes off the top as in Mario Tennis. So the scoreboard over the far stand is seen
+  after each point: in its second half (the score called) the camera goes up to it,
+  centred, its new score on it, as a broadcast does. A new point cuts straight back to
+  the serve's framing (`cam_snap`, set by serve_setup). At the far end it shows the roof and scoreboard, at the near end the
   barrier and the chair tops. The court and players (164 rows) don't fit the 144-row
   screen, so the far player is off the top when you're back at your line.
 - **VRAM (`tools/arena.mjs`):** only the columns the camera can show (3-28) are kept:

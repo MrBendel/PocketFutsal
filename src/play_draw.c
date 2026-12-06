@@ -279,6 +279,10 @@ void play_draw(void) BANKED {
     if (arena_on)
         t = ((int16_t)proj_y[PROJ_I(PX(pl_y[SIDE_CPU]))] - 21 + (int16_t)proj_y[PROJ_I(PX(pl_y[SIDE_YOU]))] + 6 - 144) >> 1;  // (the CPU's hair 21 rows over its feet, your shadow 6 under yours)
     else t = (int16_t)proj_y[PROJ_I(by)] - (bz >> 1) - 72;
+    // A point's second half (the score called): up to the scoreboard over the far stand,
+    // its new score on it, as a broadcast does; the serve's cut brings it back.
+    uint8_t board = arena_on && goal_timer && goal_timer < GOAL_FRAMES / 2;
+    if (board) t = 0;
     if (t < 0) t = 0;
     if (t > cam_max) t = cam_max;
     if (PM_FOLDED) cam_y = t = WALL_CAM;
@@ -302,7 +306,7 @@ void play_draw(void) BANKED {
     // the ball was drawn last frame (ball_hx: no projection's multiply here, on a strike's
     // frame the busiest).
     if (arena_on) {
-        int16_t d = (ball_hx - 8 - CENTER_X) >> 1;
+        int16_t d = board ? 0 : (ball_hx - 8 - CENTER_X) >> 1;  // (the board: the middle)
         if (d > ARENA_PAN) d = ARENA_PAN;
         if (d < -ARENA_PAN) d = -ARENA_PAN;
         if ((uint8_t)frame_count & 3) {

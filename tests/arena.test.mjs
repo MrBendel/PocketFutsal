@@ -286,3 +286,20 @@ test('as Mario Tennis\'s: a new point cuts straight to the serve; the camera fol
   hold(60, 60);
   assert.equal(e.v('cam_y'), ground, 'a lob 60 px up: no higher');
 });
+
+test('after a point the camera goes up to the scoreboard, the new score on it, then cuts back to the serve', () => {
+  const e = served(startGame());
+  for (let i = 0; i < 600 && !e.v('goal_timer'); i++) e.hold(i & 8 ? 'A' : '', 1);
+  assert.ok(e.v('goal_timer'), 'a point');
+  const players = e.v('cam_y');
+  assert.ok(players > 30, `on the players first: ${players}`);
+  e.until((ee) => ee.v('goal_timer') <= 10, 120, 'the point\'s end near');
+  assert.equal(e.v('cam_y'), 0, 'up at the board');
+  assert.equal(e.v('cam_dx', 'i16'), 0, 'in the middle');
+  const lit = (v, c) => { let n = 0; for (let i = 1; i < 16; i += 2) n += [...v[0x1000 + (e.snapshot().vram[0x1800 + 32 + 14] + c) * 16 + i].toString(2)].filter((b) => b === '1').length; return n; };
+  const v = e.snapshot().vram;
+  assert.equal(lit(v, 1) + lit(v, 3), (e.v('score') ? 8 : 12) + (e.read8(e.symbols.addr('score') + 1) ? 8 : 12), 'the new score: a 1 for the winner');
+  e.until((ee) => !ee.v('goal_timer'), 40, 'the next point');
+  e.idle(2);
+  assert.ok(e.v('cam_y') > 30, `back on the players at once: ${e.v('cam_y')}`);
+});
