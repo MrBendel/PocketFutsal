@@ -455,6 +455,21 @@ The two touches give the game its set-up-and-attack move: reached unready, your 
 touch **controls** the ball up in front of you (not over the net); ready a strike as
 it comes down, and with two presses your second touch is a **slam**, on fire.
 
+**The set is aimed** (2026-12-06, "anything we can do to differentiate from Mario Tennis
+that is unique to futnet play": tennis has one touch a side, futnet a set and an attack).
+The d-pad held as you press B places the set, and the attack off it follows from where it
+went (`pop_aim`, `pop_finish`, play_stats.c; tests/setup.test.mjs):
+
+| Held with B | The set | One press, as it comes down | Slammed (two presses) |
+|---|---|---|---|
+| nothing | up, a little ahead (as before) | a bicycle kick | the bicycle slam, deep |
+| DOWN | up and just behind you | a bicycle kick | the bicycle slam, deep |
+| UP | forward, down 22 px from the net: run in under it | a header | a **stamp**: steep, 30-40 px past the net, down in about 18 frames (the bicycle's 28) |
+| LEFT / RIGHT | 26 px out that way (kept 12 px in from the line) | a volley | a sharp angle (Control's `fc_wide` + 4): to the far line |
+
+The slam's pose is still the bicycle kick, whichever set (fc_strike_ball). The AI on your
+side presses B with whatever it's running toward held, so its sets vary.
+
 A banner along the bottom says how each point ended: NET!, OUT!, 2 BOUNCES!, 3 TOUCHES!, FAULT! (a serve
 that didn't go over, or didn't come down in its box), ACE! (the serve never touched; yours
 also big in the middle, like NICE!) or RETURN ACE! (the return never touched by the server),
