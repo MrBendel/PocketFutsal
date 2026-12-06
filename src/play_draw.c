@@ -270,13 +270,15 @@ static int16_t fold(int16_t y) {
 void play_draw(void) BANKED {
     // The camera: after the ball, a pixel or two a frame (at the wall, still).
     int16_t by = fold(PX(ball_y)), bz = PX(ball_z);
-    int16_t t = (int16_t)proj_y[PROJ_I(by)] - 72;
-    // On the arena (126 rows of court, 256 of map: the screen can't hold both ends)
-    // halfway between the ball's shadow and you, so you're always on the screen. The
-    // shadow, not the ball up in the air, as Mario Tennis's (2026-12-05): a lob doesn't
-    // pull it up.
-    if (arena_on) t = (t + (int16_t)proj_y[PROJ_I(PX(pl_y[SIDE_YOU]))] - 72) >> 1;
-    else t -= bz >> 1;
+    int16_t t;
+    // On the arena, both players: the CPU's head and your feet centred on the screen, as
+    // Mario Tennis keeps both in view (playtest 2026-12-05: "in Mario Tennis you can see
+    // yourself and your opponent on serve"). Both serves fit; both a little behind their
+    // lines are a few rows more than the screen's 144: those go at the ends. The ball
+    // up in a lob goes off the top, as there.
+    if (arena_on)
+        t = ((int16_t)proj_y[PROJ_I(PX(pl_y[SIDE_CPU]))] - 21 + (int16_t)proj_y[PROJ_I(PX(pl_y[SIDE_YOU]))] + 6 - 144) >> 1;  // (the CPU's hair 21 rows over its feet, your shadow 6 under yours)
+    else t = (int16_t)proj_y[PROJ_I(by)] - (bz >> 1) - 72;
     if (t < 0) t = 0;
     if (t > cam_max) t = cam_max;
     if (PM_FOLDED) cam_y = t = WALL_CAM;

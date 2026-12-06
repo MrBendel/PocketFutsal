@@ -25,9 +25,15 @@ wall games) keep the old pitch.
   Ours: x 48 (the courts' middle on the screen's) plus half the ball's way out from the
   middle, at most 24 either side (`ARENA_PAN`), 3 px every 4 frames, from where the ball
   was drawn last frame (no multiply on a strike's frame). The sprites and effects keep
-  unpanned x and draw less `cam_dx`. y halfway between the ball's shadow (a lob doesn't
-  pull it up) and you, 0 to 96: you're always on the screen. A new point cuts straight
-  to the serve's framing (`cam_snap`, set by serve_setup). At the far end it shows the roof and scoreboard, at the near end the
+  unpanned x and draw less `cam_dx`. Up and down it keeps both players in view
+  (playtest 2026-12-05: "in Mario Tennis you can see yourself and your opponent on
+  serve. In ours they're hidden"): the CPU's hair and your shadow centred on the
+  screen. Both serves fit (yours exactly: the hair on row 0, your shadow to 142);
+  both players a little behind their lines are a few rows more than 144, lost at the
+  ends. So it hardly moves in a rally (the court between them all but fits), a lob
+  goes off the top as in Mario Tennis, and the scoreboard over the far stand is seen
+  only with the CPU right back. A new point cuts straight to the serve's framing
+  (`cam_snap`, set by serve_setup). At the far end it shows the roof and scoreboard, at the near end the
   barrier and the chair tops. The court and players (164 rows) don't fit the 144-row
   screen, so the far player is off the top when you're back at your line.
 - **VRAM (`tools/arena.mjs`):** only the columns the camera can show (3-28) are kept:

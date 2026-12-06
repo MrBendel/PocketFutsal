@@ -81,12 +81,51 @@ test('the court\'s lines where the art has them: corners, the net\'s foot, on th
   void placePlayer; void placeBall;
 });
 
-test('the camera: the far end shows the scoreboard, the near end the barrier; you always on the screen', () => {
-  const e = served(startGame());
-  for (let f = 0; f < 90; f++) { placePlayer(e, YOU, 80, 0); placeBall(e, 80, 0); e.write8(e.symbols.addr('serve_timer'), 40); e.idle(1); }
-  assert.equal(e.v('cam_y'), 0, 'up at the top: the roof and the board');
-  for (let f = 0; f < 90; f++) { placePlayer(e, YOU, 80, 224); placeBall(e, 80, 224); e.write8(e.symbols.addr('serve_timer'), 40); e.idle(1); }
-  assert.equal(e.v('cam_y'), 96, 'down at the near end');
+/** The screen rows of the CPU's topmost drawn pixel and your bottommost (your shadow's
+ * included), from the sprites as they are: each 8x16 sprite's tiles in VRAM, its first or
+ * last row with a pixel in. A sprite off the screen is parked at 0: then from the
+ * projection, past the edge. */
+function bothOnScreen(e) {
+  const s = e.snapshot(), projY = (fy) => e.read8(e.symbols.addr('proj_y') + fy + 16), cam = e.v('cam_y');
+  const rows = (n) => {  // [first, last] screen rows with a pixel, or null
+    const y = s.oam[n * 4], t = s.oam[n * 4 + 2] & 0xfe, p = s.oam[n * 4 + 3];
+    if (!y) return null;
+    const base = (p & 8 ? 0x2000 : 0) + t * 16;
+    let first = -1, last = -1;
+    for (let r = 0; r < 16; r++) if (s.vram[base + r * 2] | s.vram[base + r * 2 + 1]) { if (first < 0) first = r; last = r; }
+    if (first < 0) return null;
+    return p & 0x40 ? [y - 16 + 15 - last, y - 16 + 15 - first] : [y - 16 + first, y - 16 + last];
+  };
+  const cpu = at(e, 'pl_oam', CPU);
+  let head = 999, feet = -999;
+  for (let k = 0; k < 4; k++) { const r = rows(cpu + k); if (r) head = Math.min(head, r[0]); }
+  for (const n of [at(e, 'pl_oam', YOU), at(e, 'pl_oam', YOU) + 1, at(e, 'pl_oam', YOU) + 2, at(e, 'pl_oam', YOU) + 3, 15, 16]) { const r = rows(n); if (r) feet = Math.max(feet, r[1]); }
+  if (head === 999) head = projY(at(e, 'pl_y', CPU, 'i16') >> 4) - 24 - cam;
+  if (feet === -999) feet = projY(at(e, 'pl_y', YOU, 'i16') >> 4) + 4 - cam;
+  return { head, feet };
+}
+
+test('both players in view on a serve, as in Mario Tennis: the CPU\'s head and your feet on the screen', () => {
+  // Yours: you behind your line, the CPU receiving (147 rows: a couple go at each end).
+  const e = startGame();
+  e.idle(20);
+  let b = bothOnScreen(e);
+  assert.ok(b.head >= 0 && b.feet <= 143, `your serve: the CPU's head at ${b.head}, your feet at ${b.feet}`);
+  // The CPU's: it behind its line, you receiving (139 rows: all of it).
+  let c;
+  for (let seed = 1; seed < 40; seed++) {
+    c = startGame(undefined, seed);
+    let ok = false;
+    for (let i = 0; i < 1500 && !ok; i++) {
+      c.hold(i % 40 < 3 ? 'A' : '', 1);
+      ok = c.v('server') === 1 && c.v('phase') === 0 && c.v('hud_mode') === 2;
+    }
+    if (ok) break;
+  }
+  assert.equal(c.v('server'), 1, 'the CPU serving');
+  c.idle(10);
+  b = bothOnScreen(c);
+  assert.ok(b.head >= 0 && b.feet <= 143, `the CPU's serve: its head at ${b.head}, your feet at ${b.feet}`);
 });
 
 test('the camera pans across after the ball, as Mario Tennis\'s: half its way out, a pixel a frame, the sprites with the court', () => {
@@ -116,20 +155,20 @@ test('the camera pans across after the ball, as Mario Tennis\'s: half its way ou
   matchGolden(e, 'arena-panned-right');
 });
 
-test('in a rally the camera keeps you on the screen, halfway between you and the ball', () => {
+test('in a rally the camera keeps both players on the screen', () => {
   const e = served(startGame());
   e.tap('A');
   e.until((ee) => ee.v('ball_vz', 'i16') <= 1, 60, 'the peak');
   e.tap('A');
-  const projY = (fy) => e.read8(e.symbols.addr('proj_y') + fy + 16);
   let frames = 0, lo = 255, hi = 0;
   for (; frames < 400 && !e.v('goal_timer'); frames++) {
     e.idle(1);
-    const cam = e.v('cam_y'), feet = projY(at(e, 'pl_y', YOU, 'i16') >> 4) - cam;
-    assert.ok(feet >= 32 && feet < 144, `your feet at ${feet} on the screen`);
+    const b = bothOnScreen(e), cam = e.v('cam_y');
+    // (Both a little behind their lines are more than the screen: a few rows at each end.)
+    assert.ok(b.head >= -6 && b.feet <= 150, `the CPU's head at ${b.head}, your feet at ${b.feet}`);
     lo = Math.min(lo, cam), hi = Math.max(hi, cam);
   }
-  assert.ok(frames > 60 && hi - lo > 20, `it moved, ${lo}-${hi}`);
+  assert.ok(frames > 60 && hi - lo >= 2, `it moved, ${lo}-${hi} (a little: the court between them all but fits)`);
 });
 
 test('a match on the arena keeps to the frame: points played out, the camera on the move, the scoreboard redrawn', () => {
