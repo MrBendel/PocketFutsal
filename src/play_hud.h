@@ -27,6 +27,14 @@
 #define OAM_NICE 35   // 5
 #define NICE_X 68     // the first letter's sprite x, y: 40 px wide, the screen's middle
 #define NICE_Y 82
+// On the arena (court_arena.c: all eight BG palettes its own) the faces are sprites
+// instead, in the players' palettes (the same skin, shirt and ink; colour 0 the box's
+// cream card, ARENA_CARD_TILE, through them): 8x16 columns, yours from sprite tile
+// 128, the CPU's 132 (VRAM bank 0's 0x8800 block: the old pitch's BG tiles, free with
+// the arena's ending at 121; bank 1's 248-255 are the ring's), in the trail's sprites
+// (it has none before a serve).
+#define S_FACE 128
+#define OAM_FACE 11   // 4: yours left, right; the CPU's
 // Background palettes for the faces (palettes.c).
 #define BG_PAL_FACE_YOU 2
 #define BG_PAL_FACE_CPU 3

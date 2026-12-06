@@ -17,8 +17,10 @@
   your side in `src/play_ai.c`: one file can't pass its 16 KB bank; the wall mini games run on
   it, `src/play_mini.c`, `play_mode`; each side's character, `src/play_chars.c`, picked on
   `src/select.c`); its state and the
-  court's measurements and perspective are in `src/game.h` (tools/tile-art.mjs draws the
-  court to match: change both together). `inspiration/` (gitignored) holds Mario Tennis
+  court's measurements and perspective are in `src/game.h`. The match is drawn on the arena
+  (`src/court_arena.c`, laid out in VRAM by `tools/arena.mjs` from
+  `artwork/courts/futnet-arena-v21/native`; its fit is `ARENA_*` in game.h); the mini games
+  on the match keep the old pitch (tools/tile-art.mjs draws it to match: change both together). `inspiration/` (gitignored) holds Mario Tennis
   sheets for proportions only: never copy from them.
 - Engine: GBDK-2020 4.5.0. Reference docs are in `docs/gbdk/` (start with `docs/gbdk/README.md`).
 - The user builds and tests with `npm run play` / `npm test` (Node 22+).

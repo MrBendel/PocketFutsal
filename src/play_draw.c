@@ -17,6 +17,7 @@
 #include "play_draw.h"
 #include "vfx.h"
 #include "proj.h"
+#include "court_arena.h"
 #include "state.h"
 #include "sprites.h"
 #include "play_mini.h"
@@ -250,7 +251,7 @@ uint8_t net_hidden;  // the far-half sprites put behind the net this frame (for 
 static void behind_net(uint8_t n, uint8_t count) {
     for (; count; count--, n++) {
         uint8_t y = shadow_OAM[n].y;
-        if (y && (uint8_t)(y + cam_y) >= NET_SPRITE_TOP) {
+        if (y && (uint8_t)(y + cam_y) >= NET_SPRITE_TOP && !arena_on) {
             shadow_OAM[n].prop |= S_PRIORITY;
             net_hidden++;
         }
@@ -268,8 +269,11 @@ void play_draw(void) BANKED {
     // The camera: after the ball, a pixel or two a frame (at the wall, still).
     int16_t by = fold(PX(ball_y)), bz = PX(ball_z);
     int16_t t = (int16_t)proj_y[PROJ_I(by)] - (bz >> 1) - 72;
+    // On the arena (126 rows of court, 256 of map: the screen can't hold both ends)
+    // halfway between the ball and you, so you're always on the screen.
+    if (arena_on) t = (t + (int16_t)proj_y[PROJ_I(PX(pl_y[SIDE_YOU]))] - 72) >> 1;
     if (t < 0) t = 0;
-    if (t > CAM_MAX) t = CAM_MAX;
+    if (t > cam_max) t = cam_max;
     if (PM_FOLDED) cam_y = t = WALL_CAM;
     if (cam_y + 1 < t) cam_y += 2;
     else if (cam_y < t) cam_y++;

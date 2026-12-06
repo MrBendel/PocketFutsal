@@ -1,0 +1,13 @@
+{
+  "width": 256,
+  "height": 256,
+  "courtNearWidth": 154,
+  "courtDepth": 126,
+  "uniqueTiles": 231,
+  "palettes": 8,
+  "extraObjectSprites": 0,
+  "status": "Native art and hypothetical camera study, not game integration",
+  "foreground": "Sponsor barrier raised from Y=240 to 216; fourteen rear-facing chair backs and a centered stepped aisle",
+  "sides": "Parallel neighboring courts with uninterrupted textured walkways; divider rails and their bright post dots removed",
+  "referee": "Authored 16x32 compact three-quarter referee and angled chair, at (216,94), facing left; art preview only."
+}

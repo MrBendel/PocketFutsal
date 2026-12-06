@@ -1,0 +1,100 @@
+{
+  "frame": {
+    "x": 112,
+    "y": 7,
+    "width": 32,
+    "height": 9
+  },
+  "digitsPerTeam": 2,
+  "slots": [
+    {
+      "team": "left",
+      "place": "tens",
+      "tileX": 14,
+      "tileY": 1,
+      "glyphX": 4,
+      "palette": 5,
+      "glyphY": 1,
+      "glyphWidth": 3,
+      "glyphHeight": 5,
+      "glyphColor": 2,
+      "baseRows": [
+        "01000000",
+        "01000000",
+        "01000000",
+        "01000000",
+        "01000000",
+        "01000000",
+        "01000000",
+        "01111111"
+      ]
+    },
+    {
+      "team": "left",
+      "place": "units",
+      "tileX": 15,
+      "tileY": 1,
+      "glyphX": 2,
+      "palette": 5,
+      "glyphY": 1,
+      "glyphWidth": 3,
+      "glyphHeight": 5,
+      "glyphColor": 2,
+      "baseRows": [
+        "00000000",
+        "00000000",
+        "00000000",
+        "00000000",
+        "00000000",
+        "00000000",
+        "00000000",
+        "11111111"
+      ]
+    },
+    {
+      "team": "right",
+      "place": "tens",
+      "tileX": 16,
+      "tileY": 1,
+      "glyphX": 2,
+      "palette": 5,
+      "glyphY": 1,
+      "glyphWidth": 3,
+      "glyphHeight": 5,
+      "glyphColor": 2,
+      "baseRows": [
+        "00000000",
+        "00000000",
+        "00000000",
+        "00000000",
+        "00000000",
+        "00000000",
+        "00000000",
+        "11111111"
+      ]
+    },
+    {
+      "team": "right",
+      "place": "units",
+      "tileX": 17,
+      "tileY": 1,
+      "glyphX": 1,
+      "palette": 5,
+      "glyphY": 1,
+      "glyphWidth": 3,
+      "glyphHeight": 5,
+      "glyphColor": 2,
+      "baseRows": [
+        "00000010",
+        "00000010",
+        "00000010",
+        "00000010",
+        "00000010",
+        "00000010",
+        "00000010",
+        "11111110"
+      ]
+    }
+  ],
+  "note": "Allocate four unique mutable BG tiles; compose glyphs over these bases to preserve frame pixels. Do not edit shared deduplicated blank tiles in place."
+}

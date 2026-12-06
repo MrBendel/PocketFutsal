@@ -1,0 +1,169 @@
+{
+  "width": 16,
+  "height": 32,
+  "tileOrigin": 0,
+  "paletteOrigin": 0,
+  "objectMode": "8x16",
+  "coordinateOrigin": "top-left, absolute offsets per object",
+  "frames": [
+    {
+      "name": "up",
+      "objects": [
+        {
+          "x": 0,
+          "y": 0,
+          "tile": 0,
+          "palette": 0
+        },
+        {
+          "x": 8,
+          "y": 0,
+          "tile": 2,
+          "palette": 0
+        },
+        {
+          "x": 0,
+          "y": 16,
+          "tile": 4,
+          "palette": 0
+        },
+        {
+          "x": 8,
+          "y": 16,
+          "tile": 6,
+          "palette": 0
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "tile": 8,
+          "palette": 1
+        },
+        {
+          "x": 8,
+          "y": 0,
+          "tile": 10,
+          "palette": 1
+        },
+        {
+          "x": 0,
+          "y": 16,
+          "tile": 12,
+          "palette": 1
+        },
+        {
+          "x": 8,
+          "y": 16,
+          "tile": 14,
+          "palette": 1
+        }
+      ]
+    },
+    {
+      "name": "straight",
+      "objects": [
+        {
+          "x": 0,
+          "y": 0,
+          "tile": 16,
+          "palette": 0
+        },
+        {
+          "x": 8,
+          "y": 0,
+          "tile": 18,
+          "palette": 0
+        },
+        {
+          "x": 0,
+          "y": 16,
+          "tile": 4,
+          "palette": 0
+        },
+        {
+          "x": 8,
+          "y": 16,
+          "tile": 6,
+          "palette": 0
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "tile": 8,
+          "palette": 1
+        },
+        {
+          "x": 8,
+          "y": 0,
+          "tile": 10,
+          "palette": 1
+        },
+        {
+          "x": 0,
+          "y": 16,
+          "tile": 12,
+          "palette": 1
+        },
+        {
+          "x": 8,
+          "y": 16,
+          "tile": 14,
+          "palette": 1
+        }
+      ]
+    },
+    {
+      "name": "down",
+      "objects": [
+        {
+          "x": 0,
+          "y": 0,
+          "tile": 20,
+          "palette": 0
+        },
+        {
+          "x": 8,
+          "y": 0,
+          "tile": 22,
+          "palette": 0
+        },
+        {
+          "x": 0,
+          "y": 16,
+          "tile": 4,
+          "palette": 0
+        },
+        {
+          "x": 8,
+          "y": 16,
+          "tile": 6,
+          "palette": 0
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "tile": 8,
+          "palette": 1
+        },
+        {
+          "x": 8,
+          "y": 0,
+          "tile": 10,
+          "palette": 1
+        },
+        {
+          "x": 0,
+          "y": 16,
+          "tile": 12,
+          "palette": 1
+        },
+        {
+          "x": 8,
+          "y": 16,
+          "tile": 14,
+          "palette": 1
+        }
+      ]
+    }
+  ]
+}

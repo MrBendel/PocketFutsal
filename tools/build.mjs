@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url';
 import { buildAssets, GEN_DIR } from './assets.mjs';
 import { buildFonts } from './fonts.mjs';
 import { prepareMusic } from './music.mjs';
+import { buildArena } from './arena.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -149,7 +150,7 @@ export function build({ clean = false, quiet = false } = {}) {
 
   // Generated sources (artwork -> tiles, fonts) live in build/gen/ and are never committed.
   buildFonts({ quiet });  // a header, included by src/text.c
-  const genSources = buildAssets({ quiet });
+  const genSources = [...buildAssets({ quiet }), ...buildArena({ quiet })];
   const music = prepareMusic();
   const sources = [...walk(srcDir, ['.c', '.s']), ...genSources, ...music.sources];
   if (!sources.length) throw new Error('no sources in src/');

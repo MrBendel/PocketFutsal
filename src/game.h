@@ -37,6 +37,13 @@
 #define PROJ_S0 111    // the width scale at the far line, /128 (128 at the near)
 #define MAP_H 168      // the background: 160 x 168, scrolled up and down
 #define CAM_MAX 24     // its scroll: MAP_H - the screen's 144 rows (no HUD row)
+// The match's court since arena-v21 (src/court_arena.c): the same formula, fitted
+// to the art: the far line on map row 71, the net's foot on 126, the near line on
+// 197 (K0 + K1 = 288 makes the court 126 rows deep; 3 K0 + K1 = 504, 55 to the net).
+#define ARENA_SY 71
+#define ARENA_K0 108
+#define ARENA_K1 180
+#define ARENA_CAM_MAX 96   // the scroll at the near end: the barrier and the chairs' tops under you (the 256-row map less the screen's 144 would be 112)
 
 // Sides. You (SIDE_YOU) play the near half.
 #define SIDE_YOU 0
@@ -137,7 +144,8 @@ extern uint8_t ball_landings; // bounces in the holder's half
 extern uint8_t ball_netted;   // it hit the net: dead
 extern uint8_t ball_serve;    // a serve, not yet over the net
 extern uint8_t paused;
-extern uint8_t cam_y;         // the background's scroll, 0 .. CAM_MAX
+extern uint8_t cam_y;         // the background's scroll, 0 .. cam_max
+extern uint8_t cam_max;       // CAM_MAX, or ARENA_CAM_MAX on the arena
 
 // --- the players, by side ---
 extern int16_t pl_x[2], pl_y[2];

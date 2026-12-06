@@ -397,14 +397,13 @@ test('a struck ball leaves a trail: red off A, blue off B, longer charged; it fa
 });
 
 test('no HUD in a rally: the score box (faces, points) before each serve, a banner for the call, the board in the court art', () => {
-  const BOARD_ROW = 2, BOARD_PTS = 7;
   const gauge = (e) => e.read8(0x8000 + 141 * 16 + 2);  // your shadow's lower tile, the bar's outline row: its columns
   const win = (e) => (e.read8(0xFF40) & 0x20 ? e.read8(0xFF4A) : -1);  // the window's line, or -1: off
-  const board = (e) => [0, 1, 3, 4].map((k) => e.read8(0x9800 + BOARD_ROW * 32 + BOARD_PTS + k) - 16);  // font: '0' is 16
+  const board = (e) => [0, 1].map((k) => at(e, 'arena_shown', k));  // the arena's scoreboard as drawn (tests/arena.test.mjs: its pixels)
   const emu = startGame();
   emu.idle(2);
   assert.equal(win(emu), 112, 'the box, four rows at the bottom, before the serve');
-  assert.deepEqual(board(emu), [0, 0, 0, 0], 'the board: 00-00');
+  assert.deepEqual(board(emu), [0, 0], 'the board: 0-0');
   served(emu).idle(2);
   assert.equal(win(emu), -1, 'the server may toss: gone (it was over them), the court has the whole screen');
   const rally = quietRally();
@@ -434,7 +433,7 @@ test('no HUD in a rally: the score box (faces, points) before each serve, a bann
   assert.equal(pointWithin(rally, 30), YOU);
   rally.idle(2);
   assert.equal(win(rally), 136, 'the call: one row');
-  assert.deepEqual(board(rally), [0, 1, 0, 0], 'the board: 01-00');
+  assert.deepEqual(board(rally), [1, 0], 'the board: 1-0');
   rally.until((e) => e.v('goal_timer') === 0, 400, 'the next serve').idle(3);
   assert.equal(win(rally), 112, 'the box again');
   rally.tap('START').idle(1);
@@ -1352,7 +1351,10 @@ test('screen: a power shot trail', () => {
   matchGolden(emu.idle(20), 'trail-power');
 });
 
-test('the net stands in front of what is behind it: a ball low in the far half, and the CPU at the net, go behind its mesh; a ball in front does not', () => {
+// On the arena nothing goes behind the net: the old pitch's court round the net was
+// colour 0, so a sprite behind the background showed through all but the net; the
+// arena's textured court isn't (play_draw.c behind_net).
+test('on the arena the net hides nothing: a ball low in the far half, and the CPU at the net, stay in front', () => {
   const look = (by, bz, cy) => {
     const emu = quietRally();
     for (let k = 0; k < 30; k++) {
@@ -1363,11 +1365,9 @@ test('the net stands in front of what is behind it: a ball low in the far half, 
     const prop = (n) => emu.read8(emu.symbols.addr('shadow_OAM') + 4 * n + 3);
     return { hidden: emu.v('net_hidden'), ball: prop(emu.v('ball_oam')) & 0x80 };
   };
-  const behind = look(104, 3, 40);
-  assert.ok(behind.ball, 'the ball behind the net: behind the background');
+  assert.equal(look(104, 3, 40).ball, 0, 'the ball low behind the net: in front of the background');
   assert.equal(look(118, 4, 40).ball, 0, 'in front of the net: in front');
-  assert.equal(look(60, 3, 40).hidden, 0, 'far back, clear of the net: nothing behind it');
-  assert.ok(look(60, 3, 106).hidden >= 2, 'the CPU at the net: its legs behind the mesh');
+  assert.equal(look(60, 3, 106).hidden, 0, 'the CPU at the net: in front too');
 });
 
 test('screen: a curve trail', () => {

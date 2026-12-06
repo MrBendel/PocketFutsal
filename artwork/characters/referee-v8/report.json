@@ -1,0 +1,10 @@
+{
+  "width": 16,
+  "height": 32,
+  "objectPalettes": 2,
+  "maximumObjects": 8,
+  "opaqueColors": 6,
+  "poses": 3,
+  "bodyFixed": true,
+  "status": "Native review asset, runtime optimization/integration pending"
+}

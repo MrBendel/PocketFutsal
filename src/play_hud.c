@@ -17,9 +17,11 @@
 #include "sfx.h"
 #include "league.h"
 #include "vfx.h"
+#include "court_arena.h"
 
 extern uint8_t note_timer, set_won, hud_pending;
 uint8_t hud_mode = 0xFF;      // the overlay showing (HUD_*; 0xFF: none yet)
+uint8_t faces_up;             // the box's faces showing, as sprites (on the arena)
 uint8_t board_shown[4];       // the board's points and sets as drawn (0xFF: redraw)
 uint8_t gauge_shown[4];       // each shadow tile's bar as drawn (yours: pixels filled, 0x80/0x81 armed; the CPU's: 0 none, 0x7F dark, 0xFF gold; 0xFE: redraw)
 static uint8_t gauge_buf[4][6];  // their bars: three rows of the shadow's lower tile
@@ -43,6 +45,10 @@ static void two_digits(uint8_t *t, uint8_t n) {
 
 // The board: [YOU 07-05 CPU] in a frame, SETS 1-0 on its top edge in a best of three.
 static void board_update(void) {
+    if (arena_on) {  // the arena's own board, over the far stand
+        arena_score(score[0], score[1]);
+        return;
+    }
     if (score[0] != board_shown[0] || score[1] != board_shown[1]) {
         board_shown[0] = score[0];
         board_shown[1] = score[1];
@@ -63,9 +69,15 @@ static void board_update(void) {
 }
 
 void hud_init(void) BANKED {
-    // Each side's own character's face (play_chars.c): yours at T_FACE, the CPU's 4 on.
-    banked_bkg_data(T_FACE, 4, portrait_tiles + ((uint16_t)(pl_char[SIDE_YOU] & 3) << 6), BANK(portrait));
-    banked_bkg_data(T_FACE + 4, 4, portrait_tiles + ((uint16_t)(pl_char[SIDE_CPU] & 3) << 6), BANK(portrait));
+    // Each side's own character's face (play_chars.c): yours at T_FACE, the CPU's 4 on
+    // (on the arena, sprites: S_FACE).
+    if (arena_on) {
+        banked_sprite_data(S_FACE, 4, portrait_tiles + ((uint16_t)(pl_char[SIDE_YOU] & 3) << 6), BANK(portrait));
+        banked_sprite_data(S_FACE + 4, 4, portrait_tiles + ((uint16_t)(pl_char[SIDE_CPU] & 3) << 6), BANK(portrait));
+    } else {
+        banked_bkg_data(T_FACE, 4, portrait_tiles + ((uint16_t)(pl_char[SIDE_YOU] & 3) << 6), BANK(portrait));
+        banked_bkg_data(T_FACE + 4, 4, portrait_tiles + ((uint16_t)(pl_char[SIDE_CPU] & 3) << 6), BANK(portrait));
+    }
     // The shadows (sprite tiles 16-19, set up by gfx_player_shadow_init) copied for
     // each player, their lower halves blank till a gauge is drawn in; the shadow
     // sprites pointed at the copies.
@@ -128,7 +140,7 @@ void hud_init(void) BANKED {
     meter_seen = meter_show = glow_flash = ready_spark = hint_timer = hint_done = was_special = 0;
     glow_level = 0xFF;
     // The board, in the UI's palette (not on the wall: the mini game's HUD row has the score).
-    if (!play_mode) {
+    if (!play_mode && !arena_on) {
         bkg_frame(BOARD_X, BOARD_Y, BOARD_W, 3);
         bkg_text(BOARD_X + 1, BOARD_Y + 1, "YOU");
         bkg_text(BOARD_X + 11, BOARD_Y + 1, "CPU");
@@ -138,6 +150,7 @@ void hud_init(void) BANKED {
         VBK_REG = 0;
     }
     for (uint8_t k = 0; k < 4; k++) board_shown[k] = 0xFF;
+    faces_up = 0;
     hud_mode = 0xFF;
 }
 
@@ -146,6 +159,7 @@ void hud_init(void) BANKED {
 static const uint8_t face_tiles[2][4] = {{T_FACE, T_FACE + 2, T_FACE + 1, T_FACE + 3},
                                           {T_FACE + 4, T_FACE + 6, T_FACE + 5, T_FACE + 7}};
 static void face_attrs(uint8_t you, uint8_t cpu) {
+    if (arena_on) return;  // (sprites there, over the card in the UI's palette)
     uint8_t a[4];
     VBK_REG = 1;
     a[0] = a[1] = a[2] = a[3] = you;
@@ -157,8 +171,9 @@ static void face_attrs(uint8_t you, uint8_t cpu) {
 
 // One player's rows in the box: the face, a > by the server, the name; under it the
 // sets won (a best of three) and the points.
+static const uint8_t card_tiles[4] = {ARENA_CARD_TILE, ARENA_CARD_TILE, ARENA_CARD_TILE, ARENA_CARD_TILE};
 static void box_player(uint8_t i, uint8_t y) {
-    set_win_tiles(0, y, 2, 2, face_tiles[i]);
+    set_win_tiles(0, y, 2, 2, arena_on ? card_tiles : face_tiles[i]);
     if (server == i) win_text(2, y, ">");
     win_text(3, y, i ? "CPU" : "YOU");
     if (match_sets > 1) win_number(3, y + 1, sets[i], 1, 0);
@@ -321,11 +336,29 @@ static void nice_update(void) {
     for (uint8_t g = 0; g < 5; g++, x += 8) move_sprite(OAM_NICE + g, w[g] == 0xFF ? 0 : x, w[g] == 0xFF ? 0 : y);
 }
 
+// The box's faces on the arena: placed every frame it shows (the trail's first frame
+// after a point clears its sprites once), hidden as it goes.
+static void faces_update(void) {
+    if (hud_mode == HUD_BOX) {
+        for (uint8_t k = 0; k < 4; k++) {
+            uint8_t n = OAM_FACE + k;
+            set_sprite_tile(n, S_FACE + (k << 1));
+            set_sprite_prop(n, k < 2 ? SPR_PAL_YOU : SPR_PAL_CPU);
+            move_sprite(n, 8 + (BOX_X << 3) + ((k & 1) << 3), 16 + ((SCREEN_TH - BOX_ROWS) << 3) + ((k >> 1) << 4));
+        }
+        faces_up = 1;
+    } else if (faces_up) {
+        for (uint8_t k = 0; k < 4; k++) move_sprite(OAM_FACE + k, 0, 0);
+        faces_up = 0;
+    }
+}
+
 void hud_update(uint8_t busy) BANKED {
     // The box goes once the server may toss (it's over them, serving from the right,
     // behind the baseline), and comes back for the next serve: on the frame after,
     // hud_pending, not on the serve's set-up, a full frame already.
     if (!paused && !goal_timer && !hud_pending && (phase == PHASE_SERVE && serve_timer) != (hud_mode == HUD_BOX)) hud_draw();
+    if (arena_on) faces_update();
     if (paused) return;
     if (!busy) meter_events();  // (a strike's busy frame: its sound and pips a frame on)
     if (nice_timer) nice_update();

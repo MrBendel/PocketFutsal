@@ -54,6 +54,7 @@
 #include "play_slam.h"
 #include "play_stats.h"
 #include "league.h"
+#include "court_arena.h"
 
 // Sprites: play_draw.c, but for the aim marker (drawn here, with aim_point).
 #define S_AIM 6     // the aim marker
@@ -179,6 +180,7 @@ uint8_t point_reason;
 uint8_t ball_landings;
 uint8_t paused;
 uint8_t cam_y;
+uint8_t cam_max;  // its scroll's bottom: CAM_MAX, or ARENA_CAM_MAX on the arena
 
 int16_t pl_x[2], pl_y[2];
 int8_t pl_vx[2], pl_vy[2];
@@ -1486,16 +1488,19 @@ static void ball_update(void) {
 
 // --- the scene ---
 void play_enter(void) BANKED {
+    arena_on = !play_mode;  // the match on the arena; the mini games keep the old pitch
+    cam_max = CAM_MAX;      // (arena_load: its own)
     palettes_play();
     gfx_ball_init(20);
     gfx_player_shadow_init(OAM_PLAYER_SHADOW);
     gfx_player_shadow_init(OAM_PLAYER_SHADOW + 2);
-    if (!PM_FOLDED) banked_bkg_data(SCENE_TILES, PITCH_TILE_COUNT, pitch_tiles, BANK(pitch));
+    if (!PM_FOLDED && !arena_on) banked_bkg_data(SCENE_TILES, PITCH_TILE_COUNT, pitch_tiles, BANK(pitch));
     banked_sprite_data(0, SPRITES_TILE_COUNT, sprites_tiles, BANK(sprites));
     vfx_load();
     play_draw_load();
     chars_load();  // each side its own character's (play_chars.c), their skin too
     if (PM_FOLDED) wall_load();
+    else if (arena_on) arena_load();  // (its palettes over palettes_play's, chars_load's skins left out)
     else load_pitch();
     hud_init();  // the score board in the court art, the faces, the gauges
     proj_init();
@@ -1512,7 +1517,7 @@ void play_enter(void) BANKED {
     paused = 0;
     winner = NOBODY;
     last_scorer = NOBODY;
-    cam_y = CAM_MAX;
+    cam_y = cam_max;
     // No HUD row: the window is play_hud.c's overlay, shown before each serve and
     // for a point's call, sprites free to draw over it.
     HIDE_WIN;

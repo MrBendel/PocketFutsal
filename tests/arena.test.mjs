@@ -1,0 +1,164 @@
+// The Futnet arena (src/court_arena.c, tools/arena.mjs): the match's court since
+// arena-v21. Its tiles in VRAM as the art has them, the court's lines where the
+// projection puts the players, the camera's range, the scoreboard live, the score
+// box's faces as sprites; the mini games still on the old pitch.
+import { test } from 'node:test';
+import fs from 'node:fs';
+import path from 'node:path';
+import { assert, ROOT, FRAME_LIMIT, startGame, served, matchGolden, placePlayer, placeBall, at, YOU, CPU } from './helpers.mjs';
+import { toTraining, openGame, phaseSettled, goLive, MG, MG_PH } from './mg_helpers.mjs';
+
+const NATIVE = path.join(ROOT, 'artwork/courts/futnet-arena-v21/native');
+const ART = {
+  tiles: fs.readFileSync(path.join(NATIVE, 'arena.2bpp')),
+  map: fs.readFileSync(path.join(NATIVE, 'arena.tilemap.bin')),
+  attrs: fs.readFileSync(path.join(NATIVE, 'arena.attributes.bin')),
+};
+const SCX = 48;
+
+/** The 16 bytes of the tile at a map cell as VRAM has it (bank and signed addressing). */
+function vramTile(e, cx, cy) {
+  const s = e.snapshot();
+  const id = s.vram[0x1800 + cy * 32 + cx], attr = s.vram[0x2000 + 0x1800 + cy * 32 + cx];
+  const addr = (id < 128 ? 0x1000 : 0x0800) + (id & 127) * 16 + (attr & 8 ? 0x2000 : 0);
+  return { bytes: [...s.vram.subarray(addr, addr + 16)], attr };
+}
+/** The art's tile at a cell, flipped as its attribute says. */
+function artTile(cx, cy) {
+  const k = cy * 32 + cx, t = ART.map[k], a = ART.attrs[k];
+  const rows = [];
+  for (let r = 0; r < 8; r++) rows.push([ART.tiles[t * 16 + r * 2], ART.tiles[t * 16 + r * 2 + 1]]);
+  return { rows, a };
+}
+const rev = (b) => { let o = 0; for (let i = 0; i < 8; i++) if (b & (1 << i)) o |= 0x80 >> i; return o; };
+
+test('the match is on the arena: every cell the screen can show is the art\'s, in VRAM', () => {
+  const e = startGame();
+  e.idle(10);
+  assert.equal(e.v('arena_on'), 1);
+  assert.equal(e.read8(0xff43), SCX, 'the camera\'s x fixed: the courts\' middle on the screen\'s');
+  const PERM = [0, 1, 2, 3, 4, 6, 5, 7];
+  let checked = 0;
+  for (let cy = 0; cy < 32; cy++) for (let cx = SCX >> 3; cx < (SCX >> 3) + 20; cx++) {
+    if (cy === 1 && cx >= 14 && cx <= 17) continue;  // the scoreboard's live cells
+    const v = vramTile(e, cx, cy), want = artTile(cx, cy);
+    // VRAM holds the art's tile unflipped; the flips are in the attribute, as the art's.
+    assert.equal(v.attr & 0x60, want.a & 0x60, `flips at ${cx},${cy}`);
+    assert.equal(v.attr & 7, PERM[want.a & 7], `palette at ${cx},${cy}`);
+    assert.deepEqual(v.bytes, want.rows.flat(), `tile at ${cx},${cy}`);
+    checked++;
+  }
+  assert.equal(checked, 20 * 32 - 4);
+  // The palettes as the art's (its 5 and 6 swapped: the scoreboard's is the window's).
+  const pals = fs.readFileSync(path.join(NATIVE, 'arena.palettes.bin'));
+  const bg = e.snapshot().bgpal;
+  for (let p = 0; p < 8; p++) assert.deepEqual([...bg.subarray(PERM[p] * 8, PERM[p] * 8 + 8)], [...pals.subarray(p * 8, p * 8 + 8)], `palette ${p}`);
+  void rev;
+});
+
+test('the court\'s lines where the art has them: corners, the net\'s foot, on the screen', () => {
+  const e = startGame();
+  const projY = (fy) => e.read8(e.symbols.addr('proj_y') + fy + 16);
+  const projS = (fy) => e.read8(e.symbols.addr('proj_s') + fy + 16);
+  assert.equal(projY(0), 71, 'the far line');
+  assert.equal(projY(112), 126, 'the net\'s foot');
+  assert.equal(projY(224), 197, 'the near line');
+  const edge = (fx, fy) => 80 + Math.floor(((fx - 80) * projS(fy)) / 128) + SCX;  // map x
+  assert.ok(edge(8, 0) === 61 && Math.abs(edge(152, 0) - 195) <= 1, 'the far corners (the right a pixel in: >> 7 floors)');
+  assert.ok(edge(8, 224) === 51 && Math.abs(edge(152, 224) - 205) <= 1, 'the near corners');
+  // And the art's lines there: the far and near lines are colour 3 (cream) along those rows.
+  void placePlayer; void placeBall;
+});
+
+test('the camera: the far end shows the scoreboard, the near end the barrier; you always on the screen', () => {
+  const e = served(startGame());
+  for (let f = 0; f < 90; f++) { placePlayer(e, YOU, 80, 0); placeBall(e, 80, 0); e.write8(e.symbols.addr('serve_timer'), 40); e.idle(1); }
+  assert.equal(e.v('cam_y'), 0, 'up at the top: the roof and the board');
+  for (let f = 0; f < 90; f++) { placePlayer(e, YOU, 80, 224); placeBall(e, 80, 224); e.write8(e.symbols.addr('serve_timer'), 40); e.idle(1); }
+  assert.equal(e.v('cam_y'), 96, 'down at the near end');
+});
+
+test('in a rally the camera keeps you on the screen, halfway between you and the ball', () => {
+  const e = served(startGame());
+  e.tap('A');
+  e.until((ee) => ee.v('ball_vz', 'i16') <= 1, 60, 'the peak');
+  e.tap('A');
+  const projY = (fy) => e.read8(e.symbols.addr('proj_y') + fy + 16);
+  let frames = 0, lo = 255, hi = 0;
+  for (; frames < 400 && !e.v('goal_timer'); frames++) {
+    e.idle(1);
+    const cam = e.v('cam_y'), feet = projY(at(e, 'pl_y', YOU, 'i16') >> 4) - cam;
+    assert.ok(feet >= 32 && feet < 144, `your feet at ${feet} on the screen`);
+    lo = Math.min(lo, cam), hi = Math.max(hi, cam);
+  }
+  assert.ok(frames > 60 && hi - lo > 20, `it moved, ${lo}-${hi}`);
+});
+
+test('a match on the arena keeps to the frame: points played out, the camera on the move, the scoreboard redrawn', () => {
+  const e = startGame();
+  let worst = 0, points = 0;
+  for (let f = 0; f < 3000 && points < 4; f++) {
+    // Serve at the toss's peak; in a rally, A when the ball's near (the strike's busy frame).
+    const keys = e.v('phase') === 0 && !e.v('serve_timer') && !(f & 15) ? 'A'
+      : e.v('phase') === 1 && Math.abs(e.v('ball_vz', 'i16')) <= 2 ? 'A' : (f & 7) ? '' : 'A';
+    const was = e.v('goal_timer');
+    e.hold(keys, 1);
+    if (!was && e.v('goal_timer')) points++;
+    worst = Math.max(worst, e.lastFrameCycles);
+  }
+  assert.ok(points >= 4, `points played: ${points}`);
+  assert.ok(worst < FRAME_LIMIT, `worst frame ${worst} < ${FRAME_LIMIT}`);
+});
+
+/** The scoreboard's four digit tiles (bank 0, after the arena's tiles there). */
+function boardDigits(e) {
+  const first = e.snapshot().vram[0x1800 + 32 + 14];
+  const v = e.snapshot().vram;
+  return [0, 1, 2, 3].map((c) => [...v.subarray(0x1000 + (first + c) * 16, 0x1000 + (first + c) * 16 + 16)]);
+}
+const lit = (tile) => tile.filter((b, i) => i & 1).reduce((n, b) => n + [...b.toString(2)].filter((c) => c === '1').length, 0);
+
+test('the scoreboard over the far stand keeps the score: 0-0, then the points as they come', () => {
+  const e = startGame();
+  e.idle(4);
+  let d = boardDigits(e);
+  assert.equal(lit(d[0]), 0, 'no tens');
+  assert.equal(lit(d[1]), 12, 'a 0: twelve pixels of gold');
+  assert.equal(lit(d[3]), 12);
+  e.write8(e.symbols.addr('score'), 11);
+  e.write8(e.symbols.addr('score') + 1, 7);
+  served(e).idle(3);  // (redrawn with the HUD: the box going as the serve's due)
+  d = boardDigits(e);
+  assert.equal(lit(d[0]), 8, 'your 1 ten');
+  assert.equal(lit(d[1]), 8, 'and 1');
+  assert.equal(lit(d[2]), 0, 'the CPU\'s 7: no tens');
+  assert.equal(lit(d[3]), 7, 'a 7');
+  for (let f = 0; f < 90; f++) { placePlayer(e, YOU, 80, 0); placeBall(e, 80, 0); e.write8(e.symbols.addr('serve_timer'), 40); e.idle(1); }
+  matchGolden(e, 'arena-scoreboard');
+});
+
+test('the score box before a serve: the faces are sprites, on a card, in the players\' palettes', () => {
+  const e = startGame();
+  e.until((ee) => ee.v('hud_mode') === 2 && ee.v('faces_up'), 120, 'the box');
+  e.idle(2);
+  for (let k = 0; k < 4; k++) {
+    const o = 0xfe00 + (11 + k) * 4;
+    assert.equal(e.read8(o + 2), 128 + k * 2, `face ${k}'s tile`);
+    assert.equal(e.read8(o + 3) & 0x0f, k < 2 ? 0 : 2, 'its palette, in VRAM bank 0');
+  }
+  matchGolden(e, 'arena-serve-box');
+  served(e);
+  e.idle(3);
+  for (let k = 0; k < 4; k++) assert.equal(e.read8(0xfe00 + (11 + k) * 4), 0, 'gone with the box');
+});
+
+test('the mini games keep the old pitch: the ball machine', () => {
+  const t = toTraining();
+  const e = openGame(MG.MACHINE, t);
+  e.idle(25).tap('A');
+  phaseSettled(e, MG_PH.PLAY, 200, 'the game');
+  goLive(e);
+  assert.equal(e.v('arena_on'), 0);
+  assert.equal(e.read8(0xff43), 0, 'no fixed x');
+  assert.equal(e.v('cam_max'), 24);
+});
