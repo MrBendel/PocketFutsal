@@ -247,13 +247,20 @@ int8_t draw_lift;
 // is color 0 too: a sprite whose top is there shows through all but the net. One
 // higher (the bands further back aren't color 0) stays in front: it's clear of the
 // net anyway (16 rows: its bottom above the tape at 70).
+// On the arena (playtest 2026-12-05: "sometimes the cpu hits a ball to the net and it
+// shows on top") the floor round the net is textured, colours 1-3, but the net's own
+// rows (palette 4) are colour 0 between the mesh and under the tape: a sprite whose
+// top is at the tape (map row 116) or lower shows through the holes, behind the mesh.
+// Higher, it stays in front, as the floor would hide it: a ball going over.
 #define NET_SPRITE_TOP (55 + 16)  // map row 55, as an OAM y plus the scroll
+#define ARENA_NET_TOP (116 + 16)  // the arena's tape, map row 116
+#define ARENA_NET_DROP 6          // px: a low ball's top this near over the tape drops to it
 #define NET_NEAR_D 84             // depth: a far player this near the net may reach it
 uint8_t net_hidden;  // the far-half sprites put behind the net this frame (for the tests)
 static void behind_net(uint8_t n, uint8_t count) {
     for (; count; count--, n++) {
         uint8_t y = shadow_OAM[n].y;
-        if (y && (uint8_t)(y + cam_y) >= NET_SPRITE_TOP && !arena_on) {
+        if (y && (arena_on ? (uint16_t)y + cam_y >= ARENA_NET_TOP : (uint8_t)(y + cam_y) >= NET_SPRITE_TOP)) {
             shadow_OAM[n].prop |= S_PRIORITY;
             net_hidden++;
         }
@@ -419,6 +426,13 @@ void play_draw(void) BANKED {
     net_hidden = 0;
     shadow_OAM[OAM_PLAYER_SHADOW + 2].prop = shadow_OAM[OAM_PLAYER_SHADOW + 3].prop = SPR_PAL_UI;
     if (by < HALFWAY && !PM_FOLDED) {
+        // On the arena, a ball lower than the net with its top just over the tape (in
+        // the net, or bouncing just behind it) drops into the mesh band, a few px, to
+        // be seen through the holes, not lose its top to the floor (behind_net).
+        if (arena_on && bz < NET_H) {
+            uint8_t t = ARENA_NET_TOP - cam_y;  // its top at the tape
+            if ((uint8_t)(t - shadow_OAM[OAM_BALL].y) <= ARENA_NET_DROP) shadow_OAM[OAM_BALL].y = t;
+        }
         behind_net(OAM_BALL, 1);
         behind_net(OAM_SHADOW, 1);
     }

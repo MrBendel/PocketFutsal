@@ -1353,10 +1353,12 @@ test('screen: a power shot trail', () => {
   matchGolden(emu.idle(20), 'trail-power');
 });
 
-// On the arena nothing goes behind the net: the old pitch's court round the net was
-// colour 0, so a sprite behind the background showed through all but the net; the
-// arena's textured court isn't (play_draw.c behind_net).
-test('on the arena the net hides nothing: a ball low in the far half, and the CPU at the net, stay in front', () => {
+// On the arena the floor round the net is textured (colours 1-3), but the net's own rows
+// are colour 0 between the mesh and under the tape: a far-half sprite from the tape down
+// goes behind the background, seen through the holes, and a low ball just over the tape
+// drops into it (playtest 2026-12-05: "sometimes the cpu hits a ball to the net and it
+// shows on top"; play_draw.c behind_net).
+test('on the arena a ball in the net from the far side is behind the mesh; over it, or in front of the net, in front', () => {
   const look = (by, bz, cy) => {
     const emu = quietRally();
     for (let k = 0; k < 30; k++) {
@@ -1364,12 +1366,21 @@ test('on the arena the net hides nothing: a ball low in the far half, and the CP
       placePlayer(emu, CPU, 80, cy);
       emu.idle(1);
     }
-    const prop = (n) => emu.read8(emu.symbols.addr('shadow_OAM') + 4 * n + 3);
-    return { hidden: emu.v('net_hidden'), ball: prop(emu.v('ball_oam')) & 0x80 };
+    const oam = (n, k) => emu.read8(emu.symbols.addr('shadow_OAM') + 4 * n + k);
+    const b = emu.v('ball_oam');
+    const body = b === 8 ? 4 : 5;
+    const bodyHidden = [0, 1, 2, 3].some((k) => oam(body + k, 0) && (oam(body + k, 3) & 0x80));
+    return { hidden: emu.v('net_hidden'), bodyHidden, ball: oam(b, 3) & 0x80, top: oam(b, 0) - 16 + emu.v('cam_y') };
   };
-  assert.equal(look(104, 3, 40).ball, 0, 'the ball low behind the net: in front of the background');
+  for (const [by, bz] of [[110, 6], [106, 3], [102, 0]]) {
+    const l = look(by, bz, 40);
+    assert.equal(l.ball, 0x80, `a ball at ${by}, ${bz} px up, in the net: behind the background`);
+    assert.equal(l.top, 116, 'in the mesh band, its top at the tape');
+  }
+  assert.equal(look(104, 14, 40).ball, 0, 'over the net: in front');
+  assert.equal(look(60, 3, 40).ball, 0, 'far back: in front (the floor would hide it)');
   assert.equal(look(118, 4, 40).ball, 0, 'in front of the net: in front');
-  assert.equal(look(60, 3, 106).hidden, 0, 'the CPU at the net: in front too');
+  assert.equal(look(60, 3, 106).bodyHidden, false, 'the CPU at the net: its body in front (its shadow, in the net band, behind)');
 });
 
 test('screen: a curve trail', () => {
