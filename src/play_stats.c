@@ -2,6 +2,7 @@
 // The players' stats turned into the match's numbers, once as it starts (out of
 // play.c's bank, full). The levels and what they move: play.c's "the players' stats".
 #include <gb/gb.h>
+#include <rand.h>
 #include "game.h"
 #include "play_stats.h"
 
@@ -83,4 +84,89 @@ void stats_apply(void) BANKED {
     // easy to beat): steadier under fire, and set for it with less meter.
     cpu_calm += cpu_calm_pace[fn_pace > 2 ? 2 : fn_pace];
     pl_fire_meet[SIDE_CPU] -= cpu_meet_pace[fn_pace > 2 ? 2 : fn_pace];
+}
+
+// --- A point's start (serve_setup's, out of play.c's bank) ---
+extern int8_t pl_vx[2], pl_vy[2];
+extern uint8_t pl_skid[2], pl_move[2], pl_move_timer[2], pl_beaten[2], pl_face[2], pl_side[2];
+extern uint8_t rally_n, rally_heat, rally_meet, ball_finisher;
+extern uint8_t server_hits, serve_kick, cpu_nice, ball_ace, serve_true, ball_serve, ball_landings, ball_netted;
+extern uint8_t meet_flight[2], ball_flight;
+
+void serve_place(uint8_t side) BANKED {
+    server = side;
+    cam_snap = 1;
+    ball_special = 0;
+    phase = PHASE_SERVE;
+    for (uint8_t i = 0; i < 2; i++) {
+        pl_vx[i] = pl_vy[i] = 0;
+        pl_skid[i] = 0;
+        pl_move[i] = pl_move_timer[i] = 0;
+        pl_beaten[i] = 0;
+    }
+    rally_n = rally_heat = rally_meet = ball_finisher = server_hits = 0;
+    serve_box = serve_nice = serve_kick = cpu_nice = ball_ace = serve_true = 0;
+    // From the right with their own score even (yours, on the screen; the CPU's, the
+    // left), behind the baseline, near the middle line (clear of the score box, bottom
+    // right); the receiver across from them, in the box it's to come down in.
+    serve_right = (score[side] & 1) ^ (side == SIDE_YOU);
+    int16_t sx = serve_right ? CENTER_X + 16 : CENTER_X - 16, rx = serve_right ? CENTER_X - 32 : CENTER_X + 32;
+    if (side == SIDE_YOU) {
+        pl_x[SIDE_YOU] = TO_SUB(sx);
+        pl_y[SIDE_YOU] = TO_SUB(COURT_NEAR + SERVE_BACK);
+        pl_x[SIDE_CPU] = TO_SUB(rx);
+        pl_y[SIDE_CPU] = TO_SUB(HOME_CPU);
+    } else {
+        pl_x[SIDE_YOU] = TO_SUB(rx);
+        pl_y[SIDE_YOU] = TO_SUB(COURT_NEAR - 24);
+        pl_x[SIDE_CPU] = TO_SUB(sx - 8 + (rand() & 15));
+        pl_y[SIDE_CPU] = TO_SUB(COURT_FAR - SERVE_BACK);
+    }
+    pl_face[SIDE_YOU] = pl_face[SIDE_CPU] = serve_right;  // facing across, into the box
+    pl_side[0] = pl_side[1] = 0;
+    ball_z = ball_vx = ball_vy = ball_vz = 0;
+    last_touch = holder = side;
+    touches = ball_landings = ball_netted = ball_serve = 0;
+    meet_flight[0] = meet_flight[1] = ball_flight - 1;  // no trace of this point yet
+    serve_timer = SERVE_FRAMES;
+}
+
+// --- The set-up touch (2026-12-06: "anything we can do to differentiate from Mario
+// Tennis that is unique to futnet play": the two touches as a set and an attack, the
+// set placed for the attack you want) ---
+uint8_t pop_way;
+uint8_t pop_set;
+#define POP_T 74          // a control touch's frames in the air (CONTROL_LIFT)
+#define POP_FWD_Y (HALFWAY + 22)  // set forward: down this close to the net
+#define POP_SIDE_X 26     // px out to the side
+#define POP_BACK_VY 4     // set back: 18 px behind you
+
+void pop_aim(uint8_t i) BANKED {
+    int16_t bx = PX(ball_x), by = PX(ball_y);
+    uint8_t w = i == SIDE_YOU ? pop_way : 0;
+    ball_vx = 0;
+    ball_vy = i == SIDE_YOU ? -2 : 2;  // 74 frames: 9 px ahead, still in reach
+    ball_vz = CONTROL_LIFT;
+    pop_set = POP_UP;
+    if (w & J_UP) {
+        // Forward: on to the net, for you to run in under it (once a touch: a division).
+        pop_set = POP_FWD;
+        if (by > POP_FWD_Y + 8) ball_vy = -(int16_t)(((uint16_t)(by - POP_FWD_Y) << 4) / POP_T);
+    } else if (w & J_DOWN) {
+        pop_set = POP_BACK;
+        ball_vy = POP_BACK_VY;
+    } else if (w & (J_LEFT | J_RIGHT)) {
+        pop_set = POP_SIDE;
+        int16_t tx = bx + (w & J_LEFT ? -POP_SIDE_X : POP_SIDE_X);
+        if (tx < COURT_X0 + 12) tx = COURT_X0 + 12;
+        if (tx > COURT_X1 - 12) tx = COURT_X1 - 12;
+        ball_vx = (int16_t)(((tx - bx) << 4) / POP_T);
+    }
+}
+
+// The attack off your own set, in the air (not on the ground: a kick).
+uint8_t pop_finish(uint8_t move) BANKED {
+    if (pop_set == POP_FWD) return move;  // a header or a volley, as high as it is: a stamp (play.c)
+    if (pop_set == POP_SIDE) return MOVE_VOLLEY;
+    return MOVE_BICYCLE;
 }

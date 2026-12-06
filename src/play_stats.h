@@ -19,4 +19,24 @@ extern int8_t pl_recover[2];  // Speed: frames still after a strike (+), or its 
 extern uint8_t pl_lag[2];     // frames left still, recovering from a strike
 void stats_apply(void) BANKED;
 
+// (Shared with play.c.)
+#define SERVE_FRAMES 50
+#define SERVE_BACK 8      // px: the server stands this far behind the baseline
+#define HOME_CPU 24       // the CPU's depth, waiting
+#define CONTROL_LIFT 28   // a control touch: about 32 px up, 74 frames
+void serve_place(uint8_t side) BANKED;  // a point's start: everyone in place
+
+// The set-up touch (B on the other side's ball), aimed by the d-pad held as you press:
+// none or DOWN, up and just behind you (the bicycle kick); UP, forward to the net (a
+// stamp, down steep and short); LEFT or RIGHT, out to that side (a volley, sharp).
+#define POP_UP 0
+#define POP_FWD 1
+#define POP_BACK 2
+#define POP_SIDE 3
+#define POP_WIDE 4        // the side volley's extra angle (fc_wide, eighths)
+extern uint8_t pop_way;   // the d-pad as you pressed B
+extern uint8_t pop_set;   // the last control touch's (POP_*)
+void pop_aim(uint8_t i) BANKED;
+uint8_t pop_finish(uint8_t move) BANKED;
+
 #endif

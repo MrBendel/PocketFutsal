@@ -141,17 +141,13 @@ int8_t cpu_calm;          // PRESSURE_FREE by the CPU's Control
 #define DOWN_FRAMES 40    // knocked down by a ball on fire
 #define TOSS_LIFT 27      // the serve's toss: about 30 px up
 #define TOSS_STRIKE 20    // px: struck when it falls back to this
-#define SERVE_FRAMES 50
-#define SERVE_BACK 8      // px: the server stands this far behind the baseline
 #define SERVE_IN 4        // px: a serve's aim kept this far (and Control's) inside its box's lines
 #define NICE_VZ 4         // the serve's kick at the toss's peak (|vz| this or less, ~11 frames): on fire
 #define BALL_R 3          // px: the ball's radius on the court
-#define HOME_CPU 24       // the CPU's depth, waiting
 #define CPU_PLANT 96      // px: the CPU readies when the ball's this close and it's in place
 #define CPU_START 8       // its meter as it readies
 #define CPU_LATE 40       // px: and this close, in place or not
 #define CPU_REREAD 16     // px: planted, its spot moved this far in depth: it unreadies and runs
-#define CONTROL_LIFT 28   // a control touch: about 32 px up, 74 frames
 #define CONTROL_FRAMES 8  // its pose: then you can ready your second touch
 
 uint16_t game_seed;
@@ -373,43 +369,9 @@ uint8_t pl_beaten[2];
 extern uint8_t rally_n, rally_heat, rally_meet, ball_finisher;  // (below: what ends rallies)
 
 static void serve_setup(uint8_t side) {
-    server = side;
-    cam_snap = 1;
-    ball_special = 0;
-    phase = PHASE_SERVE;
-    for (uint8_t i = 0; i < 2; i++) {
-        pl_vx[i] = pl_vy[i] = 0;
-        pl_skid[i] = 0;
-        unready(i);
-        pl_move[i] = pl_move_timer[i] = 0;
-        pl_beaten[i] = 0;
-    }
-    rally_n = rally_heat = rally_meet = ball_finisher = server_hits = 0;
-    serve_box = serve_nice = serve_kick = cpu_nice = ball_ace = serve_true = 0;
-    // From the right with their own score even (yours, on the screen; the CPU's, the
-    // left), behind the baseline, near the middle line (clear of the score box, bottom
-    // right); the receiver across from them, in the box it's to come down in.
-    serve_right = (score[side] & 1) ^ (side == SIDE_YOU);
-    int16_t sx = serve_right ? CENTER_X + 16 : CENTER_X - 16, rx = serve_right ? CENTER_X - 32 : CENTER_X + 32;
-    if (side == SIDE_YOU) {
-        pl_x[SIDE_YOU] = TO_SUB(sx);
-        pl_y[SIDE_YOU] = TO_SUB(COURT_NEAR + SERVE_BACK);
-        pl_x[SIDE_CPU] = TO_SUB(rx);
-        pl_y[SIDE_CPU] = TO_SUB(HOME_CPU);
-    } else {
-        pl_x[SIDE_YOU] = TO_SUB(rx);
-        pl_y[SIDE_YOU] = TO_SUB(COURT_NEAR - 24);
-        pl_x[SIDE_CPU] = TO_SUB(sx - 8 + (rand() & 15));
-        pl_y[SIDE_CPU] = TO_SUB(COURT_FAR - SERVE_BACK);
-    }
-    pl_face[SIDE_YOU] = pl_face[SIDE_CPU] = serve_right;  // facing across, into the box
-    pl_side[0] = pl_side[1] = 0;
-    ball_z = ball_vx = ball_vy = ball_vz = 0;
+    for (uint8_t i = 0; i < 2; i++) unready(i);
+    serve_place(side);  // the rest (play_stats.c: this bank's full)
     ball_plain();
-    last_touch = holder = side;
-    touches = ball_landings = ball_netted = ball_serve = 0;
-    meet_flight[0] = meet_flight[1] = ball_flight - 1;  // no trace of this point yet
-    serve_timer = SERVE_FRAMES;
     note(SERVE_FRAMES);
 }
 
@@ -710,7 +672,12 @@ static void strike(uint8_t i, uint8_t move) {
     uint8_t special = pl_special[i] && phase == PHASE_RALLY;
     // Off your own pop, in the air: a bicycle kick (playtest 2026-11-30: "if you
     // successfully pop the ball on your side (B), you should be able to bicycle kick it").
-    if (was_pop && last_touch == i && move != MOVE_KICK) move = MOVE_BICYCLE;
+    // Set forward (UP on the pop), it's a stamp at the net; out to the side, a volley
+    // at a sharp angle (pop_finish, play_stats.c).
+    if (was_pop && last_touch == i && move != MOVE_KICK) {
+        move = pop_finish(move);
+        if (pop_set == POP_FWD) smash = 1, was_pop = 0;
+    }
     if (special) {
         // The power slam: gold, at SPECIAL_SPEED, deep (a bicycle kick, whatever the height).
         pl_shot[i] = kind = SHOT_GOLD;
@@ -728,7 +695,7 @@ static void strike(uint8_t i, uint8_t move) {
         frames = BICYCLE_FRAMES;
     } else if (move == MOVE_HEADER) frames = KICK_FRAMES + 4;
     else if (move == MOVE_BICYCLE) frames = BICYCLE_FRAMES;
-    fc_wide = pl_wide[i];  // Control: how sharp an angle it takes
+    fc_wide = pl_wide[i] + (move == MOVE_VOLLEY && was_pop && last_touch == i ? POP_WIDE : 0);  // Control: how sharp an angle it takes
     // Rally heat: a drive (on fire or not) goes faster, a 64th a point (a fifth at most),
     // in its launch, arced to land where it was aimed; and the striker's Power, serves
     // too. (A curve, a lob, a drop shot: their arcs and bends are timed; left be:
@@ -822,9 +789,7 @@ static void control(uint8_t i) {
     struck(i, MOVE_CONTROL, CONTROL_FRAMES);
     if (i == SIDE_YOU) seen(SEEN_CONTROL);
     ball_plain();
-    ball_vx = 0;
-    ball_vy = last_touch == SIDE_YOU ? -2 : 2;  // 74 frames: 9 px ahead, still in reach
-    ball_vz = CONTROL_LIFT;
+    pop_aim(i);  // up in front of you, or where you set it (play_stats.c)
     ball_pop = 1;
     sfx_play(SFX_TOUCH);
     if (!play_mode) hoop_on[i] = 2;  // a clean pop: a ring for the attack off it (play_rings.c)
@@ -1645,6 +1610,7 @@ void play_update(void) BANKED {
             // ball and A attack"). Queued till it comes, you free to run to it; a curve's
             // B on your own pop coming down (the branch below, last_touch yours).
             pl_shot[SIDE_YOU] = SHOT_POP;
+            pop_way = joy;  // where it's set: the d-pad held as you press
         } else if (phase == PHASE_RALLY && !pl_move_timer[SIDE_YOU]) {
             ready(SIDE_YOU, b);  // the kick (or the first press of a power-up)
             you_first = b;
