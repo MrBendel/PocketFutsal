@@ -663,12 +663,7 @@ static void strike(uint8_t i, uint8_t move) {
     uint8_t good = pl_move[i] == MOVE_SLIDE || ball_power || ball_gold;
     aim_point(i);
     uint8_t aim = aim_way;
-    uint8_t c = pl_charge[i], kind = pl_shot[i], frames = KICK_FRAMES;
-    uint8_t scuff = c < SCUFF && phase == PHASE_RALLY;
-    int16_t land = scuff ? other_y(i, -10) : aim_land;
     uint8_t smash = at_net(i) && ball_z >= TO_SUB(NET_SMASH_Z);  // at the net, out of the air
-    uint8_t slam = move != MOVE_KICK && (was_pop || was_lob || smash) && c >= (i == SIDE_YOU ? SLAM_CHARGE : CHARGE_MAX / 2);
-    uint8_t special = pl_special[i] && phase == PHASE_RALLY;
     // Off your own pop, in the air: a bicycle kick (playtest 2026-11-30: "if you
     // successfully pop the ball on your side (B), you should be able to bicycle kick it").
     // Set forward (UP on the pop), it's a stamp at the net; out to the side, a volley
@@ -677,6 +672,11 @@ static void strike(uint8_t i, uint8_t move) {
         move = pop_finish(move);
         if (pop_set == POP_FWD) smash = 1, was_pop = 0;
     }
+    uint8_t c = pl_charge[i], kind = pl_shot[i], frames = KICK_FRAMES;
+    uint8_t scuff = c < SCUFF && phase == PHASE_RALLY;
+    int16_t land = scuff ? other_y(i, -10) : aim_land;
+    uint8_t slam = move != MOVE_KICK && (was_pop || was_lob || smash) && c >= (i == SIDE_YOU ? SLAM_CHARGE : CHARGE_MAX / 2);
+    uint8_t special = pl_special[i] && phase == PHASE_RALLY;
     if (special) {
         // The power slam: gold, at SPECIAL_SPEED, deep (a bicycle kick, whatever the height).
         pl_shot[i] = kind = SHOT_GOLD;

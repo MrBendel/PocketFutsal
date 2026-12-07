@@ -175,7 +175,13 @@ void pop_aim(uint8_t i) BANKED {
 }
 
 // The attack off your own set, in the air (not on the ground: a kick).
+// The CPU's attack off its own set goes at a drive's pace (playtest 2026-12-06: "the
+// CPU shots all seem to die too quickly for me to respond"): its meter, filling as the
+// set hung, made it a slam on fire nearly every time, one you meet only with a full
+// meter, standing. Kept under half: no slam, no fire; the set's placement is the threat.
+#define CPU_SET_CHARGE (CHARGE_MAX / 2 - 1)
 uint8_t pop_finish(uint8_t move) BANKED {
+    if (last_touch == SIDE_CPU && pl_charge[SIDE_CPU] > CPU_SET_CHARGE) pl_charge[SIDE_CPU] = CPU_SET_CHARGE;
     if (pop_set == POP_FWD) return move;  // a header or a volley, as high as it is: a stamp (play.c)
     if (pop_set == POP_SIDE) return MOVE_VOLLEY;
     return MOVE_BICYCLE;

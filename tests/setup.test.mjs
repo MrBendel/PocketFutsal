@@ -92,7 +92,7 @@ function cpuSets(youX, youY, pace = 2) {
       emu.idle(1);
       if (at(emu, 'pl_shots', CPU) > n) {
         n = at(emu, 'pl_shots', CPU);
-        hits.push({ move: at(emu, 'pl_last_move', CPU), vx: emu.v('ball_vx', 'i16'), vy: emu.v('ball_vy', 'i16'), smash: emu.v('ball_smash'), slam: emu.v('ball_slammed'), f });
+        hits.push({ power: emu.v('ball_power'), move: at(emu, 'pl_last_move', CPU), vx: emu.v('ball_vx', 'i16'), vy: emu.v('ball_vy', 'i16'), smash: emu.v('ball_smash'), slam: emu.v('ball_slammed'), f });
       }
       if (hits.length >= 2 && emu.v('ball_z', 'i16') <= 0) land = { x: emu.v('ball_x', 'i16') >> 4, y: emu.v('ball_y', 'i16') >> 4, f };
     }
@@ -101,16 +101,19 @@ function cpuSets(youX, youY, pace = 2) {
   assert.fail('the CPU never set');
 }
 
-test('the CPU sets too: you back, it sets forward and stamps it short; you wide, out to the side and angled away; else up, a bicycle kick', () => {
+// Its attack off the set goes at a drive's pace, not a slam on fire (playtest 2026-12-06:
+// "the CPU shots all seem to die too quickly for me to respond").
+test("the CPU sets too: you back, it sets forward and heads it short; you wide, out to the side and angled away; else up, a bicycle kick; none on fire", () => {
   const deep = cpuSets(80, 205), wide = cpuSets(130, 170), mid = cpuSets(80, 165);
   for (const [name, r] of Object.entries({ deep, wide, mid })) {
     assert.equal(r.hits[0].move, MOVE_CONTROL, `${name}: a set first`);
-    assert.ok(r.hits.length >= 2 && r.hits[1].slam, `${name}: then a slam off it`);
+    assert.ok(r.hits.length >= 2 && !r.hits[1].slam && !r.hits[1].power, `${name}: then a strike off it, not a slam on fire`);
+    assert.ok(r.land.f - r.hits[1].f >= 40, `${name}: time to get there (${r.land.f - r.hits[1].f} frames)`);
     assert.ok(r.land && r.land.y > 112 && r.land.y <= 224 && r.land.x >= 8 && r.land.x <= 152, `${name}: in your half (${JSON.stringify(r.land)})`);
   }
   assert.ok(deep.hits[0].vy > 2, 'you back: set forward');
-  assert.ok(deep.hits[1].smash && deep.land.y < 150, `a stamp, short (${deep.land.y})`);
+  assert.ok(deep.hits[1].move === MOVE_HEADER && deep.land.y < 150, `headed short (${deep.land.y})`);
   assert.ok(wide.hits[0].vx !== 0, 'you wide: set out to the side');
   assert.ok(wide.land.x < 60, `angled away from you (${wide.land.x})`);
-  assert.ok(mid.hits[0].vx === 0 && mid.hits[0].vy === 2 && !mid.hits[1].smash, 'else up in front: the bicycle kick');
+  assert.ok(mid.hits[0].vx === 0 && mid.hits[0].vy === 2 && mid.hits[1].move === MOVE_BICYCLE, 'else up in front: the bicycle kick');
 });

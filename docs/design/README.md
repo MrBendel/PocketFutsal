@@ -475,9 +475,12 @@ on its first touch of a plain ball of yours (not on fire, gold, a slam, a drop s
 one of your flashing strikes, which it lobs or drops when you're caught: `cpu_pick`), 1, 2
 or 3 times in 8 by the difficulty (`cpu_set_pace`, `cpu_ready` in play_stats.c), it
 sets instead of striking, placed for the attack your place invites: you 44 px or less off
-your baseline, forward for the stamp; you 28 px or more off the middle, out to the side
+your baseline, forward, headed short; you 28 px or more off the middle, out to the side
 for the angle (to where it aims); else up for the bicycle kick. It chases its set as a
-loose ball and slams it. Bot matches at level 4 (3 seeds), sets on against off: within the
+loose ball and strikes it at a drive's pace, its meter held under half (`pop_finish`):
+slammed, its meter full from the wait, it came on fire nearly every time, down in 14-25
+frames and met only with a full meter, standing (playtest: "the CPU shots all seem to die
+too quickly for me to respond"); the set's placement is the threat. Bot matches at level 4 (3 seeds), sets on against off: within the
 noise (Normal 48% / 48% for the average bot, 49% / 55% strong; Expert 41% / 35%, 44% / 46%).
 
 A banner along the bottom says how each point ended: NET!, OUT!, 2 BOUNCES!, 3 TOUCHES!, FAULT! (a serve
