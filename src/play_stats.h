@@ -36,7 +36,11 @@ void serve_place(uint8_t side) BANKED;  // a point's start: everyone in place
 #define POP_WIDE 4        // the side volley's extra angle (fc_wide, eighths)
 extern uint8_t pop_way;   // the d-pad as you pressed B
 extern uint8_t pop_set;   // the last control touch's (POP_*)
+extern uint8_t cpu_pop_way;  // the CPU's set (J_* as yours: UP toward the net)
+extern uint8_t cpu_sets;     // its sets this match (tests)
 void pop_aim(uint8_t i) BANKED;
+#define CPU_START 8       // the CPU's meter as it readies
+void cpu_ready(void) BANKED;  // the CPU readies a strike, or a set
 uint8_t pop_finish(uint8_t move) BANKED;
 
 #endif

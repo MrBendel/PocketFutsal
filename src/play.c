@@ -145,7 +145,6 @@ int8_t cpu_calm;          // PRESSURE_FREE by the CPU's Control
 #define NICE_VZ 4         // the serve's kick at the toss's peak (|vz| this or less, ~11 frames): on fire
 #define BALL_R 3          // px: the ball's radius on the court
 #define CPU_PLANT 96      // px: the CPU readies when the ball's this close and it's in place
-#define CPU_START 8       // its meter as it readies
 #define CPU_LATE 40       // px: and this close, in place or not
 #define CPU_REREAD 16     // px: planted, its spot moved this far in depth: it unreadies and runs
 #define CONTROL_FRAMES 8  // its pose: then you can ready your second touch
@@ -1157,23 +1156,7 @@ static void want_predict(uint8_t i) {
 // --- the CPU ---
 // Pick a strike: a lob over you if you're up near halfway, a drop shot if you're
 // back on your line, else a curve one time in four, else power.
-static void cpu_ready(void) {
-    uint8_t r = rand();
-    cpu_depth = (r >> 4) & 3;
-    if (cpu_depth == 3) cpu_depth = 1;
-    uint8_t k = cpu_pick(r);  // (play_ai.c) bit 0: B first; bit 1: the other after (a lob, a drop shot)
-    ready(SIDE_CPU, k & 1);
-    if (k & 2) ready(SIDE_CPU, !(k & 1));
-    // Readied as it gets there (locked, as you are), not as the ball sets off: two
-    // of your presses' worth to start (with less it netted half its strikes).
-    if (pl_charge[SIDE_CPU] < CPU_START) pl_charge[SIDE_CPU] = CPU_START;
-    // Its power meter full: the power slam, one time in two as it readies.
-    if (pl_power[SIDE_CPU] == POWER_MAX && (r & 0x80)) {
-        pl_power[SIDE_CPU] = 0;
-        pl_special[SIDE_CPU] = 1;
-        pl_charge[SIDE_CPU] = CHARGE_MAX;
-    }
-}
+// (cpu_ready: play_stats.c, out of this bank, full.)
 
 // The CPU: get across to where the ball's coming, plant in time, tap now and
 // then, aim away from you. It slides by the same rules as you.

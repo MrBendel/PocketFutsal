@@ -5,6 +5,7 @@
 #include <rand.h>
 #include "game.h"
 #include "play_stats.h"
+#include "futnet_core.h"
 
 extern uint8_t cpu_straight;
 extern int8_t pl_top[2], pl_rise[2], pl_pace[2], cpu_calm;
@@ -141,20 +142,29 @@ uint8_t pop_set;
 #define POP_SIDE_X 26     // px out to the side
 #define POP_BACK_VY 4     // set back: 18 px behind you
 
+uint8_t cpu_pop_way;
+uint8_t cpu_sets;
+
 void pop_aim(uint8_t i) BANKED {
     int16_t bx = PX(ball_x), by = PX(ball_y);
-    uint8_t w = i == SIDE_YOU ? pop_way : 0;
+    // Whoever's: yours from the d-pad, the CPU's from its choice (cpu_ready). Used once:
+    // a control touch met unready, after, goes up in front (as it was).
+    uint8_t w;
+    if (i == SIDE_YOU) w = pop_way, pop_way = 0;
+    else w = cpu_pop_way, cpu_pop_way = 0;
+    int8_t fwd = i == SIDE_YOU ? -1 : 1;  // toward the net
     ball_vx = 0;
-    ball_vy = i == SIDE_YOU ? -2 : 2;  // 74 frames: 9 px ahead, still in reach
+    ball_vy = fwd * 2;  // 74 frames: 9 px ahead, still in reach
     ball_vz = CONTROL_LIFT;
     pop_set = POP_UP;
     if (w & J_UP) {
-        // Forward: on to the net, for you to run in under it (once a touch: a division).
+        // Forward: on to the net, to run in under it (once a touch: a division).
         pop_set = POP_FWD;
-        if (by > POP_FWD_Y + 8) ball_vy = -(int16_t)(((uint16_t)(by - POP_FWD_Y) << 4) / POP_T);
+        int16_t d = i == SIDE_YOU ? by - POP_FWD_Y : (HALFWAY - (POP_FWD_Y - HALFWAY)) - by;
+        if (d > 8) ball_vy = fwd * (int16_t)(((uint16_t)d << 4) / POP_T);
     } else if (w & J_DOWN) {
         pop_set = POP_BACK;
-        ball_vy = POP_BACK_VY;
+        ball_vy = -fwd * POP_BACK_VY;
     } else if (w & (J_LEFT | J_RIGHT)) {
         pop_set = POP_SIDE;
         int16_t tx = bx + (w & J_LEFT ? -POP_SIDE_X : POP_SIDE_X);
@@ -169,4 +179,50 @@ uint8_t pop_finish(uint8_t move) BANKED {
     if (pop_set == POP_FWD) return move;  // a header or a volley, as high as it is: a stamp (play.c)
     if (pop_set == POP_SIDE) return MOVE_VOLLEY;
     return MOVE_BICYCLE;
+}
+
+// --- The CPU readies (out of play.c's bank): a strike, or now and then on its first
+// touch a set (2026-12-06: "shouldn't we add setting the ball to the CPU's arsenal"),
+// placed for the attack your place invites: you back, forward for the stamp; you wide,
+// out to the side for the angle; else up for the bicycle kick. ---
+extern uint8_t cpu_depth, cpu_aim, ball_finisher, ball_drop;
+
+uint8_t cpu_pick(uint8_t r) BANKED;
+// Eighths of its first touches set, by the difficulty (Casual, Normal, Expert).
+static const uint8_t cpu_set_pace[3] = { 1, 2, 3 };
+#define SET_DEEP (COURT_NEAR - 44)  // you this deep or more: the stamp
+#define SET_WIDE 28                 // px off the middle: the side volley
+
+static void cpu_strike(uint8_t b) {
+    fc_ready(SIDE_CPU, b, meet_slam[SIDE_CPU] && (ball_lob || ball_pop));
+}
+
+void cpu_ready(void) BANKED {
+    uint8_t r = rand();
+    if (last_touch == SIDE_YOU && !ball_trail && !ball_power && !ball_gold && !ball_special && !ball_finisher &&
+        !ball_drop && !pl_special[SIDE_CPU] && (rand() & 7) < cpu_set_pace[fn_pace]) {
+        int16_t yx = PX(pl_x[SIDE_YOU]) - CENTER_X;
+        uint8_t w = 0;
+        if (PX(pl_y[SIDE_YOU]) >= SET_DEEP) w = J_UP;
+        else if (yx > SET_WIDE || yx < -SET_WIDE) w = cpu_aim == 0 ? J_RIGHT : J_LEFT;  // across its body, to the way it aims
+        pl_shot[SIDE_CPU] = SHOT_POP;
+        pl_charge[SIDE_CPU] = CPU_START;
+        cpu_pop_way = w;
+        if (cpu_sets < 255) cpu_sets++;
+        return;
+    }
+    cpu_depth = (r >> 4) & 3;
+    if (cpu_depth == 3) cpu_depth = 1;
+    uint8_t k = cpu_pick(r);  // (play_ai.c) bit 0: B first; bit 1: the other after (a lob, a drop shot)
+    cpu_strike(k & 1);
+    if (k & 2) cpu_strike(!(k & 1));
+    // Readied as it gets there (locked, as you are), not as the ball sets off: two
+    // of your presses' worth to start (with less it netted half its strikes).
+    if (pl_charge[SIDE_CPU] < CPU_START) pl_charge[SIDE_CPU] = CPU_START;
+    // Its power meter full: the power slam, one time in two as it readies.
+    if (pl_power[SIDE_CPU] == POWER_MAX && (r & 0x80)) {
+        pl_power[SIDE_CPU] = 0;
+        pl_special[SIDE_CPU] = 1;
+        pl_charge[SIDE_CPU] = CHARGE_MAX;
+    }
 }

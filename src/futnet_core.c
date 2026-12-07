@@ -207,8 +207,11 @@ static uint8_t net_lift(void) {
         // Only if it'd land out lifted at its pace (the CPU's power slam, from its
         // baseline, comes down well in: slowed, it floated, a lob).
         int16_t z0 = ball_z;
-        uint16_t t = 0;
-        do t++; while (t < 160 && z0 + ball_vz * (int16_t)t > (int16_t)((3 * t * (t + 1)) >> 3));
+        // Its height t frames on, z0 + vz t - 3 t (t + 1) / 8, by sums: no multiplies a
+        // frame (multiplied, 160 frames of them, 3 lifts, a frame ran over: 134k cycles).
+        uint16_t t = 0, q = 0;  // q: 3 t (t + 1) / 2, the drop in quarters of a SUB
+        int16_t h = z0;
+        do { t++; h += ball_vz; q += 3 * t; } while (t < 160 && h > (int16_t)(q >> 2));
         int16_t ly = PX(ball_y) + (int16_t)((t * (uint16_t)vy) >> 4) * (ball_vy < 0 ? -1 : 1);
         if (ly >= COURT_FAR && ly <= COURT_NEAR) return 0;
         uint16_t t0 = (uint16_t)arc_t, t1 = t0 + (uint16_t)((((ball_vz - vz0) << 3) + 2) / 3);

@@ -470,6 +470,16 @@ went (`pop_aim`, `pop_finish`, play_stats.c; tests/setup.test.mjs):
 The slam's pose is still the bicycle kick, whichever set (fc_strike_ball). The AI on your
 side presses B with whatever it's running toward held, so its sets vary.
 
+**The CPU sets too** (2026-12-06, "shouldn't we add setting the ball to the CPU's arsenal"):
+on its first touch of a plain ball of yours (not on fire, gold, a slam, a drop shot, nor
+one of your flashing strikes, which it lobs or drops when you're caught: `cpu_pick`), 1, 2
+or 3 times in 8 by the difficulty (`cpu_set_pace`, `cpu_ready` in play_stats.c), it
+sets instead of striking, placed for the attack your place invites: you 44 px or less off
+your baseline, forward for the stamp; you 28 px or more off the middle, out to the side
+for the angle (to where it aims); else up for the bicycle kick. It chases its set as a
+loose ball and slams it. Bot matches at level 4 (3 seeds), sets on against off: within the
+noise (Normal 48% / 48% for the average bot, 49% / 55% strong; Expert 41% / 35%, 44% / 46%).
+
 A banner along the bottom says how each point ended: NET!, OUT!, 2 BOUNCES!, 3 TOUCHES!, FAULT! (a serve
 that didn't go over, or didn't come down in its box), ACE! (the serve never touched; yours
 also big in the middle, like NICE!) or RETURN ACE! (the return never touched by the server),

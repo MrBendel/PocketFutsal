@@ -68,3 +68,49 @@ test('slammed (two presses), the set forward is a stamp, down steep and short; t
   assert.ok(left.land.x >= 8 && left.land.x <= 152 && right.land.x >= 8 && right.land.x <= 152, 'in');
   assert.ok(Math.abs(left.land.x - right.land.x) > 100, `the side sets, angled to the lines (${left.land.x}, ${right.land.x})`);
 });
+
+/** Your ball going over to the CPU, you at (x, y); the CPU's touches, until it sets (tries a few). */
+function cpuSets(youX, youY, pace = 2) {
+  for (let wait = 1; wait < 40; wait++) {
+    const emu = served(startGame());
+    emu.write8(emu.symbols.addr('fn_pace'), pace);
+    emu.idle(wait);  // (another roll of the dice)
+    emu.write8(emu.symbols.addr('phase'), PHASE_RALLY);
+    emu.write8(emu.symbols.addr('last_touch'), YOU);
+    emu.write8(emu.symbols.addr('holder'), YOU);
+    emu.write8(emu.symbols.addr('cpu_sets'), 0);
+    placePlayer(emu, CPU, 80, 40);
+    placePlayer(emu, YOU, youX, youY);
+    placeBall(emu, 80, 110);
+    set16(emu, 'ball_z', 16 * 8);
+    set16(emu, 'ball_vy', -20);
+    set16(emu, 'ball_vx', 0);
+    emu.write8(emu.symbols.addr('ball_flight'), emu.v('ball_flight') + 1);
+    const hits = [];
+    let n = 0, land = null;
+    for (let f = 0; f < 160 && land === null; f++) {
+      emu.idle(1);
+      if (at(emu, 'pl_shots', CPU) > n) {
+        n = at(emu, 'pl_shots', CPU);
+        hits.push({ move: at(emu, 'pl_last_move', CPU), vx: emu.v('ball_vx', 'i16'), vy: emu.v('ball_vy', 'i16'), smash: emu.v('ball_smash'), slam: emu.v('ball_slammed'), f });
+      }
+      if (hits.length >= 2 && emu.v('ball_z', 'i16') <= 0) land = { x: emu.v('ball_x', 'i16') >> 4, y: emu.v('ball_y', 'i16') >> 4, f };
+    }
+    if (emu.v('cpu_sets')) return { hits, land };
+  }
+  assert.fail('the CPU never set');
+}
+
+test('the CPU sets too: you back, it sets forward and stamps it short; you wide, out to the side and angled away; else up, a bicycle kick', () => {
+  const deep = cpuSets(80, 205), wide = cpuSets(130, 170), mid = cpuSets(80, 165);
+  for (const [name, r] of Object.entries({ deep, wide, mid })) {
+    assert.equal(r.hits[0].move, MOVE_CONTROL, `${name}: a set first`);
+    assert.ok(r.hits.length >= 2 && r.hits[1].slam, `${name}: then a slam off it`);
+    assert.ok(r.land && r.land.y > 112 && r.land.y <= 224 && r.land.x >= 8 && r.land.x <= 152, `${name}: in your half (${JSON.stringify(r.land)})`);
+  }
+  assert.ok(deep.hits[0].vy > 2, 'you back: set forward');
+  assert.ok(deep.hits[1].smash && deep.land.y < 150, `a stamp, short (${deep.land.y})`);
+  assert.ok(wide.hits[0].vx !== 0, 'you wide: set out to the side');
+  assert.ok(wide.land.x < 60, `angled away from you (${wide.land.x})`);
+  assert.ok(mid.hits[0].vx === 0 && mid.hits[0].vy === 2 && !mid.hits[1].smash, 'else up in front: the bicycle kick');
+});
