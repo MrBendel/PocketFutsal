@@ -472,8 +472,8 @@ side presses B with whatever it's running toward held, so its sets vary.
 
 **The CPU sets too** (2026-12-06, "shouldn't we add setting the ball to the CPU's arsenal"):
 on its first touch of a plain ball of yours (not on fire, gold, a slam, a drop shot, nor
-one of your flashing strikes, which it lobs or drops when you're caught: `cpu_pick`), 1, 2
-or 3 times in 8 by the difficulty (`cpu_set_pace`, `cpu_ready` in play_stats.c), it
+one of your flashing strikes, which it lobs or drops when you're caught: `cpu_pick`), 1, 1
+or 2 times in 8 by the difficulty (`cpu_set_pace`, `cpu_ready` in play_stats.c), it
 sets instead of striking, placed for the attack your place invites: you 44 px or less off
 your baseline, forward, headed short; you 28 px or more off the middle, out to the side
 for the angle (to where it aims); else up for the bicycle kick. It chases its set as a
@@ -482,6 +482,21 @@ slammed, its meter full from the wait, it came on fire nearly every time, down i
 frames and met only with a full meter, standing (playtest: "the CPU shots all seem to die
 too quickly for me to respond"); the set's placement is the threat. Bot matches at level 4 (3 seeds), sets on against off: within the
 noise (Normal 48% / 48% for the average bot, 49% / 55% strong; Expert 41% / 35%, 44% / 46%).
+
+**A learning curve** (2026-12-06, at level 4: "4 is now about how hard expert should get...
+we need a bit more of a learning curve or I'll fear we'll alienate players"): every
+difficulty moved down a step (play_stats.c, `stats_apply`). Expert is what Normal was:
+the CPU at its own Power, steadier under fire (+16 calm), meeting fire with 3 less,
+readied full for your slam 2 times in 4, punishing your flashing strikes 2 in 4, a serve
+on fire 2 in 8. Normal is near what Casual was: its Power two levels down, none of those
+(punishing 1 in 4, serving on fire 1 in 8), its angles 4 px further in off the lines and 1
+in 8 more strikes straight. Casual: its Power four levels down, shaky under pressure (-32
+calm: more mishits), 2 SUB a frame slower, its angles 10 px further in and 3 in 8 more
+straight, nothing punished. Bot matches at level 4 (6 seeds, 40,000 frames; average /
+strong bot, share of points to you): Casual 71% / 76%, Normal 62% / 67%, Expert 47% / 52%
+(before: 59 / 64, 51 / 50, 43 / 52: nearly flat). The weak bot wins 10-15% on all three:
+it mostly can't reach the ball, a bot limit more than the CPU's. The league's divisions
+(Div 3 Casual, Div 2 Normal, Div 1 Expert) move down with it.
 
 A banner along the bottom says how each point ended: NET!, OUT!, 2 BOUNCES!, 3 TOUCHES!, FAULT! (a serve
 that didn't go over, or didn't come down in its box), ACE! (the serve never touched; yours
