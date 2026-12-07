@@ -1,0 +1,137 @@
+# 2v2 Futnet: the plan (2026-12-06)
+
+Doubles futnet: you and a CPU partner against two CPUs, on the arena, with the strikes,
+sets and slams the 1v1 match already has. This is a plan, not a build: nothing below is
+in the game yet. Decisions marked **(decide)** are the user's; each has a recommendation.
+
+(The removed 2v2 *futsal* mode, README "2v2 futsal ... removed", was a different game:
+goals, passes, a long court. Nothing here brings it back; its git history before
+2026-12-04 is worth reading for its teammate AI and sprite budget notes.)
+
+## The rules
+
+Futnet doubles, as far as checked (a French league's rules sheet, Côte-d'Or FFF; to
+confirm against the current UNIF / FIFTA rulebook before tuning):
+
+| | Singles (now) | Doubles |
+| --- | --- | --- |
+| Players | 1 a side | 2 a side, no keeper (there are none in futnet either) |
+| Touches | 2, one player, back to back fine | **3 a side**, never the same player twice in a row |
+| Bounces | 1 a side | 1 a side (to confirm) |
+| Net | 1.10 m | the same |
+| Court | ours: 144 x 224 px | real doubles courts are bigger than singles: **(decide)** keep ours, or widen |
+
+What changes in play: the third touch is the point of doubles. Receive (touch 1),
+set (touch 2, the partner), attack (touch 3, the first player again). Our set-up touch
+(B with the d-pad, `pop_aim`) becomes the partner's job as often as yours: the set-and-
+slam we just built is the heart of the mode.
+
+**(decide) Recommendation:** 3 touches a side, not twice in a row, 1 bounce a side;
+keep the court's size (the camera and the arena art stay as they are) and tune by
+player speed and reach instead.
+
+## Who you control
+
+**(decide)** Three ways, in order of recommendation:
+
+1. **You always play the same one; your partner is AI** (Mario Tennis doubles). Simple
+   to read; the partner AI has to be good, and it's the biggest piece of work.
+2. **Control switches to whoever's nearest the ball** (FIFA-style), the other on AI.
+   More to do for you, less riding on the partner AI, but switching mid-rally on a
+   small screen is easy to lose track of.
+3. **Two players on a link cable** (one Game Boy each). Later: needs link code we don't
+   have, and the partner AI is still needed for one-player games.
+
+Commands for your partner, if (1): B with the d-pad already aims a set; in doubles a
+B touch could **call for the set** ("set me up": your partner sets toward you) and A could
+mean "you take it". One button each, no menus.
+
+## The CPU in doubles
+
+Each AI player (your partner and both opponents) needs, beyond the 1v1 CPU:
+
+- **Who takes it.** The ball's coming: the nearer to where it'll come down takes it, the
+  other covers. Touch 2 goes to whoever didn't take touch 1 (the rule).
+- **Formation.** One up, one back, or side by side, switching as the rally goes. Mario
+  Tennis's partners mostly go one up, one back; futnet teams set near the net and attack.
+- **Roles in the three touches.** Receive soft and up (a control touch), set toward the
+  partner (forward, `POP_FWD`, or along the net), attack from the set (header, volley,
+  bicycle, slam). The CPU's sets (`cpu_ready`, `pop_aim`) are where this starts.
+- **Covering.** After your team attacks, both back into position; where the other side's
+  two stand decides the aim (the 1v1 CPU aims away from you; in doubles, at the gap).
+
+The difficulty curve from today (play_stats.c) carries over per player; a partner AI
+has its own skill (as the bots' `ai_skill`, src/play_ai.c).
+
+## What 1v1 assumes, measured
+
+The match is written for two players, one a side, and the index is both:
+
+- **94 arrays of `[2]`** in src (positions, moves, meters, shots, stats...), and
+  `SIDE_YOU` / `SIDE_CPU` used ~370 times (play.c 146, play_mini.c 57, play_ai.c 45,
+  play_stats.c 41, play_draw.c 23, play_hud.c 16, and more). `i ^ 1` means "the other
+  player" in 11 places in play.c.
+- **Touches and the holder** (`touches`, `holder`, `last_touch`) count per side; doubles
+  needs per side *and* who touched last.
+- **The CPU** is one player's code (`cpu_update`, `cpu_ready`, `cpu_pick`), tied to
+  `SIDE_CPU`.
+- **Sprites:** a player is up to 8 of the 40 (4 for the body, 2 more for a slide or
+  bicycle frame, 2 for the shadow with the power gauge). Four players: 32, plus the
+  ball, its shadow, its trail (4), the slam ring (up to 10), the zone (2), NICE! and
+  the A+B hint (5). Over 40, and ten a line is the hardware's limit: two players side
+  by side at one depth are 8 of a line already.
+- **Palettes:** all 8 sprite palettes are taken (you blue, the CPU red, flash, two
+  trails, ball, fire, UI). Each character's skin is in its palette, so teammates share
+  one: same skin tones, or a 2-colour team kit with skin in shared colours.
+- **Pose art:** slides, bicycles, falls and reactions stream from work RAM banks 2-5,
+  one bank per player per kind. GBC has banks 1-7: four players don't fit that way.
+- **ROM:** banks 1-14 are full (bank 15 has 7 KB). The ROM sizes itself (MBC5, up to
+  8 MB), so a doubles match in new banks costs nothing but care with `BANKED` calls.
+  Bank 0: 2.5 KB free (84%).
+- **RAM:** 1,968 bytes free above the globals. Doubling the per-player state is a few
+  hundred.
+- **Frame budget:** the busiest 1v1 frame measured lately was 88k of 131k cycles. Two more players
+  (movement, AI, drawing) won't fit without care: the AI ones can think every other
+  frame, staggered.
+
+## How to build it (phases)
+
+Each phase ships on its own, tests green, the 1v1 match unchanged.
+
+1. **Players by index, sides by team** (no new gameplay). `NPLAYERS` 2 or 4,
+   `team(i)`; arrays `[4]`; `SIDE_YOU` / `SIDE_CPU` become player 0 and the first
+   opponent where they mean a player, team 0 / team 1 where they mean a side. 1v1 runs
+   with two. The biggest, dullest step: do it by file, with the tests as the net, and a
+   bot match before and after to show nothing moved.
+2. **Drawing four**: the sprite budget first (`build/scratch/oamscan.mjs` counts a
+   line). Likely: one shadow sprite for the far players, no gauge for AI players, the
+   slam ring smaller in doubles, and flicker (alternate frames) as the last resort for
+   lines past ten. Team palettes. Pose streaming: teammates as one character, or the
+   big poses copied from ROM straight to VRAM through the vblank queue (measure it).
+3. **Doubles rules**: three touches, not twice in a row, the banners (3 TOUCHES! now
+   "4 TOUCHES!"/"TWICE!": **(decide)** wording), serving order (the server rotates
+   within a team after each side-out, as in volleyball? **(decide)**).
+4. **Team AI**: who takes it, formation, the three-touch roles, covering. Your partner
+   first (it's the one you'll judge), then the opponents as the same code.
+5. **Your controls** in doubles: the call for a set, the partner's set coming to you.
+6. **Front end**: 2v2 on the title next to 1v1 (Casual / Normal / Expert apply), then
+   picking a partner on the select screen, then, later, the career.
+
+## How we'll know it plays
+
+- Tests per phase as now (golden screens for four players, the touch rules, a partner
+  set and slam).
+- Bot matches: `tools/progression.mjs` with four bots; rally length (touches a point)
+  should go up from 1v1's median 4, and the third touch should be an attack most of the
+  time.
+- Your playtests on Pages, phase 4 onward.
+
+## The decisions, together
+
+1. Rules: 3 touches, not twice in a row, 1 bounce a side? (recommended: yes)
+2. Court: keep our size? (recommended: yes)
+3. Control: always the same player with an AI partner? (recommended: yes; link cable
+   later)
+4. Teammates' look: a team shares one palette, so the same skin; or a team kit? 
+5. Serving order in doubles.
+6. Where it lives first: a title option beside 1v1, before the career.

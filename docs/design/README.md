@@ -977,7 +977,7 @@ goals. The keepers and the sideways view went in v0.2.
 - **2-on-2 / Super Dodge Ball mode**: passing and positioning, once the strikes feel good.
 - **Match timer**, a tournament ladder against harder CPUs, **link cable** versus.
 - **Doubles and triples** (futnet has both: three touches a side, not two in a row by
-  one player).
+  one player). Doubles is planned: [2v2-futnet-plan.md](2v2-futnet-plan.md).
 - Real art: more frames (serve, run sideways, get up, a control touch), a crowd.
 - **The name**: PocketFutsal is now a futnet game.
 - **See-through overlays** (milestone, 2026-11-24): the serve box and the point banner
