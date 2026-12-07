@@ -150,7 +150,7 @@ extern uint8_t ball_trail, ball_finisher, cpu_aim, fn_pace;
 uint8_t cpu_pick(uint8_t r) BANKED {
     int16_t yy = PX(pl_y[SIDE_YOU]);
     uint8_t p = fn_pace > 2 ? 2 : fn_pace;
-    if (last_touch == SIDE_YOU && ball_trail && (r >> 6) <= p) {
+    if (last_touch == SIDE_YOU && ball_trail && (r >> 6) < p) {  // 0, 1, 2 times in 4
         cpu_aim = PX(pl_x[SIDE_YOU]) < CENTER_X ? 2 : 0;
         return yy < PUNISH_UP ? 2 : yy > PUNISH_BACK ? 3 : 0;
     }
@@ -163,7 +163,7 @@ uint8_t cpu_pick(uint8_t r) BANKED {
 // once a flight, set for it with a full meter one time in four on Normal, two on
 // Expert (Casual never). (Each frame from cpu_update: it's often readied already, for
 // the pop-up you slammed.)
-static const uint8_t slam_ready[3] = { 0, 2, 4 };  // quarters
+static const uint8_t slam_ready[3] = { 0, 0, 2 };  // quarters
 uint8_t brace_flight;
 extern uint8_t ball_flight;
 void cpu_brace(void) BANKED {

@@ -1188,7 +1188,7 @@ static void cpu_update(void) {
             if (!serve_timer) {
                 unready(SIDE_CPU);
                 pl_shot[SIDE_CPU] = (rand() & 3) == 0 ? SHOT_CURVE : SHOT_POWER;
-                cpu_nice = (rand() & 7) <= fn_pace;  // a serve on fire: 1 in 8, 2, 3 by the difficulty
+                cpu_nice = (rand() & 7) < fn_pace;  // a serve on fire: 0 in 8, 1, 2 by the difficulty
                 phase = PHASE_TOSS;
                 ball_vz = TOSS_LIFT;
                 sfx_play(SFX_TOUCH);

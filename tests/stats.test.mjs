@@ -28,8 +28,8 @@ function quiet(emu, x = 80) {
   return emu;
 }
 
-test('the middle levels are the old tuning: your 22 a frame, the CPU 20, fire met at 19 and 12 (yours 8 till presses went 4 to 11), on Casual', () => {
-  const emu = withStats({ pace: 0 });
+test('the middle levels are the old tuning: your 22 a frame, the CPU 20, fire met at 19 and 12 (yours 8 till presses went 4 to 11), on Normal', () => {
+  const emu = withStats({ pace: 1 });
   assert.equal(at(emu, 'pl_top', YOU, 'i8'), 22);
   assert.equal(at(emu, 'pl_top', CPU, 'i8'), 20);
   assert.equal(at(emu, 'pl_fire_meet', YOU), 19);
@@ -82,15 +82,16 @@ test('Control, the defensive stat: the charge that meets a ball on fire cleanly'
   assert.equal(meet(4, 19), 'clean');
   assert.equal(meet(8, 15), 'clean', 'level 8: 15 is enough');
   assert.equal(meet(1, 24), 'popped', 'level 1: it takes 25');
-  assert.equal(at(withStats({ control: [4, 8], pace: 0 }), 'pl_fire_meet', CPU), 8, "the CPU's too");
-  assert.equal(withStats({ control: [4, 1], pace: 0 }).v('cpu_calm', 'i8'), 18, 'and it mishits under less pressure');
+  assert.equal(at(withStats({ control: [4, 8], pace: 1 }), 'pl_fire_meet', CPU), 8, "the CPU's too");
+  assert.equal(withStats({ control: [4, 1], pace: 1 }).v('cpu_calm', 'i8'), 18, 'and it mishits under less pressure');
 });
 
-test('the difficulty: the CPU steadier under fire, and set for it with less meter, Normal and Expert (play_stats.c)', () => {
-  const cpu = (pace) => { const e = withStats({ pace }); return [at(e, 'pl_fire_meet', CPU), e.v('cpu_calm', 'i8')]; };
-  assert.deepEqual(cpu(0), [12, 30], 'Casual: as it was');
-  assert.deepEqual(cpu(1), [9, 46], 'Normal');
-  assert.deepEqual(cpu(2), [4, 70], 'Expert');
+// A learning curve (2026-12-06): Expert is what Normal was, Normal near what Casual was.
+test('the difficulty (play_stats.c): Casual shaky under fire, slower, aiming further in and straighter; Expert steadier and set for fire with less meter', () => {
+  const cpu = (pace) => { const e = withStats({ pace }); return [at(e, 'pl_fire_meet', CPU), e.v('cpu_calm', 'i8'), at(e, 'pl_top', CPU, 'i8'), at(e, 'pl_aim_in', CPU), e.v('cpu_straight')]; };
+  assert.deepEqual(cpu(0), [12, -2, 18, 22, 5], 'Casual');
+  assert.deepEqual(cpu(1), [12, 30, 20, 16, 3], 'Normal');
+  assert.deepEqual(cpu(2), [9, 46, 20, 12, 2], 'Expert: as Normal was');
 });
 
 /** Your drive (a power shot, two presses' charge) from (x, 190), aimed LEFT: where it first lands, across. */
@@ -140,9 +141,9 @@ test('Power: a stronger player drives faster, landing sooner; the difficulty mov
   assert.ok(pace(weak) < pace(mid) && pace(mid) < pace(strong), `${pace(weak)} < ${pace(mid)} < ${pace(strong)}`);
   assert.ok(weak.v('arc_t', 'i16') > mid.v('arc_t', 'i16') && mid.v('arc_t', 'i16') > strong.v('arc_t', 'i16'), 'in the air longer, weaker');
   assert.equal(at(mid, 'pl_pace', YOU, 'i8'), 0, 'the middle level: the old tuning');
-  assert.equal(at(mid, 'pl_pace', CPU, 'i8'), 0, 'Normal: the CPU at its own level');
-  assert.equal(at(driveWithPower(4, 0), 'pl_pace', CPU, 'i8'), -12, 'Casual: two levels down');
-  assert.equal(at(driveWithPower(4, 2), 'pl_pace', CPU, 'i8'), 8, 'Expert: two up');
+  assert.equal(at(mid, 'pl_pace', CPU, 'i8'), -12, 'Normal: the CPU two levels down');
+  assert.equal(at(driveWithPower(4, 0), 'pl_pace', CPU, 'i8'), -18, 'Casual: four (at level 1)');
+  assert.equal(at(driveWithPower(4, 2), 'pl_pace', CPU, 'i8'), 0, 'Expert: at its own level');
 });
 
 test('Speed: recovery, still after a strike a while longer (level 1) or off sooner (level 8): the early game slow and deliberate', () => {

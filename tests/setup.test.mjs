@@ -88,7 +88,7 @@ function cpuSets(youX, youY, pace = 2) {
     emu.write8(emu.symbols.addr('ball_flight'), emu.v('ball_flight') + 1);
     const hits = [];
     let n = 0, land = null;
-    for (let f = 0; f < 160 && land === null; f++) {
+    for (let f = 0; f < 260 && land === null; f++) {
       emu.idle(1);
       if (at(emu, 'pl_shots', CPU) > n) {
         n = at(emu, 'pl_shots', CPU);

@@ -31,6 +31,10 @@ export const PROFILES = {
   hard:   { pace: 2, speed: 6, control: 6, power: 5, note: 'Div 1 / Premier: quick, steady, drives at Power 7' },
   // At your level, as the title's playtest level sets it (2026-12-03).
   matched: { pace: 1, same: true, note: 'the CPU at your level' },
+  // The title's Futnet difficulties as played there: the CPU at your level, by fn_pace.
+  casual: { pace: 0, same: true, note: 'Casual, the CPU at your level' },
+  normal: { pace: 1, same: true, note: 'Normal (as matched)' },
+  expert: { pace: 2, same: true, note: 'Expert, the CPU at your level' },
 };
 // Your side's bot, as a person: ai_skill in src/play_ai.c.
 export const SKILLS = { weak: 1, average: 2, strong: 3 };

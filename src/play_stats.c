@@ -49,8 +49,18 @@ static const uint8_t control_straight[8] = { 6, 5, 3, 2, 2, 1, 1, 1 };
 // curves (their arcs and bends are timed), slams and gold aren't touched.
 static const int8_t power_pace[8] = { -18, -12, -6, 0, 4, 8, 12, 16 };
 
-static const int8_t cpu_calm_pace[3] = { 0, 16, 40 };  // Casual, Normal, Expert: on its calm
-static const uint8_t cpu_meet_pace[3] = { 0, 3, 8 };   // off the charge that meets fire clean
+// A learning curve (playtest 2026-12-06 at level 4: "4 is now about how hard expert should
+// get... we need a bit more of a learning curve"): Expert is what Normal was, Normal
+// near what Casual was, Casual gentler again (its Power two levels lower still, and
+// shakier under pressure).
+#define CPU_PACE_TOP 2  // fn_pace at the CPU's own Power: Expert
+static const int8_t cpu_calm_pace[3] = { -32, 0, 16 };  // Casual, Normal, Expert: on its calm
+static const uint8_t cpu_meet_pace[3] = { 0, 0, 3 };   // off the charge that meets fire clean
+// Where it aims: its angles further in off the sidelines (a serve's box stays the right
+// way round up to 22) and more of its strikes straight, eighths.
+static const uint8_t cpu_in_pace[3] = { 10, 4, 0 };
+static const uint8_t cpu_straight_pace[3] = { 3, 1, 0 };
+static const uint8_t cpu_top_pace[3] = { 2, 0, 0 };  // SUB a frame off its top speed
 void stats_apply(void) BANKED {
     for (uint8_t i = 0; i < 2; i++) {
         uint8_t s = pl_speed_lv[i], c = pl_control_lv[i];
@@ -70,7 +80,7 @@ void stats_apply(void) BANKED {
         pl_true[i] = control_true[c - 1];
         int8_t p = (int8_t)pl_power_lv[i];
         if (p < 1 || p > 8) p = STAT_MID;
-        if (i == SIDE_CPU) p += ((int8_t)fn_pace - 1) << 1;
+        if (i == SIDE_CPU) p += ((int8_t)fn_pace - CPU_PACE_TOP) << 1;
         pl_pace[i] = power_pace[p < 1 ? 0 : p > 8 ? 7 : p - 1];
         pl_accel[i] = speed_accel[s - 1];
         pl_grip[i] = GRIP;
@@ -85,6 +95,9 @@ void stats_apply(void) BANKED {
     // easy to beat): steadier under fire, and set for it with less meter.
     cpu_calm += cpu_calm_pace[fn_pace > 2 ? 2 : fn_pace];
     pl_fire_meet[SIDE_CPU] -= cpu_meet_pace[fn_pace > 2 ? 2 : fn_pace];
+    pl_aim_in[SIDE_CPU] += cpu_in_pace[fn_pace > 2 ? 2 : fn_pace];
+    cpu_straight += cpu_straight_pace[fn_pace > 2 ? 2 : fn_pace];
+    pl_top[SIDE_CPU] -= cpu_top_pace[fn_pace > 2 ? 2 : fn_pace];
 }
 
 // --- A point's start (serve_setup's, out of play.c's bank) ---
@@ -195,7 +208,7 @@ extern uint8_t cpu_depth, cpu_aim, ball_finisher, ball_drop;
 
 uint8_t cpu_pick(uint8_t r) BANKED;
 // Eighths of its first touches set, by the difficulty (Casual, Normal, Expert).
-static const uint8_t cpu_set_pace[3] = { 1, 2, 3 };
+static const uint8_t cpu_set_pace[3] = { 1, 1, 2 };
 #define SET_DEEP (COURT_NEAR - 44)  // you this deep or more: the stamp
 #define SET_WIDE 28                 // px off the middle: the side volley
 
