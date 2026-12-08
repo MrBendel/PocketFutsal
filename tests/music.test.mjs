@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {parseUGE} from '@beatbax/engine/import/uge/uge.reader';
-import {bootToTitle,startGame,served,settle,set16,FRAME_LIMIT,TITLE,PLAY,GAME_OVER,SELECT} from './helpers.mjs';
+import {bootToTitle,toSetup,startGame,served,settle,set16,FRAME_LIMIT,TITLE,PLAY,GAME_OVER,SELECT,SETUP} from './helpers.mjs';
 import {PLAN,compileTrack,validateModel,gameMix} from '../tools/music.mjs';
 const put=(e,n,v)=>e.write8(e.symbols.addr(n),v);
 function audition(trackIndex=0){const e=bootToTitle().idle(20);put(e,'music_selected',trackIndex);put(e,'music_command',1);e.idle();return e;}
@@ -21,12 +21,12 @@ test('applause has separated clap attacks and a quieter finish rather than conti
 test('scene music starts automatically, carries through menus, changes for matches and mini games, and respects mute',()=>{
  const menu=PLAN.tracks.findIndex(t=>t.id==='stride_midi_melody'),match=PLAN.tracks.findIndex(t=>t.id==='under_the_lights');
  const e=bootToTitle();assert.equal(e.v('music_selected'),menu);assert.equal(e.v('music_active'),1);
- const before=e.v('music_frame','u16');settle(e.tap('START'),SELECT,'character select');
+ const before=e.v('music_frame','u16');settle(e.tap('START'),SETUP,'exhibition setup');settle(e.tap('START'),SELECT,'character select');
  assert.equal(e.v('music_selected'),menu);assert.ok(e.v('music_frame','u16')>before,'select does not restart menu music');
  settle(e.tap('A'),PLAY,'Futnet');assert.equal(e.v('music_selected'),match);
  put(e,'next_state',TITLE);settle(e.idle(),TITLE,'title');assert.equal(e.v('music_selected'),menu);
  e.tap('SELECT+B');assert.equal(e.v('music_active'),0);
- settle(e.tap('START'),SELECT,'muted select');settle(e.tap('A'),PLAY,'muted Futnet');assert.equal(e.v('music_active'),0,'mute persists through scene changes');
+ settle(e.tap('START'),SETUP,'muted setup');settle(e.tap('START'),SELECT,'muted select');settle(e.tap('A'),PLAY,'muted Futnet');assert.equal(e.v('music_active'),0,'mute persists through scene changes');
 });
 
 test('ROM mix reduces music without changing the editable master or cutting off volume programs',()=>{
@@ -51,7 +51,7 @@ test('crowd claps and slam effects retain full volume and give borrowed channels
 });
 
 test('a complete music-on Futnet match meets the real frame deadline and restores music after scoring',()=>{
- const t=bootToTitle();t.tap('SELECT');assert.equal(t.v('you_ai'),1,'the AI plays your side');
+ const t=toSetup();t.tap('SELECT');assert.equal(t.v('you_ai'),1,'the AI plays your side (on the setup)');
  const e=startGame(t,0x1092);
  assert.equal(e.v('music_active'),1);assert.equal(e.v('music_selected'),PLAN.tracks.findIndex(t=>t.id==='under_the_lights'));
  let worst=0,frames=0,borrowed=0,returned=0,since=-1;

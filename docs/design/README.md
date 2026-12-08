@@ -156,9 +156,20 @@ background's scroll only). The shot itself is unchanged, and the counter's timin
 starts at the release. Next, maybe: a move name per
 character, a bigger landing.
 
+## Exhibition setup (2026-12-07)
+
+EXHIBITION on the title (it was FUTNET SINGLES) opens a setup screen (src/setup.c) before the
+character select: MATCH singles or doubles, SETS 1, the best of 3 or of 5 (`match_sets` 1-3,
+the sets it takes to win), LEVEL Easy, Medium or Hard (`fn_pace`: what the title called
+Casual, Normal and Expert), and YOUR LV, the playtest level (B on the title before). UP/DOWN
+a row, LEFT/RIGHT its value, SELECT you or the AI, A on to the select, B back. Doubles
+(`match_doubles`) can be picked but says DOUBLES: COMING SOON until 2v2 is built
+([the plan](2v2-futnet-plan.md)). Codex's carousel title (artwork/menus) will lead here
+from its Exhibition icon.
+
 ## Character select (2026-11-29)
 
-FUTNET on the title goes to PLAYER SELECT (src/select.c): the four characters' 16x16
+The exhibition setup goes to PLAYER SELECT (src/select.c): the four characters' 16x16
 avatars (each complete sheet's avatar row) in a row, names under them, the chosen one
 bobbing with a ball under it and standing full size below in your blue. LEFT/RIGHT
 chooses, A plays: the CPU takes one of the other three ("VS CPU: CAP"), then the match.
@@ -445,7 +456,7 @@ give the serve; where they're silent, our calls are marked *(ours)*.
 | Any part of the body but the hands and arms | Feet, volleys, headers, bicycle kicks |
 | Faults: in the net, out of the court, touching the net, a third touch | Net, out, third touch (players can't reach the net) |
 | A ball off the net can't be played again | `ball_netted`: dead, the other side's point when it lands |
-| Sets to 11 by two, at most 15 (15-14); best of three sets | One set by default; LEFT/RIGHT on the title for the best of three |
+| Sets to 11 by two, at most 15 (15-14); best of three sets | One set by default; the best of three or five on the exhibition setup |
 | Serve (5.1-5.7): the last point's winner serves, from behind the baseline, any part but the arms; the ball dropped from the hands (a volley) or set on the ground; 5 seconds; off the net and in is good; no second serve | The winner serves (the other side first in the next set); a toss and a volley, A or B again to kick |
 | Singles: each half split lengthwise into two service boxes; the serve goes diagonally, from the right with the server's own score even, the left with it odd | The same (`serve_right`, `serve_box`): in, but out of the box, is FAULT! |
 | *(ours)* | Kicked at the toss's peak: on fire, NICE!, and only a full meter meets it clean (`ball_ace`). The toss left alone drops: toss again, no fault |
@@ -699,7 +710,7 @@ slammed (the Captain Tsubasa feel).
   meter, and times the return 2 times in 8; the player AI one in two or so (it times
   its press, 0-7 frames out). Later: equippable power slams (pl_special holds which;
   fc_gold_speed already takes the speed).
-- **The AI on your side** (2026-11-23): SELECT on the title (Futnet) switches YOU PLAY / AI PLAYS.
+- **The AI on your side** (2026-11-23): SELECT on the exhibition setup (the title's, before 2026-12-07) switches YOU PLAY / AI PLAYS.
   The AI presses your buttons and nothing else (play.c ai_input): 12-27 frames after the
   CPU strikes it picks where it will meet the ball, walks there, presses A (B one time in
   four) then once or twice more, holding the d-pad away from the CPU. A fairness check:

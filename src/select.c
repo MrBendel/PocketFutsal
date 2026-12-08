@@ -3,7 +3,7 @@
 // (their complete sheets' avatar row: tools/assets.mjs avatarTiles) in a row, their
 // names under them; the chosen one bobs, a ball under it, and stands full size below
 // in your blue. LEFT/RIGHT chooses, A plays (the CPU takes one of the other three, and
-// the line under says who), B goes back to the title. Your last pick is kept.
+// the line under says who), B goes back to the exhibition setup (setup.c). Your last pick is kept.
 #include <gb/gb.h>
 #include <gb/cgb.h>
 #include <string.h>
@@ -145,7 +145,7 @@ void select_update(void) BANKED {
     }
     if (joy_pressed & J_B) {
         sfx_play(SFX_TOUCH);
-        state_change(STATE_TITLE);
+        state_change(STATE_SETUP);
         return;
     }
     draw_sprites();

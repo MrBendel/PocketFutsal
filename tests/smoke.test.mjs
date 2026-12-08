@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import {
   assert, matchGolden, settle, bootToTitle, startGame, served, FRAME_LIMIT,
-  TITLE, PLAY, GAME_OVER, SELECT, YOU, CPU, SHOT_NONE, SHOT_POWER, SHOT_CURVE, SHOT_LOB, SHOT_DROP, SHOT_GOLD, SHOT_POP,
+  TITLE, PLAY, GAME_OVER, SELECT, SETUP, toSetup, YOU, CPU, SHOT_NONE, SHOT_POWER, SHOT_CURVE, SHOT_LOB, SHOT_DROP, SHOT_GOLD, SHOT_POP,
   CHARGE_MAX, TAP_CHARGE, TAP_MAX, YOU_TAP, MOVE_KICK, MOVE_VOLLEY, MOVE_HEADER, MOVE_BICYCLE, MOVE_SLIDE, MOVE_DOWN, MOVE_CONTROL,
   PHASE_SERVE, PHASE_TOSS, PHASE_RALLY, HALFWAY, POINT_NET, POINT_OUT, POINT_BOUNCE, POINT_TOUCHES, POINT_FAULT, COURT_NEAR, CENTER_X,
   px, at, set16, placeBall, placePlayer,
@@ -88,32 +88,51 @@ test('boots to the title screen and runs one loop per frame', () => {
   assert.ok(fc >= 59 && fc <= 61, `frame_count advanced ${fc} in 60 frames`);
 });
 
-test('the title waits for START; LEFT/RIGHT step the difficulty and one set or the best of three, SELECT you or the AI', () => {
-  const emu = bootToTitle();
-  assert.equal(emu.v('match_sets'), 1);
+test('the title waits for START; EXHIBITION opens the setup: UP/DOWN a row, LEFT/RIGHT singles or doubles, 1, 3 or 5 sets, Easy, Medium or Hard; SELECT you or the AI; B back', () => {
+  const title = bootToTitle();
+  title.hold('B', 60).idle(5);
+  assert.equal(title.v('game_state'), TITLE, 'the title waits');
+  const emu = toSetup(title);
+  assert.equal(emu.v('setup_row'), 0);
+  assert.equal(emu.v('match_doubles'), 0, 'singles');
   emu.tap('RIGHT');
-  assert.equal(emu.v('match_sets'), 2);
+  assert.equal(emu.v('match_doubles'), 1, 'doubles');
+  emu.tap('START').idle(5);
+  assert.equal(emu.v('game_state'), SETUP, 'doubles does not start yet');
+  assert.ok(emu.v('setup_note') > 0, 'and says it is coming');
   emu.tap('LEFT');
-  assert.equal(emu.v('match_sets'), 1);
+  assert.equal(emu.v('match_doubles'), 0);
+  emu.tap('DOWN');
+  assert.equal(emu.v('match_sets'), 1, 'one set');
+  emu.tap('RIGHT');
+  assert.equal(emu.v('match_sets'), 2, 'the best of three');
+  emu.tap('RIGHT');
+  assert.equal(emu.v('match_sets'), 3, 'the best of five');
+  emu.tap('RIGHT');
+  assert.equal(emu.v('match_sets'), 1, 'round to one');
+  emu.tap('LEFT');
+  assert.equal(emu.v('match_sets'), 3);
+  emu.tap('DOWN');
+  assert.equal(emu.v('fn_pace'), 1, 'Medium to start');
+  emu.tap('RIGHT');
+  assert.equal(emu.v('fn_pace'), 2, 'Hard');
+  emu.tap('RIGHT');
+  assert.equal(emu.v('fn_pace'), 0, 'round to Easy');
+  emu.tap('UP').tap('UP').tap('UP');
+  assert.equal(emu.v('setup_row'), 3, 'UP from the top: round to the last');
   assert.equal(emu.v('you_ai'), 0);
   emu.tap('SELECT');
   assert.equal(emu.v('you_ai'), 1);
-  assert.equal(emu.v('match_sets'), 1, 'SELECT leaves the sets alone');
   emu.tap('SELECT');
   assert.equal(emu.v('you_ai'), 0);
-  // Futnet's option steps the difficulty too: Casual, Normal (the default), Expert,
-  // each one set then the best of three, wrapping.
-  assert.equal(emu.v('fn_pace'), 1);
-  emu.tap('RIGHT').tap('RIGHT');
-  assert.deepEqual([emu.v('fn_pace'), emu.v('match_sets')], [2, 1]);
-  emu.tap('RIGHT').tap('RIGHT');
-  assert.deepEqual([emu.v('fn_pace'), emu.v('match_sets')], [0, 1], 'wrapped to Casual');
-  emu.tap('LEFT');
-  assert.deepEqual([emu.v('fn_pace'), emu.v('match_sets')], [2, 2]);
-  emu.tap('LEFT').tap('LEFT').tap('LEFT');
-  assert.deepEqual([emu.v('fn_pace'), emu.v('match_sets')], [1, 1]);
-  emu.hold('UP+B', 60).idle(5);
-  assert.equal(emu.v('game_state'), TITLE);
+  assert.deepEqual([emu.v('fn_pace'), emu.v('match_sets')], [0, 3], 'kept');
+  settle(emu.tap('B'), TITLE, 'B: back to the title');
+  settle(toSetup(emu).tap('A'), SELECT, 'A: on to the character select');
+  settle(emu.tap('B'), SETUP, 'and B there comes back');
+});
+
+test('screen: the exhibition setup', () => {
+  matchGolden(toSetup().idle(10), 'setup');
 });
 
 test('PLAYER: AI: the AI plays your side by your buttons, serving and returning', () => {
@@ -131,7 +150,7 @@ test('PLAYER: AI: the AI plays your side by your buttons, serving and returning'
 });
 
 test('START begins a match seeded by press timing', () => {
-  const play = (wait) => settle(bootToTitle().idle(wait).tap('START'), SELECT, 'the character select');  // (SELECT: seeded at START)
+  const play = (wait) => settle(bootToTitle().idle(wait).tap('START'), SETUP, 'the exhibition setup');  // (seeded at the title's START)
   const a = play(10), b = play(37);
   assert.notEqual(a.v('game_seed', 'u16'), b.v('game_seed', 'u16'));
   // Same timing, same seed: replays reproduce matches.
@@ -1010,7 +1029,7 @@ test('a set is first to 11 by two, 15 at most; one set is the match; START at fu
 });
 
 test('the best of three: a set won starts the next from 0-0', () => {
-  const emu = settle(bootToTitle().tap('RIGHT'), TITLE);
+  const emu = toSetup().tap('DOWN').tap('RIGHT');
   startGame(emu);
   assert.equal(emu.v('match_sets'), 2);
   emu.write8(emu.symbols.addr('score') + YOU, 10);

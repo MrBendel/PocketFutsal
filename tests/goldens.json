@@ -1,5 +1,5 @@
 {
-  "title": "e3c8715f",
+  "title": "e0925feb",
   "serve": "c887e804",
   "charged": "060149a4",
   "header": "9220f2e2",
@@ -9,7 +9,7 @@
   "full-time": "c14fc3c9",
   "trail-power": "ab0f367f",
   "trail-curve": "46f49814",
-  "menu-training": "26ad70ba",
+  "menu-training": "85f7742a",
   "training-hub": "239350ba",
   "minigame-results": "e1261755",
   "training-hub-scrolled": "0af74be9",
@@ -47,5 +47,6 @@
   "drill-passed": "59c64388",
   "arena-serve-box": "c887e804",
   "arena-scoreboard": "78ba7a20",
-  "arena-panned-right": "b8f15c17"
+  "arena-panned-right": "b8f15c17",
+  "setup": "5e59dd30"
 }

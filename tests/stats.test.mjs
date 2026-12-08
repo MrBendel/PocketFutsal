@@ -2,7 +2,7 @@
 // written at the title before the match starts (as the RPG will set them).
 import { test } from 'node:test';
 import {
-  assert, bootToTitle, startGame, served, YOU, CPU, SHOT_POWER, MOVE_SLIDE, PHASE_RALLY,
+  assert, bootToTitle, toSetup, startGame, served, YOU, CPU, SHOT_POWER, MOVE_SLIDE, PHASE_RALLY,
   at, set16, placeBall, placePlayer,
 } from './helpers.mjs';
 
@@ -162,14 +162,17 @@ test('Speed: recovery, still after a strike a while longer (level 1) or off soon
   assert.ok(slow >= mid + 10 && mid >= fast + 4, `still for ${slow} ${mid} ${fast} frames`);
 });
 
-test('the title\'s playtest level: B on Futnet steps Speed, Control and Power together, 1-8 round, yours and the CPU\'s', () => {
-  const emu = bootToTitle();
+test('the setup\'s playtest level: YOUR LV steps Speed, Control and Power together, 1-8 round, yours and the CPU\'s', () => {
+  const emu = toSetup();
   const lv = () => [0, 1].map((i) => ['pl_speed_lv', 'pl_control_lv', 'pl_power_lv'].map((n) => at(emu, n, i)).join(''));
   assert.deepEqual(lv(), ['444', '444']);
-  emu.tap('B');
+  emu.tap('UP');  // (round to the last row)
+  emu.tap('RIGHT');
   assert.deepEqual(lv(), ['555', '555']);
-  for (let k = 0; k < 4; k++) emu.tap('B');
+  for (let k = 0; k < 4; k++) emu.tap('RIGHT');
   assert.deepEqual(lv(), ['111', '111'], 'past 8, round to 1');
+  emu.tap('LEFT');
+  assert.deepEqual(lv(), ['888', '888'], 'and back');
 });
 
 test('the difficulty: after your flashing strike, with you up at the net, the CPU lobs you, more often the harder it is', () => {

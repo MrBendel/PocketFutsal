@@ -2,7 +2,7 @@
 
 Doubles futnet: you and a CPU partner against two CPUs, on the arena, with the strikes,
 sets and slams the 1v1 match already has. This is a plan, not a build: nothing below is
-in the game yet. Decisions marked **(decide)** are the user's; each has a recommendation.
+in the game yet. The user's decisions (2026-12-07) are in "The decisions, together" at the end.
 
 (The removed 2v2 *futsal* mode, README "2v2 futsal ... removed", was a different game:
 goals, passes, a long court. Nothing here brings it back; its git history before
@@ -126,12 +126,16 @@ Each phase ships on its own, tests green, the 1v1 match unchanged.
   time.
 - Your playtests on Pages, phase 4 onward.
 
-## The decisions, together
+## The decisions, together (the user, 2026-12-07)
 
-1. Rules: 3 touches, not twice in a row, 1 bounce a side? (recommended: yes)
-2. Court: keep our size? (recommended: yes)
-3. Control: always the same player with an AI partner? (recommended: yes; link cable
-   later)
-4. Teammates' look: a team shares one palette, so the same skin; or a team kit? 
-5. Serving order in doubles.
-6. Where it lives first: a title option beside 1v1, before the career.
+1. **Rules:** 3 touches a side, never the same player twice in a row, 1 bounce a side. Yes.
+2. **Court:** keep our size. Yes.
+3. **Control:** you only ever control your own player; your partner is always AI.
+4. **Teammates' look:** a team kit in tournaments (the career); otherwise each in their own
+   clothes. (Own clothes means each player's own palette, four in a match: phase 2 has to
+   find them, e.g. by sharing the trails' two.)
+5. **Serving order:** serves alternate (between the teams and, within a team, between its
+   two players: the exact order to settle in phase 3).
+6. **Where it lives first:** picking Exhibition opens a setup screen: singles or doubles,
+   1, 3 or 5 sets, Easy, Medium or Hard. Built (src/setup.c, README "Exhibition setup");
+   doubles there says COMING SOON until phase 6 starts it.
