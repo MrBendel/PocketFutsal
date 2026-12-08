@@ -83,7 +83,15 @@ static const uint8_t zone_tiles[32] = {
 uint8_t ball_oam;  // 0, 4 or 8: before, between or behind the players
 int16_t cam_dx;
 uint8_t cam_snap;
-uint8_t pl_oam[2];
+uint8_t pl_oam[MAX_PLAYERS];
+// Doubles (2v2 plan, phase 2): the partners (players 2 and 3) take the bursts' eight
+// sprites for their bodies (no bursts in doubles yet) and the trail's four for their
+// shadows (one 16 px shadow each, no gauge: no trail in doubles yet). They wear their
+// teammate's art and palette; the streamed poses (slide, bicycle, knockdown, a point's
+// reaction) are the first two players' (their tiles and WRAM banks), so a partner
+// shows the plain poses for those (player_move_pose's).
+#define OAM_PARTNER OAM_VFX          // 4 each: 20-23 your partner, 24-27 the CPU's
+#define OAM_PARTNER_SHADOW OAM_TRAIL // 2 each: 11-12, 13-14
 // The CPU's side-run poses and lying (its own character's: yours are in VRAM bank 1
 // at 224 and 160 / 216, the CPU's front views over the bank's own): VRAM bank 0's free
 // tiles in a match (play.c loads them).
@@ -337,8 +345,10 @@ void play_draw(void) BANKED {
         pl_oam[near] = ball_oam ? 0 : 1;
         pl_oam[far] = ball_oam == 8 ? 4 : 5;
     }
-    for (uint8_t i = 0; i < 2; i++) {
-        if (i && PM_NO_CPU) {  // alone, or the machine's: no CPU (play_mini.c draws the machine)
+    pl_oam[2] = OAM_PARTNER, pl_oam[3] = OAM_PARTNER + 4;
+    for (uint8_t i = 0; i < n_players; i++) {
+        uint8_t solo = i < 2;  // one of the first two (streamed poses, a slide's 2 more, the gauge)
+        if (i == SIDE_CPU && PM_NO_CPU) {  // alone, or the machine's: no CPU (play_mini.c draws the machine)
             for (uint8_t k = 0; k < 4; k++) shadow_OAM[pl_oam[1] + k].y = 0;
             shadow_OAM[OAM_SLIDE_X + 2].y = shadow_OAM[OAM_SLIDE_X + 3].y = 0;
             shadow_OAM[OAM_PLAYER_SHADOW + 2].y = shadow_OAM[OAM_PLAYER_SHADOW + 3].y = 0;
@@ -357,7 +367,7 @@ void play_draw(void) BANKED {
         // The CPU's frames are in the front views' tiles whichever way it faces (at the
         // wall, its back views are loaded there: play_chars.c).
         // (Keepy-uppy: you face us, from that slot: your own front views, play_chars.c.)
-        uint8_t slot = i == SIDE_CPU || play_mode == PM_JUGGLE;
+        uint8_t slot = TEAM(i) == SIDE_CPU || play_mode == PM_JUGGLE;
         uint8_t front = slot && !PM_FOLDED, bank = S_BANK;  // at the wall, both face it
         uint8_t tile = (f << 3) + (slot ? VIEW_FRONT : 0);
         if (special) {
@@ -370,16 +380,20 @@ void play_draw(void) BANKED {
         if (!goal_timer && !special && (f == F_STAND || f == F_RUN_A || f == F_RUN_B) && pl_side[i]) {
             uint8_t pose = (pl_vx[i] || pl_vy[i]) ? ((frame_count & 4) ? 0 : (frame_count & 8) ? 2 : 1) : 0;
             tile = 224 + (pose << 3);
-            if (i) tile = cpu_side[pose], bank = 0;  // the CPU's own, in VRAM bank 0
+            if (TEAM(i)) tile = cpu_side[pose], bank = 0;  // the CPU's own, in VRAM bank 0
             if (pl_vx[i]) flip = pl_vx[i] < 0;
         }
-        uint8_t pal = i == SIDE_YOU ? SPR_PAL_YOU : SPR_PAL_CPU;
+        uint8_t pal = TEAM(i) == SIDE_YOU ? SPR_PAL_YOU : SPR_PAL_CPU;
         if (pl_shot[i]) pal = fc_charge_pal(i, pal);
         int16_t py = fold(PX(pl_y[i]));
         int16_t sx = proj_x(PX(pl_x[i]), py);
         int16_t sy = (int16_t)proj_y[PROJ_I(py)] - cam_y - draw_lift;
         uint8_t t = pl_move_timer[i];
-        if (m == MOVE_SLIDE && !goal_timer) {
+        if (!solo) {  // a partner: the plain poses, its own four sprites (and lying, three)
+            if (TEAM(i) && draw_lie) tile = tile == 216 ? CPU_LIE_DOWN : CPU_LIE_SLIDE, bank = 0;
+            draw_player(i, goal_timer ? (slot ? VIEW_FRONT : 0) : tile, goal_timer ? 0 : draw_lie, sx, sy, pal | bank, goal_timer ? 0 : flip);
+        }
+        else if (m == MOVE_SLIDE && !goal_timer) {
             // (Not on a strike's frame: a slide that got there strikes, the match's busiest
             // frame; its pose stays as it was a frame.)
             if ((uint8_t)frame_count != flight_frame) draw_slide(i, slide_frame(t), sx, sy, pal, pl_slide_vx[i] < 0);
@@ -403,8 +417,19 @@ void play_draw(void) BANKED {
         if (i == SIDE_YOU) you_sx = sx, you_sy = sy;
         if (i == slam_side) slam_sx = sx, slam_sy = sy;  // (play_slam.c's speed lines)
         // Ground position never inherits the body's jump lift.
-        gfx_player_shadow(OAM_PLAYER_SHADOW + (i << 1), sx,
-            (int16_t)proj_y[PROJ_I(py)] - cam_y);
+        if (solo) gfx_player_shadow(OAM_PLAYER_SHADOW + (i << 1), sx, (int16_t)proj_y[PROJ_I(py)] - cam_y);
+        else {  // (the score box's faces borrow these sprites while they show: play_hud.c)
+            uint8_t n = OAM_PARTNER_SHADOW + ((i - 2) << 1);
+            if (faces_up) shadow_OAM[n].y = shadow_OAM[n + 1].y = 0;
+            else {
+                gfx_player_shadow_init(n);
+                gfx_player_shadow(n, sx, (int16_t)proj_y[PROJ_I(py)] - cam_y);
+                if (TEAM(i) == SIDE_CPU && PX(pl_y[i]) >= NET_NEAR_D && !play_mode) {
+                    behind_net(pl_oam[i], 4);
+                    behind_net(n, 2);
+                }
+            }
+        }
     }
     // The overlay, and the power gauges under the shadows just placed (play_hud.c;
     // their bars redrawn only off a strike's busy frame).
@@ -417,7 +442,7 @@ void play_draw(void) BANKED {
     place(OAM_BALL, sx, sy - bz);
     ball_hx = sx + 4 + cam_dx;
     ball_hwy = sy - bz + 4 + cam_y;
-    if (flight_frame != (uint8_t)frame_count) vfx_draw(cam_y);  // (not a strike's busy frame: a slam's burst shows a frame on)
+    if (flight_frame != (uint8_t)frame_count && n_players == 2) vfx_draw(cam_y);  // (not a strike's busy frame: a slam's burst shows a frame on)
     set_sprite_tile(OAM_SHADOW, S_SHADOW);
     set_sprite_prop(OAM_SHADOW, SPR_PAL_UI);
     place(OAM_SHADOW, sx, sy - 1);
@@ -441,7 +466,7 @@ void play_draw(void) BANKED {
         behind_net(OAM_SLIDE_X + 2, 2);
         behind_net(OAM_PLAYER_SHADOW + 2, 2);
     }
-    if (flight_frame != (uint8_t)frame_count) draw_trail(sx, sy + cam_y - bz);  // (a new flight's starts empty: not on its busy first frame)
+    if (flight_frame != (uint8_t)frame_count && n_players == 2) draw_trail(sx, sy + cam_y - bz);  // (a new flight's starts empty: not on its busy first frame)
     // A lob or a pop-up coming down to you, or a drop shot: a flashing marker where
     // to meet it (the slam spot; off a drop shot's bounce).
     if (meet_flight[SIDE_YOU] == ball_flight && !goal_timer && coming(SIDE_YOU) &&

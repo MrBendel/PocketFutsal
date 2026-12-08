@@ -6,6 +6,8 @@
 #include "game.h"
 #include "play_stats.h"
 #include "futnet_core.h"
+#include "play_mini.h"
+#include "play_chars.h"
 
 extern uint8_t cpu_straight;
 extern int8_t pl_top[MAX_PLAYERS], pl_rise[MAX_PLAYERS], pl_pace[MAX_PLAYERS], cpu_calm;
@@ -62,6 +64,10 @@ static const uint8_t cpu_in_pace[3] = { 10, 4, 0 };
 static const uint8_t cpu_straight_pace[3] = { 3, 1, 0 };
 static const uint8_t cpu_top_pace[3] = { 2, 0, 0 };  // SUB a frame off its top speed
 void stats_apply(void) BANKED {
+    // Singles, or doubles (2v2 plan; phase 2: drawn, the partners not playing yet) in a
+    // match (not the mini games on it). The partners wear their teammates' characters.
+    n_players = match_doubles && !play_mode ? 4 : 2;
+    pl_char[2] = pl_char[SIDE_YOU], pl_char[3] = pl_char[SIDE_CPU];
     for (uint8_t i = 0; i < n_players; i++) {
         uint8_t s = pl_speed_lv[i], c = pl_control_lv[i];
         if (s < 1 || s > 8) s = STAT_MID;
@@ -142,6 +148,18 @@ void serve_place(uint8_t side) BANKED {
     }
     pl_face[SIDE_YOU] = pl_face[SIDE_CPU] = serve_right;  // facing across, into the box
     pl_side[0] = pl_side[1] = 0;
+    if (n_players == 4) {
+        // The partners: across the middle from their teammates; the server's nearer the
+        // net, the receiver's back level with theirs.
+        for (uint8_t i = 2; i < 4; i++) {
+            uint8_t t = TEAM(i);
+            pl_x[i] = TO_SUB(CENTER_X * 2) - pl_x[t];
+            pl_y[i] = t == side ? (t == SIDE_YOU ? TO_SUB(HALFWAY + 40) : TO_SUB(HALFWAY - 40)) : pl_y[t];
+            pl_face[i] = pl_face[t] ^ 1;
+            pl_side[i] = 0;
+            meet_flight[i] = ball_flight - 1;
+        }
+    }
     ball_z = ball_vx = ball_vy = ball_vz = 0;
     last_touch = holder = side;
     touches = ball_landings = ball_netted = ball_serve = 0;

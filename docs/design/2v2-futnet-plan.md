@@ -141,6 +141,29 @@ and reaction art in WRAM banks, `knockdown_shown`) stay two until phase 2 budget
 sprites; `touches` / `holder` / `last_touch` still count by side (phase 3 adds who
 touched last); `cpu_update` still runs player 1 only (phase 4).
 
+### Phase 2, first step done (2026-12-08): four drawn
+
+A doubles match (`match_doubles`, set by the tests: the setup still says COMING SOON)
+has `n_players` 4 (play_stats.c `stats_apply`). The partners stand across the middle
+from their teammates at the serve (the server's 40 px off the net, the receiver's level
+with theirs: `serve_place`) and don't move yet (phase 4).
+
+- **Sprites:** the partners' bodies take the bursts' eight (OAM 20-27: no hit bursts in
+  doubles yet), their shadows the trail's four (OAM 11-14: one 16 px shadow each, no
+  gauge, hidden while the score box's faces borrow them; no trail in doubles yet).
+- **Art and palettes:** each partner wears its teammate's character and palette (the
+  tiles in VRAM are the first two players'). The streamed poses (slide, bicycle,
+  knockdown, a point's reaction) need a player's own tiles and WRAM banks, so a partner
+  shows the plain ones (`player_move_pose`'s lying, the bicycle's lift on its stand).
+- **Measured:** 1,500 frames of a doubles rally stay inside the frame budget
+  (tests/doubles.test.mjs); singles draws exactly as before.
+
+Still to do in phase 2: the partners in their own characters and clothes (the user's
+decision 4: VRAM for two more sets of poses, and two more palettes, e.g. the trails'),
+the bursts and the trail back in doubles (fewer sprites each, or shared), depth order
+among four (a partner nearer than its teammate still draws under it), and a check of
+ten sprites a line with four players level.
+
 ## How we'll know it plays
 
 - Tests per phase as now (golden screens for four players, the touch rules, a partner
