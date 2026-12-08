@@ -116,19 +116,19 @@
 // mishits (PRESSURE_FREE, 4 more a level). The CPU's side keeps its old handicaps
 // at every level: 2 SUB a frame slower (SPEED_YOU - SPEED_CPU), and FIRE_MEET to your
 // FIRE_MEET_YOU (its meter fills by itself).
-uint8_t pl_speed_lv[2] = { STAT_MID, STAT_MID };
-uint8_t pl_control_lv[2] = { STAT_MID, STAT_MID };
-uint8_t pl_power_lv[2] = { STAT_MID, STAT_MID };
-int8_t pl_pace[2];   // Power's pace for each side, the CPU's moved by the difficulty
+uint8_t pl_speed_lv[MAX_PLAYERS] = { STAT_MID, STAT_MID, STAT_MID, STAT_MID };
+uint8_t pl_control_lv[MAX_PLAYERS] = { STAT_MID, STAT_MID, STAT_MID, STAT_MID };
+uint8_t pl_power_lv[MAX_PLAYERS] = { STAT_MID, STAT_MID, STAT_MID, STAT_MID };
+int8_t pl_pace[MAX_PLAYERS];   // Power's pace for each side, the CPU's moved by the difficulty
 uint8_t fn_pace = 1; // the difficulty: 0 Casual, 1 Normal, 2 Expert
-int8_t pl_recover[2];
-uint8_t pl_lag[2];
-uint8_t pl_fire_meet[2];  // the charge that meets a ball on fire cleanly
-uint8_t pl_aim_in[2];     // px: how far inside the sidelines a strike can be aimed (control_aim_in)
-uint8_t pl_wide[2];       // the widest it angles, eighths of its length (control_wide)
-uint8_t pl_true[2];       // how true across it flies, quarters (control_true)
-int8_t pl_rise[2];        // Speed's floor time after a slide (speed_rise)
-uint8_t pl_rise_acc[2];
+int8_t pl_recover[MAX_PLAYERS];
+uint8_t pl_lag[MAX_PLAYERS];
+uint8_t pl_fire_meet[MAX_PLAYERS];  // the charge that meets a ball on fire cleanly
+uint8_t pl_aim_in[MAX_PLAYERS];     // px: how far inside the sidelines a strike can be aimed (control_aim_in)
+uint8_t pl_wide[MAX_PLAYERS];       // the widest it angles, eighths of its length (control_wide)
+uint8_t pl_true[MAX_PLAYERS];       // how true across it flies, quarters (control_true)
+int8_t pl_rise[MAX_PLAYERS];        // Speed's floor time after a slide (speed_rise)
+uint8_t pl_rise_acc[MAX_PLAYERS];
 int8_t cpu_calm;          // PRESSURE_FREE by the CPU's Control
 #define SPECIAL_SPEED 88
 #define SPECIAL_LEAP_Z 18  // px: the power slam kicked from the leap at least this high
@@ -152,7 +152,8 @@ int8_t cpu_calm;          // PRESSURE_FREE by the CPU's Control
 uint16_t game_seed;
 uint16_t test_seed;
 
-uint8_t score[2];
+uint8_t score[SIDES];
+uint8_t n_players = 2;  // teams.h: singles (doubles, 4, to come)
 uint8_t winner;
 uint8_t last_scorer;
 uint8_t server;
@@ -177,28 +178,28 @@ uint8_t paused;
 uint8_t cam_y;
 uint8_t cam_max;  // its scroll's bottom: CAM_MAX, or ARENA_CAM_MAX on the arena
 
-int16_t pl_x[2], pl_y[2];
-int8_t pl_vx[2], pl_vy[2];
-int8_t pl_top[2];                 // running speed (SUB a frame)
-uint8_t pl_accel[2], pl_grip[2];  // speeding up; slowing (the coast, and a turn's skid)
-uint8_t pl_skid[2];               // frames turning round so far
-uint8_t pl_auto[2];          // the game's running player i to the ball this frame:
-int8_t pl_wx[2], pl_wy[2];   // at this velocity (applied next frame, through the momentum)
-uint8_t pl_face[2];
-uint8_t pl_side[2];
-uint8_t pl_shot[2];
-uint8_t pl_charge[2];
-uint8_t pl_hold[2];
-uint8_t pl_move[2];
-uint8_t pl_move_timer[2];
-uint8_t pl_shots[2];
-uint8_t pl_last_move[2];
-uint8_t pl_taps[2];
-uint8_t pl_combo[2];  // a lob or a drop shot armed: frames it stays armed
+int16_t pl_x[MAX_PLAYERS], pl_y[MAX_PLAYERS];
+int8_t pl_vx[MAX_PLAYERS], pl_vy[MAX_PLAYERS];
+int8_t pl_top[MAX_PLAYERS];                 // running speed (SUB a frame)
+uint8_t pl_accel[MAX_PLAYERS], pl_grip[MAX_PLAYERS];  // speeding up; slowing (the coast, and a turn's skid)
+uint8_t pl_skid[MAX_PLAYERS];               // frames turning round so far
+uint8_t pl_auto[MAX_PLAYERS];          // the game's running player i to the ball this frame:
+int8_t pl_wx[MAX_PLAYERS], pl_wy[MAX_PLAYERS];   // at this velocity (applied next frame, through the momentum)
+uint8_t pl_face[MAX_PLAYERS];
+uint8_t pl_side[MAX_PLAYERS];
+uint8_t pl_shot[MAX_PLAYERS];
+uint8_t pl_charge[MAX_PLAYERS];
+uint8_t pl_hold[MAX_PLAYERS];
+uint8_t pl_move[MAX_PLAYERS];
+uint8_t pl_move_timer[MAX_PLAYERS];
+uint8_t pl_shots[MAX_PLAYERS];
+uint8_t pl_last_move[MAX_PLAYERS];
+uint8_t pl_taps[MAX_PLAYERS];
+uint8_t pl_combo[MAX_PLAYERS];  // a lob or a drop shot armed: frames it stays armed
 #define COMBO_FRAMES 24  // about 0.4 s: press the other button just before the ball arrives
-uint8_t pl_flash[2];  // charging: 0 own colors, 1 white, 2 fire
-uint8_t pl_aim[2];
-uint8_t pl_depth[2];  // 0 short, 1 as charged, 2 deep: UP / DOWN while queued (it sticks)
+uint8_t pl_flash[MAX_PLAYERS];  // charging: 0 own colors, 1 white, 2 fire
+uint8_t pl_aim[MAX_PLAYERS];
+uint8_t pl_depth[MAX_PLAYERS];  // 0 short, 1 as charged, 2 deep: UP / DOWN while queued (it sticks)
 uint8_t cpu_depth;
 int16_t aim_tx, aim_land;  // aim_point()'s answer: where it's aimed to land (court px)
 // And the way it's aimed (0 left, 1 straight, 2 right): a curve bends that way. (It
@@ -206,25 +207,25 @@ int16_t aim_tx, aim_land;  // aim_point()'s answer: where it's aimed to land (co
 // left, RIGHT held or not; playtest 2026-11-29, "the curve doesn't curve the way I'm
 // aiming, it goes left more than right".)
 uint8_t aim_way;
-int8_t pl_slide_vx[2], pl_slide_vy[2];
+int8_t pl_slide_vx[MAX_PLAYERS], pl_slide_vy[MAX_PLAYERS];
 int16_t cpu_tx, cpu_ty;
-int16_t meet_x[2], meet_y[2];  // where each side means to meet the ball (court px)
-uint8_t meet_out[2];  // the ball's landing out: that side lets it go
+int16_t meet_x[MAX_PLAYERS], meet_y[MAX_PLAYERS];  // where each side means to meet the ball (court px)
+uint8_t meet_out[MAX_PLAYERS];  // the ball's landing out: that side lets it go
 uint8_t ball_flight;    // counts each change in the ball's flight (a touch, a bounce, the net)
 uint8_t flight_frame;   // the frame it last changed on
 int16_t ball_hx, ball_hwy;  // the ball's centre as last drawn: hardware x + pan, hardware y + camera (for effects)
 uint8_t you_leap;  // you leapt at a slam last frame: strike it now
-uint8_t meet_slam[2];   // meet_* is the slam spot: a lob or a pop-up, met coming down
-uint8_t meet_flight[2]; // the flight each side's meet_* was traced for
+uint8_t meet_slam[MAX_PLAYERS];   // meet_* is the slam spot: a lob or a pop-up, met coming down
+uint8_t meet_flight[MAX_PLAYERS]; // the flight each side's meet_* was traced for
 uint8_t predict_frame;  // the frame a trace last ran on
 uint8_t cpu_aim;
 uint8_t cpu_straight;  // eighths of its strikes aimed straight (its Control: play_stats.c)
-uint8_t pl_power[2];    // the power meter (game.h)
-uint8_t pl_special[2];  // the power slam armed
+uint8_t pl_power[MAX_PLAYERS];    // the power meter (game.h)
+uint8_t pl_special[MAX_PLAYERS];  // the power slam armed
 int16_t you_sx, you_sy;  // where you're drawn this frame (play_hud.c: the meter's sparkle and hint)
 uint8_t ball_special;   // the ball's a power slam
-uint8_t sp_try[2];      // pressed since the power slam was struck at you (one try)
-uint8_t sp_age[2];      // frames since that press
+uint8_t sp_try[MAX_PLAYERS];      // pressed since the power slam was struck at you (one try)
+uint8_t sp_age[MAX_PLAYERS];      // frames since that press
 uint8_t sp_timed;       // the last power slam met was timed (tests)
 uint8_t cpu_idle;  // non-zero: the CPU's player stands still (tests, the playtest page)
 
@@ -246,7 +247,7 @@ uint8_t trail_i;      // the ring's newest entry
 uint8_t trail_pal;    // the last trail's palette (its color as it fades)
 int16_t trail_x[16], trail_y[16];  // where the ball was drawn, a frame each (y on the court, not the screen)
 uint8_t last_touch;
-uint8_t sets[2];
+uint8_t sets[SIDES];
 uint8_t match_sets = 1;
 uint8_t holder;
 uint8_t touches;
@@ -364,11 +365,11 @@ static void ball_plain(void) { fc_ball_plain(); }
 // Beaten: player i slid for this ball and missed it. They don't play it again, up
 // or not, till the other side has struck it (playtest 2026-11-26: "if the CPU slides
 // to save and misses, they shouldn't be able to get back up and save it again").
-uint8_t pl_beaten[2];
+uint8_t pl_beaten[MAX_PLAYERS];
 extern uint8_t rally_n, rally_heat, rally_meet, ball_finisher;  // (below: what ends rallies)
 
 static void serve_setup(uint8_t side) {
-    for (uint8_t i = 0; i < 2; i++) unready(i);
+    for (uint8_t i = 0; i < n_players; i++) unready(i);
     serve_place(side);  // the rest (play_stats.c: this bank's full)
     ball_plain();
     note(SERVE_FRAMES);
@@ -529,7 +530,7 @@ static void struck(uint8_t i, uint8_t move, uint8_t frames) {
         cpu_from_y = PX(pl_y[SIDE_CPU]);
     }
     phase = PHASE_RALLY;
-    if (++touches > 2 && !goal_timer && play_mode != PM_JUGGLE) point(i ^ 1, POINT_TOUCHES);
+    if (++touches > 2 && !goal_timer && play_mode != PM_JUGGLE) point(TEAM(i) ^ 1, POINT_TOUCHES);
     if (move != MOVE_SLIDE) {
         pl_face[i] = PX(ball_x) < PX(pl_x[i]);
         pl_move[i] = move;
@@ -748,7 +749,7 @@ static void strike(uint8_t i, uint8_t move) {
         fc_gold_speed = FC_GOLD_SPEED;
         pl_special[i] = 0;
         ball_special = 1;
-        sp_try[i ^ 1] = 0;
+        sp_try[FOE(i)] = 0;
         slam_start(i);  // the moment: the match held, the court grey (play_slam.c)
     }  // (the power meter fills from rings now: play_rings.c)
     ball_slammed = slam;
@@ -764,7 +765,7 @@ static void strike(uint8_t i, uint8_t move) {
 // at head height as it reaches them, for them to slam.
 static void pop_up(uint8_t i, uint8_t move, uint8_t frames) {
     int16_t bx = PX(ball_x), by = PX(ball_y);
-    int16_t land = PX(pl_y[i ^ 1]) + (i == SIDE_YOU ? -10 : 10);
+    int16_t land = PX(pl_y[FOE(i)]) + (TEAM(i) == SIDE_YOU ? -10 : 10);
     aim_point(i);  // the way you're aiming, even so
     int16_t tx = aim_tx;
     ball_plain();

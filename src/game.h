@@ -46,6 +46,7 @@
 #define ARENA_CAM_MAX 96   // the scroll at the near end: the barrier and the chairs' tops under you (the 256-row map less the screen's 144 would be 112)
 
 // Sides. You (SIDE_YOU) play the near half.
+#include "teams.h"  // players and teams: MAX_PLAYERS, SIDES, TEAM(i)
 #define SIDE_YOU 0
 #define SIDE_CPU 1
 #define NOBODY 0xFF
@@ -109,7 +110,7 @@ extern uint16_t game_seed;
 extern uint16_t test_seed;
 
 // --- the match ---
-extern uint8_t score[2];      // points, by side
+extern uint8_t score[SIDES];      // points, by side
 extern uint8_t winner;        // the side that won (game over shows it)
 extern uint8_t last_scorer;   // the side that scored last (NOBODY before the first)
 extern uint8_t server;        // the side serving this point
@@ -135,7 +136,7 @@ extern uint8_t point_call;    // the score after it, called in the banner's seco
 #define CALL_MATCH 16
 extern uint8_t goal_timer;    // a point's celebration counts down, then the serve
 extern uint8_t point_reason;  // POINT_*: how the last point was won
-extern uint8_t sets[2];       // sets won, by side
+extern uint8_t sets[SIDES];       // sets won, by side
 extern uint8_t fn_pace;       // Futnet's difficulty, the CPU's Power: 0 Casual, 1 Normal, 2 Expert
 extern uint8_t match_sets;    // sets it takes to win the match: 1, 2 (best of three) or 3 (of five)
 extern uint8_t match_doubles; // 2v2 chosen on the exhibition setup (setup.c; not playable yet)
@@ -152,29 +153,29 @@ extern int16_t cam_dx;        // the arena's pan: the screen this far right of A
                               // (-ARENA_PAN..ARENA_PAN; 0 off the arena). Sprites' x less it.
 
 // --- the players, by side ---
-extern int16_t pl_x[2], pl_y[2];
-extern int8_t pl_vx[2], pl_vy[2];  // this frame's step
-extern uint8_t pl_face[2];         // 0 right, 1 left (which way strikes and slides go)
-extern uint8_t pl_shot[2];         // SHOT_* readied (planted), or SHOT_NONE
-extern uint8_t pl_charge[2];       // 0 .. CHARGE_MAX
-extern uint8_t pl_hold[2];         // frames charged at the full meter (it gives up after a while)
-extern uint8_t pl_move[2];         // MOVE_*: the strike or dive in progress
-extern uint8_t pl_move_timer[2];   // its pose shows while this counts down; no touches meanwhile
-extern uint8_t pl_power[2];         // the power meter, 0 .. POWER_MAX: full, A+B arms the power slam
-extern uint8_t pl_special[2];       // armed: the next clean strike is the power slam
+extern int16_t pl_x[MAX_PLAYERS], pl_y[MAX_PLAYERS];
+extern int8_t pl_vx[MAX_PLAYERS], pl_vy[MAX_PLAYERS];  // this frame's step
+extern uint8_t pl_face[MAX_PLAYERS];         // 0 right, 1 left (which way strikes and slides go)
+extern uint8_t pl_shot[MAX_PLAYERS];         // SHOT_* readied (planted), or SHOT_NONE
+extern uint8_t pl_charge[MAX_PLAYERS];       // 0 .. CHARGE_MAX
+extern uint8_t pl_hold[MAX_PLAYERS];         // frames charged at the full meter (it gives up after a while)
+extern uint8_t pl_move[MAX_PLAYERS];         // MOVE_*: the strike or dive in progress
+extern uint8_t pl_move_timer[MAX_PLAYERS];   // its pose shows while this counts down; no touches meanwhile
+extern uint8_t pl_power[MAX_PLAYERS];         // the power meter, 0 .. POWER_MAX: full, A+B arms the power slam
+extern uint8_t pl_special[MAX_PLAYERS];       // armed: the next clean strike is the power slam
 extern uint8_t ball_special;        // the ball's a power slam: only a timed press returns it
 #define POWER_MAX 64
 extern uint8_t you_ai;             // the AI plays your side (the title's PLAYER: AI)
-extern uint8_t pl_shots[2];        // strikes this match
-extern uint8_t pl_last_move[2];    // the last strike's MOVE_*, for the tests
-extern uint8_t pl_taps[2];         // taps added to this charge
-extern uint8_t pl_aim[2];          // 0 left, 1 middle, 2 right: the last way held while queued
-extern uint8_t pl_depth[2];        // 0 short, 1 as charged, 2 deep: UP / DOWN while queued
+extern uint8_t pl_shots[MAX_PLAYERS];        // strikes this match
+extern uint8_t pl_last_move[MAX_PLAYERS];    // the last strike's MOVE_*, for the tests
+extern uint8_t pl_taps[MAX_PLAYERS];         // taps added to this charge
+extern uint8_t pl_aim[MAX_PLAYERS];          // 0 left, 1 middle, 2 right: the last way held while queued
+extern uint8_t pl_depth[MAX_PLAYERS];        // 0 short, 1 as charged, 2 deep: UP / DOWN while queued
 extern int16_t aim_tx, aim_land;   // where a strike's aimed to land (court px)
-extern int8_t pl_slide_vx[2], pl_slide_vy[2];  // a slide's step a frame
+extern int8_t pl_slide_vx[MAX_PLAYERS], pl_slide_vy[MAX_PLAYERS];  // a slide's step a frame
 extern int16_t cpu_tx, cpu_ty;     // where the CPU is heading (court px)
-extern int16_t meet_x[2], meet_y[2];  // where each side means to meet the ball (court px)
-extern uint8_t meet_out[2];        // the ball's landing out: that side lets it go
+extern int16_t meet_x[MAX_PLAYERS], meet_y[MAX_PLAYERS];  // where each side means to meet the ball (court px)
+extern uint8_t meet_out[MAX_PLAYERS];        // the ball's landing out: that side lets it go
 extern uint8_t cpu_aim;            // its next aim: 0 left corner, 1 middle, 2 right
 extern uint8_t cpu_idle;           // non-zero: the CPU's player stands still
 

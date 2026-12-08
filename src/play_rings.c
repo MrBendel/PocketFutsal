@@ -17,11 +17,11 @@
 #define RING_FLASH 20
 extern uint8_t vfx_kind;
 
-uint8_t hoop_on[2], hoop_x[2], hoop_z[2];
-uint8_t hoop_hits[2];
+uint8_t hoop_on[SIDES], hoop_x[SIDES], hoop_z[SIDES];
+uint8_t hoop_hits[SIDES];
 uint8_t hoop_flash;
 uint8_t hoop_fade;  // frames left of yours fading, missed
-uint8_t hoop_earn[2];
+uint8_t hoop_earn[SIDES];
 extern uint8_t rally_n;
 uint8_t hoop_shown;
 uint8_t hoop_cpu_aim;  // the CPU goes for its ring this time (by difficulty: 1, 2, 3 in 4)
@@ -52,14 +52,14 @@ static int16_t proj_x(int16_t fx, int16_t fy) {
 // on; no sum here): off to one side of there, the side away from the other player,
 // 12-27 px, so an aimed return goes through it (a strike angles only so far). Just
 // over the tape: a drive's height.
-extern uint8_t meet_flight[2], ball_flight;
+extern uint8_t meet_flight[MAX_PLAYERS], ball_flight;
 static void ring_new(uint8_t i) {
     hoop_on[i] = 2;
 }
 static void ring_place(uint8_t i) {
     uint8_t r = (uint8_t)rand();
     int16_t at = meet_x[i], off = 12 + (r & 15);
-    at += PX(pl_x[i ^ 1]) < at ? off : -off;
+    at += PX(pl_x[FOE(i)]) < at ? off : -off;
     hoop_x[i] = at < COURT_X0 + 12 ? COURT_X0 + 12 : at > COURT_X1 - 12 ? COURT_X1 - 12 : at;
     hoop_z[i] = RING_Z;
     hoop_on[i] = 1;
@@ -111,7 +111,7 @@ void ring_load(void) BANKED {
 // A frame (play_draw.c, while either's due or up, or yours flashing or shown): the due
 // ones placed, once their trace is in; yours drawn.
 void ring_draw(void) BANKED {
-    for (uint8_t i = 0; i < 2; i++)
+    for (uint8_t i = 0; i < SIDES; i++)
         if (hoop_on[i] == 2 && meet_flight[i] == ball_flight) ring_place(i);
     if (hoop_flash) {
         // Kicked through: gone in a sparkle (the burst's sprites free), else a flash.

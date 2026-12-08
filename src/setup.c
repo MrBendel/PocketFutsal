@@ -126,7 +126,7 @@ void setup_update(void) BANKED {
         else {
             uint8_t lv = pl_speed_lv[SIDE_YOU];
             lv = up ? (lv < 8 ? lv + 1 : 1) : (lv > 1 ? lv - 1 : 8);
-            for (uint8_t i = 0; i < 2; i++) pl_speed_lv[i] = pl_control_lv[i] = pl_power_lv[i] = lv;
+            for (uint8_t i = 0; i < MAX_PLAYERS; i++) pl_speed_lv[i] = pl_control_lv[i] = pl_power_lv[i] = lv;
         }
         sfx_play(SFX_TOUCH);
         draw_value(setup_row);

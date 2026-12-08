@@ -44,13 +44,13 @@
     (((aim) & 3) | ((scuff) ? FC_F_SCUFF : 0) | ((slam) ? FC_F_SLAM : 0) | ((serve) ? FC_F_SERVE : 0))
 
 // Shared state (defined in play.c, read/written by futnet_core.c & callers).
-extern int8_t pl_top[2];
-extern uint8_t pl_accel[2], pl_grip[2];
-extern uint8_t pl_skid[2];
-extern uint8_t pl_side[2];
-extern uint8_t pl_combo[2];
-extern uint8_t pl_flash[2];
-extern uint8_t meet_slam[2];
+extern int8_t pl_top[MAX_PLAYERS];
+extern uint8_t pl_accel[MAX_PLAYERS], pl_grip[MAX_PLAYERS];
+extern uint8_t pl_skid[MAX_PLAYERS];
+extern uint8_t pl_side[MAX_PLAYERS];
+extern uint8_t pl_combo[MAX_PLAYERS];
+extern uint8_t pl_flash[MAX_PLAYERS];
+extern uint8_t meet_slam[MAX_PLAYERS];
 extern uint8_t ball_gold;
 extern int8_t fc_heat;  // a drive's pace up (or down) by this many 64ths (rally heat + Power), set round a strike
 extern uint8_t fc_gold_speed;

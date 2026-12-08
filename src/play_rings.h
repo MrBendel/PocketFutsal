@@ -6,20 +6,21 @@
 #ifndef PLAY_RINGS_H
 #define PLAY_RINGS_H
 #include <gb/gb.h>
+#include "teams.h"
 #include <stdint.h>
 
 #define RING_R 10        // px across from its middle: through it
 #define RING_RZ 8        // and up and down
 #define RING_FILL 16     // of the meter's 64 a ring: four fill it
 #define RING_Z 16        // px up: its middle, just over the tape (drives cross 13-26)
-extern uint8_t hoop_on[2], hoop_x[2], hoop_z[2];  // by side: its ring for its next shot
-extern uint8_t hoop_hits[2];  // rings kicked through this match
+extern uint8_t hoop_on[SIDES], hoop_x[SIDES], hoop_z[SIDES];  // by side: its ring for its next shot
+extern uint8_t hoop_hits[SIDES];  // rings kicked through this match
 extern uint8_t hoop_flash;    // frames left of yours flashing, kicked through
 extern uint8_t hoop_fade;     // frames left of yours fading away, missed
 #define RING_FADE 15     // its three thinner frames, 5 frames each
 extern uint8_t hoop_cpu_aim;  // the CPU going for its ring (play.c aims it)
 extern uint8_t hoop_shown;    // yours drawn last frame (one more call hides it)
-extern uint8_t hoop_earn[2];  // by side: a good touch made (play.c), a ring for its next return
+extern uint8_t hoop_earn[SIDES];  // by side: a good touch made (play.c), a ring for its next return
 #define RING_RALLY 6     // touches in a rally: past them, every return has a ring
 
 // The ball over the net (play.c's ball_update), x in SUB, its height in ball_z, the

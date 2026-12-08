@@ -17,7 +17,7 @@
 #include "players_crop.h"
 #include "players_bandana.h"
 
-uint8_t pl_char[2] = {CHAR_SPIKY, CHAR_CAP};
+uint8_t pl_char[MAX_PLAYERS] = {CHAR_SPIKY, CHAR_CAP, CHAR_CROP, CHAR_BANDANA};
 
 // A character's tiles (the layout of fullTiles: back views 0-79, front 80-159, lying
 // after a slide 160, transitions 168-215 (each pose back then front, 16), knocked

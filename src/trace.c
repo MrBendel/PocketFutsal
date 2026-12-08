@@ -6,7 +6,7 @@
 #include "trace.h"
 #include "play_mini.h"
 
-extern uint8_t ball_flight, meet_flight[2], meet_slam[2], ball_smash;
+extern uint8_t ball_flight, meet_flight[MAX_PLAYERS], meet_slam[MAX_PLAYERS], ball_smash;
 extern int16_t ball_vx, ball_vy, ball_vz;
 
 static int16_t clamp16(int16_t v, int16_t lo, int16_t hi) {

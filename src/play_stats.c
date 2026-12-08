@@ -8,8 +8,8 @@
 #include "futnet_core.h"
 
 extern uint8_t cpu_straight;
-extern int8_t pl_top[2], pl_rise[2], pl_pace[2], cpu_calm;
-extern uint8_t pl_accel[2], pl_grip[2], pl_fire_meet[2], pl_aim_in[2], pl_wide[2], pl_true[2];
+extern int8_t pl_top[MAX_PLAYERS], pl_rise[MAX_PLAYERS], pl_pace[MAX_PLAYERS], cpu_calm;
+extern uint8_t pl_accel[MAX_PLAYERS], pl_grip[MAX_PLAYERS], pl_fire_meet[MAX_PLAYERS], pl_aim_in[MAX_PLAYERS], pl_wide[MAX_PLAYERS], pl_true[MAX_PLAYERS];
 
 // (2026-12-03, playtest at level 1: "movement is too fast at level 1. If that's the entry
 // level this should be the slowest you'll move in the game": half the middle's, from 16,
@@ -62,28 +62,34 @@ static const uint8_t cpu_in_pace[3] = { 10, 4, 0 };
 static const uint8_t cpu_straight_pace[3] = { 3, 1, 0 };
 static const uint8_t cpu_top_pace[3] = { 2, 0, 0 };  // SUB a frame off its top speed
 void stats_apply(void) BANKED {
-    for (uint8_t i = 0; i < 2; i++) {
+    for (uint8_t i = 0; i < n_players; i++) {
         uint8_t s = pl_speed_lv[i], c = pl_control_lv[i];
         if (s < 1 || s > 8) s = STAT_MID;
         if (c < 1 || c > 8) c = STAT_MID;
-        pl_top[i] = speed_top[s - 1] - (i ? SPEED_YOU - SPEED_CPU : 0);
+        pl_top[i] = speed_top[s - 1] - (TEAM(i) ? SPEED_YOU - SPEED_CPU : 0);
         pl_rise[i] = speed_rise[s - 1];
         pl_recover[i] = speed_recover[s - 1];
         pl_lag[i] = 0;
-        pl_fire_meet[i] = (i ? FIRE_MEET : FIRE_MEET_YOU) + control_meet[c - 1];
+        pl_fire_meet[i] = (TEAM(i) ? FIRE_MEET : FIRE_MEET_YOU) + control_meet[c - 1];
         pl_aim_in[i] = control_aim_in[c - 1];
         // The CPU keeps off the lines (playtest 2026-12-05, "I can womp the CPU" at level
         // 8: a quarter of the points were its drives out, aimed a px inside and landing
         // 4-14 px off at Power 8): its aim at least CPU_AIM_IN inside.
-        if (i == SIDE_CPU && pl_aim_in[i] < CPU_AIM_IN) pl_aim_in[i] = CPU_AIM_IN;
+        if (TEAM(i) == SIDE_CPU && pl_aim_in[i] < CPU_AIM_IN) pl_aim_in[i] = CPU_AIM_IN;
         pl_wide[i] = control_wide[c - 1];
         pl_true[i] = control_true[c - 1];
         int8_t p = (int8_t)pl_power_lv[i];
         if (p < 1 || p > 8) p = STAT_MID;
-        if (i == SIDE_CPU) p += ((int8_t)fn_pace - CPU_PACE_TOP) << 1;
+        if (TEAM(i) == SIDE_CPU) p += ((int8_t)fn_pace - CPU_PACE_TOP) << 1;
         pl_pace[i] = power_pace[p < 1 ? 0 : p > 8 ? 7 : p - 1];
         pl_accel[i] = speed_accel[s - 1];
         pl_grip[i] = GRIP;
+        if (TEAM(i) == SIDE_CPU) {  // the difficulty, below: every CPU player's
+            uint8_t k = fn_pace > 2 ? 2 : fn_pace;
+            pl_fire_meet[i] -= cpu_meet_pace[k];
+            pl_aim_in[i] += cpu_in_pace[k];
+            pl_top[i] -= cpu_top_pace[k];
+        }
     }
     {
         uint8_t c = pl_control_lv[SIDE_CPU];
@@ -94,25 +100,23 @@ void stats_apply(void) BANKED {
     // The difficulty (playtest 2026-12-05: three presses to the ball on fire made the CPU
     // easy to beat): steadier under fire, and set for it with less meter.
     cpu_calm += cpu_calm_pace[fn_pace > 2 ? 2 : fn_pace];
-    pl_fire_meet[SIDE_CPU] -= cpu_meet_pace[fn_pace > 2 ? 2 : fn_pace];
-    pl_aim_in[SIDE_CPU] += cpu_in_pace[fn_pace > 2 ? 2 : fn_pace];
+    // (its meet, aims and top speed: in the loop above, for each CPU player)
     cpu_straight += cpu_straight_pace[fn_pace > 2 ? 2 : fn_pace];
-    pl_top[SIDE_CPU] -= cpu_top_pace[fn_pace > 2 ? 2 : fn_pace];
 }
 
 // --- A point's start (serve_setup's, out of play.c's bank) ---
-extern int8_t pl_vx[2], pl_vy[2];
-extern uint8_t pl_skid[2], pl_move[2], pl_move_timer[2], pl_beaten[2], pl_face[2], pl_side[2];
+extern int8_t pl_vx[MAX_PLAYERS], pl_vy[MAX_PLAYERS];
+extern uint8_t pl_skid[MAX_PLAYERS], pl_move[MAX_PLAYERS], pl_move_timer[MAX_PLAYERS], pl_beaten[MAX_PLAYERS], pl_face[MAX_PLAYERS], pl_side[MAX_PLAYERS];
 extern uint8_t rally_n, rally_heat, rally_meet, ball_finisher;
 extern uint8_t server_hits, serve_kick, cpu_nice, ball_ace, serve_true, ball_serve, ball_landings, ball_netted;
-extern uint8_t meet_flight[2], ball_flight;
+extern uint8_t meet_flight[MAX_PLAYERS], ball_flight;
 
 void serve_place(uint8_t side) BANKED {
     server = side;
     cam_snap = 1;
     ball_special = 0;
     phase = PHASE_SERVE;
-    for (uint8_t i = 0; i < 2; i++) {
+    for (uint8_t i = 0; i < n_players; i++) {
         pl_vx[i] = pl_vy[i] = 0;
         pl_skid[i] = 0;
         pl_move[i] = pl_move_timer[i] = 0;

@@ -117,6 +117,30 @@ Each phase ships on its own, tests green, the 1v1 match unchanged.
 6. **Front end**: 2v2 on the title next to 1v1 (Casual / Normal / Expert apply), then
    picking a partner on the select screen, then, later, the career.
 
+### Phase 1, done (2026-12-08)
+
+`src/teams.h`: `MAX_PLAYERS` 4, `SIDES` 2, `n_players` (2 for now), `TEAM(i)`,
+`PARTNER(i)`, `FOE(i)`. The players are numbered so the team is the low bit: 0 you, 1 the
+CPU, 2 your partner, 3 the CPU's partner. So `SIDE_YOU` / `SIDE_CPU` stay right both as
+a team and as its first player, and 1v1 uses slots 0 and 1 exactly as before: the ~370
+uses of them didn't need to change.
+
+- The match's per-player state (every `pl_*` and `meet_*`, `sp_try`/`sp_age`, the
+  stats, `pl_char`) is sized `[MAX_PLAYERS]`; the per-side state (`score`, `sets`, the
+  rings `hoop_*`) `[SIDES]`. About 110 bytes more work RAM (2.3 KB still free).
+- The loops over players run to `n_players` (a point's reset, readying, the stats). The
+  stats apply the CPU's difficulty to every CPU-team player.
+- "The other one" is spelled by meaning: `TEAM(i) ^ 1` for the other side (a third
+  touch's point), `FOE(i)` for the player across (in doubles, the one diagonally
+  across; phase 4 can pick the nearer).
+- Checked: all 233 tests and golden screens unchanged, and a bot match (casual and
+  expert, average and strong bots, seeds 1-2) scores point for point the same as before.
+
+Left for later phases, on purpose: the drawing's per-player arrays (`pl_oam`, the slide
+and reaction art in WRAM banks, `knockdown_shown`) stay two until phase 2 budgets the
+sprites; `touches` / `holder` / `last_touch` still count by side (phase 3 adds who
+touched last); `cpu_update` still runs player 1 only (phase 4).
+
 ## How we'll know it plays
 
 - Tests per phase as now (golden screens for four players, the touch rules, a partner

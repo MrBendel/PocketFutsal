@@ -39,7 +39,7 @@ uint8_t ai_sp_t;     // the power slam: it presses this many frames out (0-7; wi
 // it reacts, how far off it reads where it'll meet the ball, how many presses it charges
 // with, how near it times the power slam coming. Bots only: nothing reads it in play.
 uint8_t ai_skill;
-extern uint8_t ball_flight, meet_flight[2];
+extern uint8_t ball_flight, meet_flight[MAX_PLAYERS];
 static const uint8_t skill_react[4] = {12, 22, 14, 8};     // frames, + 0-15 (strong: 0-7)
 static const uint8_t skill_misread[4] = {0, 15, 7, 3};     // px either way, across and in depth
 static const uint8_t skill_presses[4] = {1, 0, 1, 1};      // after the first (+ 0-1, strong): a press is 11 of 32
@@ -118,8 +118,8 @@ void ai_input(void) BANKED {
 // there, the d-pad only aiming. Your kick's swing locks you where you are; with no
 // spot traced yet (or the ball going out), so does powering up; in the mini games,
 // powering up locks you at once, as before. 1: locked.
-extern uint8_t you_planted, you_swing, pl_auto[2];
-extern int8_t pl_wx[2], pl_wy[2];
+extern uint8_t you_planted, you_swing, pl_auto[MAX_PLAYERS];
+extern int8_t pl_wx[MAX_PLAYERS], pl_wy[MAX_PLAYERS];
 uint8_t you_lock(void) BANKED {
     if (you_swing) return 1;
     if (!you_planted || play_mode) return you_planted;  // (the mini games: locked from the press, as they were)
