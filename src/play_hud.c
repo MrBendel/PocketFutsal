@@ -174,7 +174,7 @@ static void face_attrs(uint8_t you, uint8_t cpu) {
 static const uint8_t card_tiles[4] = {ARENA_CARD_TILE, ARENA_CARD_TILE, ARENA_CARD_TILE, ARENA_CARD_TILE};
 static void box_player(uint8_t i, uint8_t y) {
     set_win_tiles(0, y, 2, 2, arena_on ? card_tiles : face_tiles[i]);
-    if (server == i) win_text(2, y, ">");
+    if (TEAM(server) == i) win_text(2, y, ">");
     win_text(3, y, i ? "CPU" : "YOU");
     if (match_sets > 1) win_number(3, y + 1, sets[i], 1, 0);
     win_number(5, y + 1, score[i], 2, 0);
@@ -230,7 +230,7 @@ void hud_draw(void) BANKED {
     else if (point_ace == ACE_RETURN) win_text(2, 0, you ? "RETURN ACE! YOU" : "RETURN ACE! CPU");
     else if (r == POINT_NET) win_text(3, 0, you ? "NET! POINT YOU" : "NET! POINT CPU");
     else if (r == POINT_OUT) win_text(3, 0, you ? "OUT! POINT YOU" : "OUT! POINT CPU");
-    else if (r == POINT_TOUCHES) win_text(0, 0, you ? "3 TOUCHES! POINT YOU" : "3 TOUCHES! POINT CPU");
+    else if (r == POINT_TOUCHES) win_text(0, 0, you ? (n_players == 4 ? "4 TOUCHES! POINT YOU" : "3 TOUCHES! POINT YOU") : (n_players == 4 ? "4 TOUCHES! POINT CPU" : "3 TOUCHES! POINT CPU"));
     else if (r == POINT_FAULT) win_text(2, 0, you ? "FAULT! POINT YOU" : "FAULT! POINT CPU");
     else win_text(0, 0, you ? "2 BOUNCES! POINT YOU" : "2 BOUNCES! POINT CPU");
 }

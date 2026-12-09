@@ -97,9 +97,6 @@ test('the title waits for START; EXHIBITION opens the setup: UP/DOWN a row, LEFT
   assert.equal(emu.v('match_doubles'), 0, 'singles');
   emu.tap('RIGHT');
   assert.equal(emu.v('match_doubles'), 1, 'doubles');
-  emu.tap('START').idle(5);
-  assert.equal(emu.v('game_state'), SETUP, 'doubles does not start yet');
-  assert.ok(emu.v('setup_note') > 0, 'and says it is coming');
   emu.tap('LEFT');
   assert.equal(emu.v('match_doubles'), 0);
   emu.tap('DOWN');

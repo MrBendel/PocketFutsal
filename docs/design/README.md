@@ -163,8 +163,9 @@ character select: MATCH singles or doubles, SETS 1, the best of 3 or of 5 (`matc
 the sets it takes to win), LEVEL Easy, Medium or Hard (`fn_pace`: what the title called
 Casual, Normal and Expert), and YOUR LV, the playtest level (B on the title before). UP/DOWN
 a row, LEFT/RIGHT its value, SELECT you or the AI, A on to the select, B back. Doubles
-(`match_doubles`) can be picked but says DOUBLES: COMING SOON until 2v2 is built
-([the plan](2v2-futnet-plan.md)). Codex's carousel title (artwork/menus) will lead here
+(`match_doubles`, 2026-12-08) is you and a CPU partner against two CPUs, in the exhibition
+only (the career stays singles): three touches a side, never the same player twice in a
+row, the serve going round all four ([the plan](2v2-futnet-plan.md), its phases 3-6). Codex's carousel title (artwork/menus) will lead here
 from its Exhibition icon.
 
 ## Character select (2026-11-29)

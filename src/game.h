@@ -113,7 +113,7 @@ extern uint16_t test_seed;
 extern uint8_t score[SIDES];      // points, by side
 extern uint8_t winner;        // the side that won (game over shows it)
 extern uint8_t last_scorer;   // the side that scored last (NOBODY before the first)
-extern uint8_t server;        // the side serving this point
+extern uint8_t server;        // the player serving this point (TEAM(server): the side)
 extern uint8_t phase;         // PHASE_*
 extern uint8_t serve_timer;   // counts down before the server may toss (READY)
 extern uint8_t serve_right;   // the server's right of the middle (on the screen): into the box left of it across
@@ -176,7 +176,8 @@ extern int8_t pl_slide_vx[MAX_PLAYERS], pl_slide_vy[MAX_PLAYERS];  // a slide's 
 extern int16_t cpu_tx, cpu_ty;     // where the CPU is heading (court px)
 extern int16_t meet_x[MAX_PLAYERS], meet_y[MAX_PLAYERS];  // where each side means to meet the ball (court px)
 extern uint8_t meet_out[MAX_PLAYERS];        // the ball's landing out: that side lets it go
-extern uint8_t cpu_aim;            // its next aim: 0 left corner, 1 middle, 2 right
+extern uint8_t pl_ai_aim[MAX_PLAYERS];  // each AI player's next aim: 0 left corner, 1 middle, 2 right
+extern uint8_t pl_ai_depth[MAX_PLAYERS];  // and depth: 0 short, 1 as charged, 2 deep
 extern uint8_t cpu_idle;           // non-zero: the CPU's player stands still
 
 // --- the ball ---
@@ -194,6 +195,7 @@ extern uint8_t ball_trail;  // the trail behind it: 0 none, TRAIL_POWER (red), T
 extern uint8_t trail_len;   // its dots
 extern uint8_t ball_lob;    // a lob: it sits up where it lands (slowed, a high bounce)
 extern uint8_t last_touch;  // the side that touched it last
+extern uint8_t last_hitter; // the player who did (doubles: never twice in a row)
 
 // The title menu's mode (MODE_* in title.c), kept across scenes.
 extern uint8_t game_mode;

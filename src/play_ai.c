@@ -146,12 +146,14 @@ uint8_t you_lock(void) BANKED {
 // net, short with you back, else a drive to the far side from you.
 #define PUNISH_UP 176    // px: you nearer the net than this, a lob over you
 #define PUNISH_BACK 196  // further back than this, a drop shot
-extern uint8_t ball_trail, ball_finisher, cpu_aim, fn_pace;
-uint8_t cpu_pick(uint8_t r) BANKED {
-    int16_t yy = PX(pl_y[SIDE_YOU]);
+extern uint8_t ball_trail, ball_finisher, fn_pace;
+uint8_t cpu_pick(uint8_t i, uint8_t r) BANKED {
+    uint8_t o = TEAM(i) ^ 1;  // the other side (its first player)
+    int16_t yy = PX(pl_y[o]);
+    if (o == SIDE_CPU) yy = (HALFWAY << 1) - yy;  // (your partner's: as if it were across)
     uint8_t p = fn_pace > 2 ? 2 : fn_pace;
-    if (last_touch == SIDE_YOU && ball_trail && (r >> 6) < p) {  // 0, 1, 2 times in 4
-        cpu_aim = PX(pl_x[SIDE_YOU]) < CENTER_X ? 2 : 0;
+    if (last_touch == o && ball_trail && (r >> 6) < p) {  // 0, 1, 2 times in 4
+        pl_ai_aim[i] = PX(pl_x[o]) < CENTER_X ? 2 : 0;
         return yy < PUNISH_UP ? 2 : yy > PUNISH_BACK ? 3 : 0;
     }
     if (yy < 160 && (r & 3) == 0) return 2;
@@ -166,8 +168,8 @@ uint8_t cpu_pick(uint8_t r) BANKED {
 static const uint8_t slam_ready[3] = { 0, 0, 2 };  // quarters
 uint8_t brace_flight;
 extern uint8_t ball_flight;
-void cpu_brace(void) BANKED {
-    if (!ball_finisher || !pl_shot[SIDE_CPU] || brace_flight == ball_flight) return;
+void cpu_brace(uint8_t i) BANKED {
+    if (!ball_finisher || !pl_shot[i] || brace_flight == ball_flight) return;
     brace_flight = ball_flight;
-    if ((rand() & 3) < slam_ready[fn_pace > 2 ? 2 : fn_pace]) pl_charge[SIDE_CPU] = CHARGE_MAX;
+    if ((rand() & 3) < slam_ready[fn_pace > 2 ? 2 : fn_pace]) pl_charge[i] = CHARGE_MAX;
 }

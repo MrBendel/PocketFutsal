@@ -1,8 +1,9 @@
 # 2v2 Futnet: the plan (2026-12-06)
 
 Doubles futnet: you and a CPU partner against two CPUs, on the arena, with the strikes,
-sets and slams the 1v1 match already has. This is a plan, not a build: nothing below is
-in the game yet. The user's decisions (2026-12-07) are in "The decisions, together" at the end.
+sets and slams the 1v1 match already has. Written as a plan; what's built so far is in the
+"Phase ..." sections under "How to build it" (playable from the exhibition setup since
+2026-12-08). The user's decisions (2026-12-07) are in "The decisions, together" at the end.
 
 (The removed 2v2 *futsal* mode, README "2v2 futsal ... removed", was a different game:
 goals, passes, a long court. Nothing here brings it back; its git history before
@@ -163,6 +164,43 @@ decision 4: VRAM for two more sets of poses, and two more palettes, e.g. the tra
 the bursts and the trail back in doubles (fewer sprites each, or shared), depth order
 among four (a partner nearer than its teammate still draws under it), and a check of
 ten sprites a line with four players level.
+
+### Phases 3-6, first pass (2026-12-08): the partners play, from the setup
+
+Doubles starts from the exhibition setup (DOUBLES there; the career stays singles:
+`stats_apply` only on the exhibition's `game_mode`).
+
+- **Rules** (play.c): three touches a side (`touches` past 2 + 1 in doubles: 4 TOUCHES! on
+  the banner), never the same player twice in a row: `last_hitter` (the player, beside
+  `last_touch`, the side), and a player who touched it last on their own side can't play it
+  again (player_update skips them), so it's never a fault, only a ball left for the partner.
+- **Serves** (play_stats.c `serve_place`): round all four, a point each: you, the CPU,
+  your partner, its partner (`serve_turn`). `server` is the player now (`TEAM(server)` the
+  side). The server's opposite number (0 and 1, 2 and 3) receives in the box, both receivers
+  back; the server's partner up at the net.
+- **The AI** (src/play_team.c, new: play.c's bank was full, so `cpu_update` moved out as
+  `ai_think(i)`, any AI player either side; singles runs it for the CPU alone, exactly as
+  before, the bot match point for point the same): each team's `team_taker` goes for the
+  ball, the one nearer where it'll meet it (12 px of hysteresis; your partner only when it's
+  clearly theirs, and never once you've readied), and not the one who touched it last; the
+  other waits on its own side of the court, 28 px off the middle. On a team's first touch
+  the AI sets for its partner (4, 5, 6 in 8 by the difficulty: `duo_set_pace`), up in
+  front or out to the side it's on; the partner runs under it and attacks (`pop_finish`:
+  the bicycle, the side volley). Your B pop sets your partner up the same way, and your
+  partner's set comes to you. Your partner never spends your power meter.
+- **Frame budget:** four players drawn and three AIs were over a frame on strikes (155k).
+  In doubles each AI thinks every other frame (the CPU's side odd, yours even) and on no
+  strike frame, keeping its way between; on a frame the flight changes the partners hold
+  still and aren't redrawn. Worst over 36,000 frames of bot doubles: 126.5k of 131k
+  (normal frames about 90k). Tight: anything more per frame in doubles needs room found.
+- **Measured** (bot doubles, 4 seeds): every player touches the ball about as often, sets
+  then attacks by the partner on both teams, no fourth touches; points mostly two to six
+  touches. Tests: tests/doubles.test.mjs.
+
+Still to do: the partners in their own characters (after the play's right, the user
+2026-12-08), bursts and the trail back in doubles, depth order among four, ten sprites a
+line, a call for the set (phase 5's B), the team aiming at the gap between the two
+across, and playtests.
 
 ## How we'll know it plays
 

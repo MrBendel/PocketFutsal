@@ -19,9 +19,8 @@
 #include "play_stats.h"
 #include "scene_text.h"
 
-uint8_t match_doubles;  // 0 singles, 1 doubles (2v2: not playable yet)
+uint8_t match_doubles;  // 0 singles, 1 doubles (2v2: you and a CPU partner against two)
 uint8_t setup_row;      // the row under the cursor (ROW_*)
-uint8_t setup_note;     // frames left showing "DOUBLES: COMING SOON" (0: the prompt)
 uint8_t setup_val_tile; // each row's value: VAL_TILES tiles from here
 uint8_t setup_hint_tile;
 
@@ -39,7 +38,6 @@ uint8_t setup_hint_tile;
 #define VAL_X 80         // pixel x of the values ("SINGLES")
 #define VAL_TILES 11     // the longest, "BEST OF 5"
 #define CURSOR_X 10
-#define NOTE_FRAMES 90
 
 #define C(r, g, b) RGB8(r, g, b)
 static const uint16_t ball_pal[4] = {0, C(255, 255, 255), C(96, 96, 112), C(24, 20, 32)};
@@ -69,12 +67,11 @@ static void draw_value(uint8_t r) {
     }
 }
 
-// The line under the options: the prompt, or the note that doubles isn't here yet.
+// The line under the options: the prompt.
 static void draw_prompt(void) {
     fill_bkg_rect(0, ROW_PROMPT, SCREEN_TW, 1, 0);
     draw(FONT_COMPACT, TEXT_CENTER, ROW_PROMPT,
-         setup_note ? "DOUBLES: COMING SOON" : "A: PLAY  B: BACK",
-         setup_hint_tile, setup_note ? TITLE_PAL_GOLD : TITLE_PAL_PROMPT);
+         "A: PLAY  B: BACK", setup_hint_tile, TITLE_PAL_PROMPT);
 }
 
 static void draw_hint(void) {
@@ -93,7 +90,7 @@ void setup_enter(void) BANKED {
     if (match_sets < 1 || match_sets > 3) match_sets = 1;
     if (fn_pace > 2) fn_pace = 1;
     match_doubles &= 1;
-    setup_row = setup_note = 0;
+    setup_row = 0;
     uint8_t t = SCENE_TILES;
     t += draw(FONT_DISPLAY, TEXT_CENTER, ROW_TITLE, "EXHIBITION", t, TITLE_PAL_GOLD);
     for (uint8_t r = 0; r < ROWS; r++)
@@ -110,7 +107,6 @@ void setup_enter(void) BANKED {
 }
 
 void setup_update(void) BANKED {
-    if (setup_note && !--setup_note) draw_prompt();
     if (joy_pressed & (J_UP | J_DOWN)) {
         if (joy_pressed & J_DOWN) setup_row = setup_row + 1 < ROWS ? setup_row + 1 : 0;
         else setup_row = setup_row ? setup_row - 1 : ROWS - 1;
@@ -144,12 +140,6 @@ void setup_update(void) BANKED {
         return;
     }
     if (joy_pressed & (J_A | J_START)) {
-        if (match_doubles) {  // not built yet: say so and stay
-            setup_note = NOTE_FRAMES;
-            sfx_play(SFX_TOUCH);
-            draw_prompt();
-            return;
-        }
         sfx_play(SFX_START);
         state_change(STATE_SELECT);
     }

@@ -55,6 +55,7 @@
 #include "play_stats.h"
 #include "league.h"
 #include "court_arena.h"
+#include "play_team.h"
 
 // Sprites: play_draw.c, but for the aim marker (drawn here, with aim_point).
 #define S_AIM 6     // the aim marker
@@ -200,7 +201,7 @@ uint8_t pl_combo[MAX_PLAYERS];  // a lob or a drop shot armed: frames it stays a
 uint8_t pl_flash[MAX_PLAYERS];  // charging: 0 own colors, 1 white, 2 fire
 uint8_t pl_aim[MAX_PLAYERS];
 uint8_t pl_depth[MAX_PLAYERS];  // 0 short, 1 as charged, 2 deep: UP / DOWN while queued (it sticks)
-uint8_t cpu_depth;
+uint8_t pl_ai_depth[MAX_PLAYERS];  // each AI player's depth for its next strike (cpu_ready)
 int16_t aim_tx, aim_land;  // aim_point()'s answer: where it's aimed to land (court px)
 // And the way it's aimed (0 left, 1 straight, 2 right): a curve bends that way. (It
 // bent toward the half its spot was in: serving into the left box, every curve bent
@@ -218,7 +219,8 @@ uint8_t you_leap;  // you leapt at a slam last frame: strike it now
 uint8_t meet_slam[MAX_PLAYERS];   // meet_* is the slam spot: a lob or a pop-up, met coming down
 uint8_t meet_flight[MAX_PLAYERS]; // the flight each side's meet_* was traced for
 uint8_t predict_frame;  // the frame a trace last ran on
-uint8_t cpu_aim;
+uint8_t pl_ai_aim[MAX_PLAYERS];    // and its aim
+uint8_t last_hitter;  // the player who touched it last (last_touch: their side)
 uint8_t cpu_straight;  // eighths of its strikes aimed straight (its Control: play_stats.c)
 uint8_t pl_power[MAX_PLAYERS];    // the power meter (game.h)
 uint8_t pl_special[MAX_PLAYERS];  // the power slam armed
@@ -420,7 +422,7 @@ static int16_t rel_x, rel_fwd, rel_z;
 static void relate(uint8_t i) {
     rel_x = PX(ball_x) - PX(pl_x[i]);
     rel_fwd = PX(pl_y[i]) - PX(ball_y);
-    if (i == SIDE_CPU || play_mode == PM_JUGGLE) rel_fwd = -rel_fwd;  // (keepy-uppy: you face us)
+    if (TEAM(i) == SIDE_CPU || play_mode == PM_JUGGLE) rel_fwd = -rel_fwd;  // (keepy-uppy: you face us)
     rel_z = PX(ball_z);
 }
 
@@ -430,12 +432,12 @@ static int16_t ball_speed(void) {
 
 // Coming this way (toward player i's baseline).
 static uint8_t coming(uint8_t i) {
-    return i == SIDE_YOU ? ball_vy > 0 : ball_vy < 0;
+    return TEAM(i) == SIDE_YOU ? ball_vy > 0 : ball_vy < 0;
 }
 
 // The ball's over player i's half: theirs to play (no reaching over the net).
 static uint8_t in_half(uint8_t i) {
-    return i == SIDE_YOU ? PX(ball_y) >= HALFWAY : PX(ball_y) < HALFWAY;
+    return TEAM(i) == SIDE_YOU ? PX(ball_y) >= HALFWAY : PX(ball_y) < HALFWAY;
 }
 
 // Slow, in player i's half: theirs to go and get.
@@ -452,7 +454,7 @@ static uint8_t live_for(uint8_t i) {
 
 // The depth of the other side's half that a lob or a pop-up drops into, by who struck it.
 static int16_t other_y(uint8_t i, int16_t from_halfway) {
-    return i == SIDE_YOU ? HALFWAY - from_halfway : HALFWAY + from_halfway;
+    return TEAM(i) == SIDE_YOU ? HALFWAY - from_halfway : HALFWAY + from_halfway;
 }
 
 // --- readying ---
@@ -524,13 +526,14 @@ static void struck(uint8_t i, uint8_t move, uint8_t frames) {
     serve_box = phase != PHASE_RALLY;  // the serve: it must go over, into the box
     ball_ace = serve_box && serve_nice;
     if (serve_box) ball_serve = 1;
-    last_touch = i;
+    last_touch = TEAM(i);
+    last_hitter = i;
     if (i == SIDE_YOU) {  // where the CPU stood as you struck it (its run, if it mishits)
         cpu_from_x = PX(pl_x[SIDE_CPU]);
         cpu_from_y = PX(pl_y[SIDE_CPU]);
     }
     phase = PHASE_RALLY;
-    if (++touches > 2 && !goal_timer && play_mode != PM_JUGGLE) point(TEAM(i) ^ 1, POINT_TOUCHES);
+    if (++touches > 2 + (n_players >> 2) && !goal_timer && play_mode != PM_JUGGLE) point(TEAM(i) ^ 1, POINT_TOUCHES);
     if (move != MOVE_SLIDE) {
         pl_face[i] = PX(ball_x) < PX(pl_x[i]);
         pl_move[i] = move;
@@ -548,7 +551,7 @@ static void struck(uint8_t i, uint8_t move, uint8_t frames) {
     rally_heat = rally_n >> 1;
     if (rally_heat > RALLY_HEAT_MAX) rally_heat = RALLY_HEAT_MAX;
     rally_meet = rally_heat >> 1;
-    pl_beaten[0] = pl_beaten[1] = 0;  // a new ball
+    pl_beaten[0] = pl_beaten[1] = pl_beaten[2] = pl_beaten[3] = 0;  // a new ball
     pl_shots[i]++;
     ball_special = 0;
 }
@@ -574,7 +577,7 @@ static void net_clear(void) { fc_net_clear(); }
 // the middle line the way held (Control's way in off them; the CPU's, more).
 static void serve_aim(uint8_t i, uint8_t aim) {
     int16_t m = SERVE_IN + pl_aim_in[i];
-    if (i == SIDE_CPU) m += SERVE_IN;
+    if (i != SIDE_YOU) m += SERVE_IN;
     int16_t lo = serve_right ? COURT_X0 + m : CENTER_X + m, hi = serve_right ? CENTER_X - m : COURT_X1 - m;
     aim_tx = aim == 0 ? lo : aim == 2 ? hi : (lo + hi) >> 1;
 }
@@ -587,8 +590,8 @@ static void aim_point(uint8_t i) {
         if (joy & J_UP) depth = 2;
         else if (joy & J_DOWN) depth = 0;
     } else {
-        aim = cpu_aim;
-        depth = cpu_depth;
+        aim = pl_ai_aim[i];
+        depth = pl_ai_depth[i];
     }
     int16_t d;
     if (i == SIDE_YOU) {
@@ -607,7 +610,7 @@ static void aim_point(uint8_t i) {
     if (pl_shot[i] == SHOT_LOB) {
         // Over their head, and deep: 24 px behind them, at least 60 past the net, so
         // a lob at a player up at the net sends them back for it (a bicycle kick).
-        aim_land = i == SIDE_YOU ? min16(PX(pl_y[SIDE_CPU]) - 24, other_y(i, 60)) : max16(PX(pl_y[SIDE_YOU]) + 24, other_y(i, 60));
+        aim_land = TEAM(i) == SIDE_YOU ? min16(PX(pl_y[FOE(i)]) - 24, other_y(i, 60)) : max16(PX(pl_y[FOE(i)]) + 24, other_y(i, 60));
         aim_land = clamp16(aim_land, COURT_FAR + AIM_IN, COURT_NEAR - AIM_IN);
     }
     else if (pl_shot[i] == SHOT_DROP) aim_land = other_y(i, 18);
@@ -669,8 +672,8 @@ static void strike(uint8_t i, uint8_t move) {
     // successfully pop the ball on your side (B), you should be able to bicycle kick it").
     // Set forward (UP on the pop), it's a stamp at the net; out to the side, a volley
     // at a sharp angle (pop_finish, play_stats.c).
-    if (was_pop && last_touch == i && move != MOVE_KICK) {
-        move = pop_finish(move);
+    if (was_pop && last_touch == TEAM(i) && move != MOVE_KICK) {
+        move = pop_finish(i, move);
         if (pop_set == POP_FWD) smash = 1, was_pop = 0;
     }
     uint8_t c = pl_charge[i], kind = pl_shot[i], frames = KICK_FRAMES;
@@ -695,7 +698,7 @@ static void strike(uint8_t i, uint8_t move) {
         frames = BICYCLE_FRAMES;
     } else if (move == MOVE_HEADER) frames = KICK_FRAMES + 4;
     else if (move == MOVE_BICYCLE) frames = BICYCLE_FRAMES;
-    fc_wide = pl_wide[i] + (move == MOVE_VOLLEY && was_pop && last_touch == i ? POP_WIDE : 0);  // Control: how sharp an angle it takes
+    fc_wide = pl_wide[i] + (move == MOVE_VOLLEY && was_pop && last_touch == TEAM(i) ? POP_WIDE : 0);  // Control: how sharp an angle it takes
     // Rally heat: a drive (on fire or not) goes faster, a 64th a point (a fifth at most),
     // in its launch, arced to land where it was aimed; and the striker's Power, serves
     // too. (A curve, a lob, a drop shot: their arcs and bends are timed; left be:
@@ -735,7 +738,7 @@ static void strike(uint8_t i, uint8_t move) {
     uint8_t trail = ball_trail;  // struck() calls new_flight() which clears ball_trail
     struck(i, move, frames);
     ball_trail = trail;
-    if (good || c == CHARGE_MAX) hoop_earn[i] = 1;
+    if (good || c == CHARGE_MAX) hoop_earn[TEAM(i)] = 1;
     // A drive charged past half (flashing as you struck it) leaves a trail too, as a
     // curve does: shorter than one on fire (playtest 2026-11-26: "my character is
     // flashing but the ball doesn't get trails"). (Here, not in futnet_core: the mini
@@ -777,7 +780,7 @@ static void pop_up(uint8_t i, uint8_t move, uint8_t frames) {
     launch(tx - bx, land - by, (uint8_t)clamp16((dist * 3) >> 4, 4, 30));
     sfx_play(SFX_TOUCH);
     struck(i, move, frames);
-    hoop_earn[i] = 1;  // a scramble that got there: a ring for your next return
+    hoop_earn[TEAM(i)] = 1;  // a scramble that got there: a ring for your next return
     if (i == SIDE_YOU) seen(SEEN_POP);
 }
 
@@ -792,7 +795,7 @@ static void control(uint8_t i) {
     pop_aim(i);  // up in front of you, or where you set it (play_stats.c)
     ball_pop = 1;
     sfx_play(SFX_TOUCH);
-    if (!play_mode) hoop_on[i] = 2;  // a clean pop: a ring for the attack off it (play_rings.c)
+    if (!play_mode) hoop_on[TEAM(i)] = 2;  // a clean pop: a ring for the attack off it (play_rings.c)
 }
 
 static void knock_down(uint8_t i) {
@@ -821,7 +824,7 @@ static void knock_down(uint8_t i) {
 // The power slam reaching player i: timed (your first press since it was struck,
 // within SPECIAL_WINDOW frames; the CPU by chance), they meet it with a full meter.
 static uint8_t special_timed(uint8_t i) {
-    sp_timed = i == SIDE_CPU ? (rand() & 7) < CPU_SP_TIMED : sp_try[i] && sp_age[i] <= SPECIAL_WINDOW;
+    sp_timed = i != SIDE_YOU ? (rand() & 7) < CPU_SP_TIMED : sp_try[i] && sp_age[i] <= SPECIAL_WINDOW;
     if (sp_timed) pl_charge[i] = CHARGE_MAX;
     return sp_timed;
 }
@@ -868,8 +871,8 @@ static void slide(uint8_t i, int8_t vx, int8_t vy) {
 
 // Keep player i in their half.
 static void keep_in(uint8_t i) {
-    int16_t y0 = i == SIDE_YOU ? TO_SUB(HALFWAY + 6) : TO_SUB(COURT_FAR + 4);
-    int16_t y1 = i == SIDE_YOU ? TO_SUB(COURT_NEAR - 4) : TO_SUB(HALFWAY - 6);
+    int16_t y0 = TEAM(i) == SIDE_YOU ? TO_SUB(HALFWAY + 6) : TO_SUB(COURT_FAR + 4);
+    int16_t y1 = TEAM(i) == SIDE_YOU ? TO_SUB(COURT_NEAR - 4) : TO_SUB(HALFWAY - 6);
     // (Compares, not clamp16: every frame of a slide.)
     int16_t v = pl_x[i];
     if (v < TO_SUB(COURT_X0 + 4)) pl_x[i] = TO_SUB(COURT_X0 + 4);
@@ -972,7 +975,7 @@ static void player_update(uint8_t i, int8_t dx, int8_t dy) {
     int8_t speed = pl_top[i];
     int8_t tx = dx > 0 ? speed : dx < 0 ? -speed : 0;
     int8_t ty = dy > 0 ? speed : dy < 0 ? -speed : 0;
-    uint8_t firm = i;  // the CPU (SIDE_CPU, 1)
+    uint8_t firm = i != SIDE_YOU;  // an AI player: firm (1)
     if (pl_auto[i]) {
         tx = pl_wx[i];
         ty = pl_wy[i];
@@ -983,8 +986,8 @@ static void player_update(uint8_t i, int8_t dx, int8_t dy) {
     }
     fc_min_x = TO_SUB(OUT_X0 + 8);
     fc_max_x = TO_SUB(OUT_X1 - 8);
-    fc_min_y = i == SIDE_YOU ? TO_SUB(HALFWAY + 10) : TO_SUB(OUT_Y0 + 8);
-    fc_max_y = i == SIDE_YOU ? TO_SUB(OUT_Y1 - 4) : TO_SUB(HALFWAY - 10);
+    fc_min_y = TEAM(i) == SIDE_YOU ? TO_SUB(HALFWAY + 10) : TO_SUB(OUT_Y0 + 8);
+    fc_max_y = TEAM(i) == SIDE_YOU ? TO_SUB(OUT_Y1 - 4) : TO_SUB(HALFWAY - 10);
     fc_step_move(i, tx, ty, firm);
     if (phase == PHASE_SERVE && server == i)
         pl_x[i] = serve_right ? clamp16(pl_x[i], TO_SUB(CENTER_X + 8), TO_SUB(COURT_X1 - 4))
@@ -992,7 +995,7 @@ static void player_update(uint8_t i, int8_t dx, int8_t dy) {
 
     // The CPU's meter fills as it waits (a point every 4 frames; taps add more), and it
     // gives up the strike held full too long. Yours fills only as you press (ready()).
-    if (i == SIDE_CPU && pl_shot[i] && (phase != PHASE_RALLY || live_for(i))) {
+    if (i != SIDE_YOU && pl_shot[i] && (phase != PHASE_RALLY || live_for(i))) {
         if (pl_charge[i] < CHARGE_MAX) {
             if (!((uint8_t)frame_count & 3)) ++pl_charge[i];
         } else if (phase == PHASE_RALLY && ++pl_hold[i] > HOLD_MAX) {
@@ -1001,6 +1004,7 @@ static void player_update(uint8_t i, int8_t dx, int8_t dy) {
     }
     if (goal_timer || phase == PHASE_SERVE) return;
     if (pl_beaten[i]) return;  // slid and missed it: it's gone past them
+    if (touches && last_hitter == i && holder == TEAM(i) && n_players == 4) return;  // doubles: never twice in a row
     if (phase == PHASE_TOSS) {
         // The serve: kicked on your second press; the CPU's at the peak if it means to,
         // else as the toss falls back.
@@ -1020,7 +1024,7 @@ static void player_update(uint8_t i, int8_t dx, int8_t dy) {
     int16_t ax = abs16(rel_x);
     if (pl_shot[i]) {
         // Your own control, still going up: wait for it to come down (charging).
-        if (ball_pop && last_touch == i && ball_vz > 0) return;
+        if (ball_pop && last_touch == TEAM(i) && ball_vz > 0) return;
         // Leapt last frame (below): the slam now, a frame on (a strike and a leap in
         // one frame were the busiest frame of a match).
         if (i == SIDE_YOU && you_leap) {
@@ -1075,7 +1079,7 @@ static void player_update(uint8_t i, int8_t dx, int8_t dy) {
         // each one, standing still mashing A, 2026-12-04.)
         if (loose && play_mode != PM_JUGGLE) {
             int16_t dx = PX(ball_x) - PX(pl_x[i]);
-            int16_t dy = PX(ball_y) + (i == SIDE_YOU ? 6 : -6) - PX(pl_y[i]);  // just behind it
+            int16_t dy = PX(ball_y) + (TEAM(i) == SIDE_YOU ? 6 : -6) - PX(pl_y[i]);  // just behind it
             int8_t sp = pl_top[i];
             pl_wx[i] = (int8_t)clamp16(dx << 2, -sp, sp);  // a quarter of the way (SUB) a frame, near
             pl_wy[i] = (int8_t)clamp16(dy << 2, -sp, sp);
@@ -1109,7 +1113,7 @@ static void player_update(uint8_t i, int8_t dx, int8_t dy) {
                     t--;
                     if ((both ? t << 1 : t + (t << 1)) <= g) {
                         int8_t v = both ? SLIDE_DIAG : SLIDE_SPEED;
-                        slide(i, gx > 0 ? (lx < 0 ? -v : v) : 0, gy > 0 ? (i == SIDE_YOU ? -v : v) : 0);
+                        slide(i, gx > 0 ? (lx < 0 ? -v : v) : 0, gy > 0 ? (TEAM(i) == SIDE_YOU ? -v : v) : 0);
                     }
                 }
                 return;
@@ -1159,95 +1163,10 @@ static void want_predict(uint8_t i) {
 // back on your line, else a curve one time in four, else power.
 // (cpu_ready: play_stats.c, out of this bank, full.)
 
-// The CPU: get across to where the ball's coming, plant in time, tap now and
-// then, aim away from you. It slides by the same rules as you.
-static void cpu_update(void) {
-    if (cpu_idle) {
-        player_update(SIDE_CPU, 0, 0);
-        return;
-    }
-    int16_t cx = PX(pl_x[SIDE_CPU]), cy = PX(pl_y[SIDE_CPU]);
-    int16_t bx = PX(ball_x), by = PX(ball_y);
-    int16_t tx = CENTER_X, ty = HOME_CPU;
-    // Aim at the corner away from you, now and then down the middle.
-    // Its aim: angled away from you (to the side of it you're not), now and then straight.
-    // (Its ring up: that way, for the meter, play_rings.c.)
-    if (hoop_cpu_aim) cpu_aim = hoop_x[SIDE_CPU] < PX(pl_x[SIDE_CPU]) ? 0 : 2;
-    else if (!pl_shot[SIDE_CPU]) cpu_aim = (rand() & 7) < cpu_straight ? 1 : PX(pl_x[SIDE_YOU]) < PX(pl_x[SIDE_CPU]) ? 2 : 0;
-    if (phase != PHASE_RALLY && server == SIDE_YOU) {
-        // Receiving (through your toss too: it walked off to the middle while you held
-        // it up, and a serve from your sideline to its corner went out past it): in the
-        // box it's to come down in, shaded out once you're wide (the wider you are, the
-        // wider the angle you have on it).
-        int16_t sx = abs16(PX(pl_x[SIDE_YOU]) - CENTER_X);
-        sx = sx > 24 ? (sx - 24) >> 1 : 0;
-        tx = serve_right ? CENTER_X - 32 - sx : CENTER_X + 32 + sx;
-    } else if (phase == PHASE_SERVE) {
-        if (server == SIDE_CPU) {
-            tx = cx;
-            ty = cy;
-            if (!serve_timer) {
-                unready(SIDE_CPU);
-                pl_shot[SIDE_CPU] = (rand() & 3) == 0 ? SHOT_CURVE : SHOT_POWER;
-                cpu_nice = (rand() & 7) < fn_pace;  // a serve on fire: 0 in 8, 1, 2 by the difficulty
-                phase = PHASE_TOSS;
-                ball_vz = TOSS_LIFT;
-                sfx_play(SFX_TOUCH);
-            }
-        }
-    } else if (phase == PHASE_RALLY && !goal_timer && !pl_move_timer[SIDE_CPU]) {
-        uint8_t loose = loose_here(SIDE_CPU);
-        // Your control touch (B) drifts its way, still over your half: not coming, it's
-        // for your slam. It waits back, not run up to the net to meet it (playtest
-        // 2026-12-05: "the AI always rushes the net when I use B to pop up the shot").
-        if (loose || (coming(SIDE_CPU) && !(last_touch == SIDE_YOU && pl_last_move[SIDE_YOU] == MOVE_CONTROL && !in_half(SIDE_CPU)))) {
-            int16_t dist = by - cy;
-            if (loose) {
-                // Get behind it.
-                tx = bx;
-                ty = by - 6;
-                dist = 0;
-            } else {
-                if (meet_out[SIDE_CPU]) {
-                    // Going out: let it go (out of its way, back toward the middle).
-                    tx = bx < CENTER_X ? CENTER_X + 24 : CENTER_X - 24;
-                    ty = cy;
-                    dist = 255;
-                } else {
-                    tx = meet_x[SIDE_CPU];
-                    ty = meet_y[SIDE_CPU];
-                    dist = abs16(by - cy);
-                }
-            }
-            // There: lined up across, near enough in depth (where to meet it moves
-            // with where it stands: exactly there, it readied late, scuffing).
-            int16_t ox = abs16(tx - cx), oy = abs16(ty - cy);
-            uint8_t there = ox <= 3 && oy <= 10;
-            // Off: its spot far off in depth (a slow drive arcs high, its spot first read
-            // near the net, then deep: planted on the first read, it was locked there and
-            // the ball went over it, so Power ran backwards: progression 2026-12-02), or
-            // off across with the ball too high to slide for. Then it runs on, unreadied.
-            uint8_t off = oy > CPU_REREAD || (ox > REACH_X && PX(ball_z) >= SLIDE_Z);
-            if (meet_out[SIDE_CPU]) {
-                if (pl_shot[SIDE_CPU]) unready(SIDE_CPU);
-            } else if (!pl_shot[SIDE_CPU]) {
-                // By your rules: it gets there first, then readies (locked, as you
-                // are); the ball close and not there yet, it readies anyway and
-                // slides for it if it must.
-                if (there || (dist < CPU_LATE && !off)) cpu_ready();
-            } else if (off && !loose && !pl_move_timer[SIDE_CPU]) {
-                unready(SIDE_CPU);
-            } else if (!((uint8_t)frame_count & (ball_power ? 3 : 15)) && (rand() & 3)) {  // on fire: taps hard (to meet it clean)
-                ready(SIDE_CPU, pl_shot[SIDE_CPU] == SHOT_CURVE);  // a tap
-            }
-        }
-    }
-    if (ball_finisher) cpu_brace();  // (play_ai.c) set for your slam, by the difficulty
-    cpu_tx = tx;
-    cpu_ty = ty;
-    int8_t dx = tx > cx + 1 ? 1 : tx < cx - 1 ? -1 : 0;
-    int8_t dy = ty > cy + 1 ? 1 : ty < cy - 1 ? -1 : 0;
-    player_update(SIDE_CPU, dx, dy);
+// The AI players (the CPU; in doubles, both partners too): play_team.c thinks, then
+// the player's frame as for you.
+static void ai_update(uint8_t i) {
+    if (ai_think(i)) player_update(i, ai_dx, ai_dy);  // (doubles: a partner holds a strike's frame)
 }
 
 // --- the AI on your side: play_ai.c ---
@@ -1268,7 +1187,7 @@ static void point(uint8_t side, uint8_t reason) {
     }
     // An ace: the serve bounced out of reach, never touched (or knocked them down); a
     // return ace: the return, the server not touching it again. Yours: ACE! big.
-    point_ace = reason != POINT_BOUNCE ? 0 : side == server ? (rally_n == 1 ? ACE_SERVE : 0)
+    point_ace = reason != POINT_BOUNCE ? 0 : side == TEAM(server) ? (rally_n == 1 ? ACE_SERVE : 0)
                                                             : (server_hits == 1 ? ACE_RETURN : 0);
     if (point_ace && side == SIDE_YOU) nice_timer = NICE_FRAMES, big_word = WORD_ACE;
     // The score, called: deuce (level from 10 all: two clear to win), set point, or
@@ -1305,7 +1224,7 @@ static void landed(void) {
     } else if (ball_netted) {
         point(holder ^ 1, POINT_NET);
     } else if (ball_serve || (box && (serve_right ? PX(ball_x) > CENTER_X : PX(ball_x) < CENTER_X))) {
-        point(server ^ 1, POINT_FAULT);  // short, or in but not in the box diagonally across
+        point(TEAM(server) ^ 1, POINT_FAULT);  // short, or in but not in the box diagonally across
     } else if (++ball_landings >= 2 - (play_mode == PM_JUGGLE) || !ball_vz) {  // keepy-uppy: down is out
         point(holder ^ 1, POINT_BOUNCE);
     }
@@ -1324,7 +1243,7 @@ static void ball_update(void) {
     if (phase == PHASE_SERVE) {
         // At the server's feet, in front of them and to the side.
         ball_x = pl_x[server] + TO_SUB(8);
-        ball_y = pl_y[server] + (server == SIDE_YOU ? -TO_SUB(6) : TO_SUB(6));
+        ball_y = pl_y[server] + (TEAM(server) == SIDE_YOU ? -TO_SUB(6) : TO_SUB(6));
         return;
     }
     // A curve: pushed across, a sixteenth of a SUB at a time.
@@ -1623,11 +1542,12 @@ void play_update(void) BANKED {
     // then "can we stop the character auto moving to center"): you stand where you
     // are till the d-pad moves you, the CPU going home meanwhile.
     player_update(SIDE_YOU, dx, dy);
-    cpu_update();
+    ai_update(SIDE_CPU);
+    if (n_players == 4) ai_update(2), ai_update(3);
     ball_update();
     // The flight traces, last thing: after anything struck this frame (then none,
     // it's busy already), one side a frame.
-    want_predict((uint8_t)frame_count & 1);
+    want_predict((uint8_t)frame_count & (n_players - 1));  // (doubles: one player a frame)
     go_cue = last_touch == SIDE_CPU && !pl_shot[SIDE_YOU] && !pl_move_timer[SIDE_YOU] && phase == PHASE_RALLY &&
              !goal_timer && coming(SIDE_YOU);
     draw();

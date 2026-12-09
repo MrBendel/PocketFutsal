@@ -348,6 +348,7 @@ void play_draw(void) BANKED {
     pl_oam[2] = OAM_PARTNER, pl_oam[3] = OAM_PARTNER + 4;
     for (uint8_t i = 0; i < n_players; i++) {
         uint8_t solo = i < 2;  // one of the first two (streamed poses, a slide's 2 more, the gauge)
+        if (!solo && (uint8_t)frame_count == flight_frame) continue;  // (a partner, a strike's frame: as it was)
         if (i == SIDE_CPU && PM_NO_CPU) {  // alone, or the machine's: no CPU (play_mini.c draws the machine)
             for (uint8_t k = 0; k < 4; k++) shadow_OAM[pl_oam[1] + k].y = 0;
             shadow_OAM[OAM_SLIDE_X + 2].y = shadow_OAM[OAM_SLIDE_X + 3].y = 0;
