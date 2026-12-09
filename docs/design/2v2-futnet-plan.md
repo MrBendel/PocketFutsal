@@ -184,10 +184,12 @@ Doubles starts from the exhibition setup (DOUBLES there; the career stays single
   ball, the one nearer where it'll meet it (12 px of hysteresis; your partner only when it's
   clearly theirs, and never once you've readied), and not the one who touched it last; the
   other waits on its own side of the court, 28 px off the middle. On a team's first touch
-  the AI sets for its partner (4, 5, 6 in 8 by the difficulty: `duo_set_pace`), up in
-  front or out to the side it's on; the partner runs under it and attacks (`pop_finish`:
-  the bicycle, the side volley). Your B pop sets your partner up the same way, and your
-  partner's set comes to you. Your partner never spends your power meter.
+  the AI sets for its partner (4, 5, 6 in 8 by the difficulty: `duo_set_pace`); the
+  partner runs under it and attacks (`pop_finish`: the bicycle, the side volley). A set
+  in doubles goes to where the partner stands (`pop_aim`; playtest 2026-12-08: "assist
+  the player in making sure pops go closer to the AI character"): your B pop with no
+  d-pad, or LEFT/RIGHT held as you press for 26 px to that side of them (UP and DOWN are
+  the forward and back sets as in singles). Your partner's sets come to you the same way. Your partner never spends your power meter.
 - **Frame budget:** four players drawn and three AIs were over a frame on strikes (155k).
   In doubles each AI thinks every other frame (the CPU's side odd, yours even) and on no
   strike frame, keeping its way between; on a frame the flight changes the partners hold

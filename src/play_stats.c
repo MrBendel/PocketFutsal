@@ -212,6 +212,20 @@ void pop_aim(uint8_t i) BANKED {
     } else if (w & J_DOWN) {
         pop_set = POP_BACK;
         ball_vy = -fwd * POP_BACK_VY;
+    } else if (n_players == 4) {
+        // Doubles (playtest 2026-12-08: "assist the player in making sure pops go closer
+        // to the AI character"): a set for the partner, to where they stand, LEFT or
+        // RIGHT that much to that side of them. Kept in its own half, inside the lines.
+        uint8_t m = PARTNER(i);
+        int16_t tx = PX(pl_x[m]) + (w & J_LEFT ? -POP_SIDE_X : w & J_RIGHT ? POP_SIDE_X : 0);
+        int16_t ty = PX(pl_y[m]);
+        if (tx < COURT_X0 + 12) tx = COURT_X0 + 12;
+        if (tx > COURT_X1 - 12) tx = COURT_X1 - 12;
+        if (TEAM(i) == SIDE_YOU) ty = ty < HALFWAY + 16 ? HALFWAY + 16 : ty > COURT_NEAR - 12 ? COURT_NEAR - 12 : ty;
+        else ty = ty > HALFWAY - 16 ? HALFWAY - 16 : ty < COURT_FAR + 12 ? COURT_FAR + 12 : ty;
+        ball_vx = (int16_t)((tx - bx) << 4) / POP_T;
+        ball_vy = (int16_t)((ty - by) << 4) / POP_T;
+        if (w & (J_LEFT | J_RIGHT)) pop_set = POP_SIDE;
     } else if (w & (J_LEFT | J_RIGHT)) {
         pop_set = POP_SIDE;
         int16_t tx = bx + (w & J_LEFT ? -POP_SIDE_X : POP_SIDE_X);
@@ -255,15 +269,12 @@ extern uint8_t pl_beaten[MAX_PLAYERS];
 void cpu_ready(uint8_t i) BANKED {
     uint8_t o = TEAM(i) ^ 1, r = rand();
     // Doubles: the team's first touch, set for the partner (more often, the harder),
-    // up in front, or out to the side it's on.
+    // to where it stands.
     uint8_t duo = n_players == 4 && !pl_beaten[PARTNER(i)];
     if (last_touch == o && !ball_trail && !ball_power && !ball_gold && !ball_special && !ball_finisher &&
         !ball_drop && !pl_special[i] && (rand() & 7) < (duo ? duo_set_pace : cpu_set_pace)[fn_pace]) {
-        uint8_t w = 0;
-        if (duo) {
-            int16_t dx = PX(pl_x[PARTNER(i)]) - PX(pl_x[i]);
-            if (dx > SET_WIDE || dx < -SET_WIDE) w = dx < 0 ? J_LEFT : J_RIGHT;
-        } else {
+        uint8_t w = 0;  // (doubles: to the partner, pop_aim)
+        if (!duo) {
             int16_t yx = PX(pl_x[o]) - CENTER_X;
             if (PX(pl_y[o]) >= SET_DEEP) w = J_UP;
             else if (yx > SET_WIDE || yx < -SET_WIDE) w = pl_ai_aim[i] == 0 ? J_RIGHT : J_LEFT;  // across its body, to the way it aims
