@@ -17,7 +17,10 @@ static const uint8_t *map, *widths, *rows;
 static uint8_t height, gap, space;
 
 static void use_font(uint8_t font) {
-    if (font == FONT_DISPLAY) {
+    if (font == FONT_SPORTS) {
+        map = font_sports_map; widths = font_sports_w; rows = font_sports_rows;
+        height = FONT_SPORTS_H; gap = FONT_SPORTS_GAP; space = FONT_SPORTS_SPACE;
+    } else if (font == FONT_DISPLAY) {
         map = font_display_map; widths = font_display_w; rows = font_display_rows;
         height = FONT_DISPLAY_H; gap = FONT_DISPLAY_GAP; space = FONT_DISPLAY_SPACE;
     } else if (font == FONT_ITALIC) {

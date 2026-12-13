@@ -8,7 +8,7 @@ with [GBDK-2020](https://gbdk.org/) 4.5.0 on the engine from
 VRAM queue, text, fades, sound engine, headless emulator harness, tests and playtest page.
 
 **Status: v0.3, futnet rules.** One court, one CPU opponent, one set to 11 (or the
-best of three). Proportions measured from Mario Tennis (GBC), rules from futnet: see
+best of three or five). Proportions measured from Mario Tennis (GBC), rules from futnet: see
 the design doc.
 The design is in [docs/design/README.md](docs/design/README.md).
 
@@ -26,14 +26,21 @@ and impact for monster slams.
 
 ## Main menu
 
-UP/DOWN chooses **Futnet Singles**, **Mini Games** or **Club Career**. START/A
-launches. Futnet's LEFT/RIGHT changes its difficulty and match length, and SELECT
-switches **You play / AI plays**: the AI plays your side with your buttons, to watch
-how fair the match is. Club Career's league is Futnet singles, one set each; level at
-10 all, a league match goes to a penalty shootout against the other side's player.
+LEFT/RIGHT rotates through **Story Mode**, **Exhibition**, **Mini Games** and
+**Options**; START/A opens the focused icon. Up/down are navigation aliases.
 
-(A 2v2 futsal mode was removed on 2026-12-04 with its engine, court, goals and art,
-to give its RAM and ROM to the rest of the game. Its history is in git.)
+Exhibition opens a setup screen: **1v1 / 2v2**, **best of 1 / 3 / 5 sets**, and a
+**difficulty slider from 1–8**. Up/down selects a setting, left/right changes it,
+START proceeds to character selection, and B returns. Difficulty adjusts the
+CPU's Speed, Control and Power while preserving your player's stats. Only 1v1
+is playable in this checkout; the 2v2 selector is a clearly labeled setup preview
+until its engine is implemented. See [Exhibition setup](artwork/menus/exhibition-v1/README.md).
+
+Options retains the audio and playtest controls. Story Mode opens the club/career
+world; league matches are singles, one set each, with penalties at 10 all.
+
+(The earlier 2v2 futsal mode was removed on 2026-12-04 with its engine, court,
+goals and art. Its history is in git.)
 
 ## Training: mini games and your player's stats
 
@@ -181,6 +188,14 @@ nothing on the Color.
 Set `cpu_idle` to 1 (the playtest page's watches can) to make the CPU stand still.
 
 ## Art
+
+The illustrated title carousel is implemented in the ROM. Its controls, artwork
+build, VRAM allocation and validation are documented in
+[ROM-INTEGRATION.md](artwork/menus/carousel-v6/ROM-INTEGRATION.md).
+
+The original 16-pixel **Rally Club Italic** neon sports font is used for Exhibition
+and Options headings. See [italic samples and native assets](artwork/fonts/sports-menu-italic-v1/README.md).
+The upright version remains available as `FONT_SPORTS`; the title logo and compact labels are separate.
 
 - `artwork/fonts/font-sheet.png`: the three proportional fonts (from RogueGB).
 - `artwork/Fonts for GB Studio/`: the 8×8 tile font and the dialog frame.

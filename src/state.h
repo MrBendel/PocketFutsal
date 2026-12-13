@@ -16,6 +16,8 @@
 #define STATE_MINIGAME  4  // a mini game: its brief, the game, its results (minigame.c)
 #define STATE_WORLD     5  // RPG club interiors & overworld (world.c)
 #define STATE_SELECT    6  // the character select, before a Futnet match (select.c)
+#define STATE_OPTIONS   7  // match tuning and music (options.c)
+#define STATE_EXHIBITION 8 // format, sets and CPU difficulty (exhibition.c)
 #define STATE_NONE      0xFF  // before the first scene
 
 // Watchable: the state currently running, and the one requested for next frame.
@@ -40,6 +42,10 @@ void wait_frame(void);
 #include <gb/gb.h>
 void title_enter(void) BANKED;
 void title_update(void) BANKED;
+void exhibition_enter(void) BANKED;
+void exhibition_update(void) BANKED;
+void options_enter(void) BANKED;
+void options_update(void) BANKED;
 void play_enter(void) BANKED;
 void play_update(void) BANKED;
 void game_over_enter(void) BANKED;

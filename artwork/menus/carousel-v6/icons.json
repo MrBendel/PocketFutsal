@@ -1,0 +1,30 @@
+{
+  "modes": [
+    {
+      "id": "story",
+      "file": "story-icon.json"
+    },
+    {
+      "id": "exhibition",
+      "file": "exhibition-icon.json"
+    },
+    {
+      "id": "mini-games",
+      "file": "mini-games-icon.json"
+    },
+    {
+      "id": "options",
+      "file": "options-icon.json"
+    }
+  ],
+  "focus": {
+    "x": 56,
+    "y": 72,
+    "width": 48,
+    "height": 48,
+    "contentSize": 40,
+    "renderAs": "Static BG tiles only while settled"
+  },
+  "sideSource": "transition-profiles.json",
+  "note": "Four local BG palettes per full icon; not the previous single-palette OBJ format."
+}

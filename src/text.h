@@ -15,6 +15,7 @@
 #define FONT_COMPACT 0
 #define FONT_DISPLAY 1
 #define FONT_ITALIC 2
+#define FONT_SPORTS 3 // original 16px rounded athletic menu font
 
 #define TEXT_CENTER 0xFF  // as text_draw's x: centered on the screen
 #define TEXT_BANK1 0x08   // in text_draw's attr: tiles go to the Color's second VRAM bank

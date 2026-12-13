@@ -1,176 +1,153 @@
 #pragma bank 255
-// Main menu: every mode on one screen (Futnet, Mini Games, Club Career).
-// UP/DOWN moves the cursor, LEFT/RIGHT or SELECT changes the selected mode's
-// option, and START/A launches it (Mini Games opens its submenu).
+// Resident BG artwork; the label bobs in OAM without streaming tile data.
 #include <gb/gb.h>
 #include <gb/cgb.h>
 #include <string.h>
-#include "sfx.h"
-#include "music.h"
 #include "state.h"
 #include "input.h"
 #include "gfx.h"
+#include "sfx.h"
+#include "music.h"
 #include "game.h"
 #include "league.h"
 #include "progress.h"
-#include "sprites.h"
+#include "title_menu.h"
 
-#include "scene_text.h"
-#include "play_stats.h"
+uint8_t game_mode; // legacy IDs: exhibition=0, mini games=1, story=2, options=3
+uint8_t title_selection = 1; // Story, Exhibition (initial focus), Mini Games, Options
+uint8_t title_timer, title_hover, title_palette_phase;
+uint8_t title_motion; // 0 settled; 1..32 (16 poses, two frames each)
+int8_t title_direction;
+static uint8_t title_tick, title_target, title_launch_pending;
+extern uint16_t pal_bg[PAL_COUNT * 4];
+extern volatile uint8_t pal_dirty;
 
-uint8_t game_mode;  // MODE_*
-
-#define MODE_FUTNET 0
-#define MODE_TRAINING 1
-#define MODE_CAREER 2
-#define MODE_COUNT 3
-
-#define ROW_MODES 5
-#define ROW_OPT 10
-#define ROW_PROMPT 12
-#define ROW_HINT1 14
-#define ROW_HINT2 15
-#define CURSOR_X 28
-
-#define BLINK_MASK 0x20  // "PRESS START" blinks every 32 frames (its palette's ink)
-
-uint8_t title_timer;
-uint8_t title_opt_tile;   // option line tiles (redrawn on mode/option change)
-uint8_t title_aux_tile;
-uint8_t title_hint_tile;  // mode hint line tiles (redrawn on mode change)
-
-#define C(r, g, b) RGB8(r, g, b)
-static const uint16_t ball_pal[4] = {0, C(255, 255, 255), C(96, 96, 112), C(24, 20, 32)};
-
-static void draw_cursor(void) {
-    set_sprite_tile(0, 0);
-    set_sprite_prop(0, SPR_PAL_BALL);
-    move_sprite(0, CURSOR_X + 8, ((ROW_MODES + game_mode) << 3) + 16);
+static void set_mode(void) {
+    game_mode = title_selection == 0 ? 2 : title_selection == 1 ? 0 : title_selection == 2 ? 1 : 3;
 }
 
-// Futnet's option: the difficulty (the CPU's Power), then one set or the best of three.
-static const char *const fn_line[6] = {
-    "< CASUAL  1 SET >", "< CASUAL  3 SETS >", "< NORMAL  1 SET >",
-    "< NORMAL  3 SETS >", "< EXPERT  1 SET >", "< EXPERT  3 SETS >",
-};
-
-static void draw_length(void) {
-    fill_bkg_rect(0, ROW_OPT, SCREEN_TW, 1, 0);
-    if (game_mode == MODE_TRAINING || game_mode == MODE_CAREER) {
-        char line[] = "PLAYER LV   ";
-        uint8_t lv = player_level();
-        if (lv >= 10) line[10] = '0' + lv / 10, line[11] = '0' + lv % 10;
-        else line[10] = '0' + lv, line[11] = 0;
-        text_draw(FONT_COMPACT, TEXT_CENTER, ROW_OPT, line, title_opt_tile, TITLE_PAL_TEXT);
-        return;
-    }
-    draw(FONT_COMPACT, TEXT_CENTER, ROW_OPT, fn_line[fn_pace * 2 + (match_sets == 2)],
-         title_opt_tile, TITLE_PAL_TEXT);
-}
-
-// (Each line's text takes a few frames to draw: redraw only the one that changed.)
-static void draw_aux(void) {
-    fill_bkg_rect(0, ROW_OPT+1, SCREEN_TW, 1, 0);
-    if(game_mode==MODE_FUTNET) {
-        // Your level for a playtest (2026-12-02, to feel how progression plays): B steps
-        // your Speed, Control and Power together, 1-8 (4 the old tuning), and the CPU's to
-        // match (2026-12-03: a level 1 player meets a level 1 CPU).
-        char line[] = "B: LV 4  SEL: YOU PLAY";
-        line[6] = '0' + pl_speed_lv[SIDE_YOU];
-        if (you_ai) memcpy(line + 14, "AI PLAYS", 8);
-        draw(FONT_COMPACT,TEXT_CENTER,ROW_OPT+1,line,title_aux_tile,TITLE_PAL_HINT);
+static void focus_map(uint8_t show) {
+    uint16_t offset = (uint16_t)title_selection * 36;
+    for (uint8_t row=0; row<6; row++) {
+        uint8_t *t = gfx_strip_attr(7, 9+row, 0, 6);
+        if (show) {
+            banked_memcpy(t, menu_icon_maps+offset+row*6, 6, BANK(title_menu));
+            banked_memcpy(t+STRIP_MAX_LEN, menu_icon_attrs+offset+row*6, 6, BANK(title_menu));
+        } else {
+            memset(t, MENU_BLANK, 6);
+            memset(t+STRIP_MAX_LEN, 3, 6);
+        }
     }
 }
 
-static void draw_hint(void) {
-    draw_aux();
-    fill_bkg_rect(0, ROW_HINT1, SCREEN_TW, 1, 0);
-    draw(FONT_COMPACT, TEXT_CENTER, ROW_HINT1,
-         game_mode == MODE_CAREER ? "CLIMB LEAGUES & TRAIN!"
-         : game_mode == MODE_TRAINING ? "6 DRILLS TO LEVEL UP"
-                                      : "A: ATTACK  B: POP / CURVE",
-         title_hint_tile, TITLE_PAL_HINT);
+static void pips(void) {
+    for (uint8_t row=0; row<2; row++) {
+        uint8_t *t = gfx_strip_attr(8, 16+row, 0, 4);
+        banked_memcpy(t, menu_pips+title_selection*8+row*4, 4, BANK(title_menu));
+        memset(t+STRIP_MAX_LEN, 2, 4);
+    }
 }
 
-// The prompt blinks by its palette: ink, or the background's color.
-static void prompt_ink(uint8_t on) {
-    pal_base_bg[(TITLE_PAL_PROMPT << 2) + 3] = pal_base_bg[(TITLE_PAL_TEXT << 2) + (on ? 3 : 0)];
-    gfx_set_fade(0);
+static void icon_palette(void) {
+    banked_memcpy(pal_base_bg+16, menu_icon_palettes+((uint16_t)title_selection<<4), 32, BANK(title_menu));
+    if (!in_transition) {
+        memcpy(pal_bg+16, pal_base_bg+16, 32);
+        pal_dirty=1;
+    }
+}
+
+static void bubble(uint8_t on) {
+    int8_t dy;
+    banked_memcpy(&dy, menu_hover+title_hover, 1, BANK(title_menu));
+    for (uint8_t col=0; col<10; col++) for (uint8_t row=0; row<2; row++) {
+        uint8_t n=col*2+row;
+        set_sprite_tile(n, title_selection*40+col*4+row*2);
+        set_sprite_prop(n, S_BANK);
+        move_sprite(n, 48+col*8, on ? 56+row*16+dy : 0);
+    }
+}
+
+static void silhouette(uint8_t slot, uint8_t cx, uint8_t y, uint8_t pose) {
+    uint8_t flip=pose&128, profile=pose&3;
+    for (uint8_t col=0; col<2; col++) for (uint8_t row=0; row<2; row++) {
+        uint8_t n=20+slot*4+col*2+row;
+        set_sprite_tile(n, 160+profile*8+(flip ? 1-col : col)*4+row*2);
+        set_sprite_prop(n, S_BANK|1|(flip ? S_FLIPX : 0));
+        move_sprite(n, cx+col*8, y+16+row*16);
+    }
+}
+
+static void sides(void) {
+    silhouette(0,44,84,2); silhouette(1,116,84,130);
+    move_sprite(28,0,0); move_sprite(29,0,0);
+    move_sprite(30,0,0); move_sprite(31,0,0);
+}
+
+static void motion_pose(void) {
+    uint8_t pose=(title_motion-1)>>1, positions[9];
+    if (title_direction<0) pose=15-pose;
+    banked_memcpy(positions, menu_motion+pose*9, 9, BANK(title_menu));
+    for (uint8_t k=0; k<3; k++) silhouette(k,positions[k*3],positions[k*3+1],positions[k*3+2]);
+}
+
+static void launch(void) {
+    game_seed=test_seed ? test_seed : frame_count;
+    sfx_play(SFX_START);
+    state_change(title_selection==0 ? STATE_WORLD : title_selection==1 ? STATE_EXHIBITION
+                 : title_selection==2 ? STATE_TRAINING : STATE_OPTIONS);
 }
 
 void title_enter(void) BANKED {
-    title_timer = 0;
+    uint8_t rowbuf[20];
+    title_timer=title_hover=title_palette_phase=title_motion=title_tick=title_launch_pending=0;
     progress_load();
-    league_active = league_penalties = 0;
-    world_return_training = 0;
-    world_return_mg = 0;
-    palettes_title();
-    memcpy(&pal_base_obj[SPR_PAL_BALL << 2], ball_pal, sizeof(ball_pal));
-    banked_sprite_data(0, SPRITES_TILE_COUNT, sprites_tiles, BANK(sprites));
-    VBK_REG = 1;
-    fill_bkg_rect(0, 0, 32, 32, TITLE_PAL_TEXT);
-    VBK_REG = 0;
-    if (game_mode >= MODE_COUNT) game_mode = 0;
-    uint8_t t = SCENE_TILES;
-    t += draw(FONT_DISPLAY, TEXT_CENTER, 2, "POCKET FUTSAL", t, TITLE_PAL_GOLD);
-    t += draw(FONT_COMPACT, 44, ROW_MODES + 0, "FUTNET SINGLES", t, TITLE_PAL_TEXT);
-    t += draw(FONT_COMPACT, 44, ROW_MODES + 1, "MINI GAMES", t, TITLE_PAL_TEXT);
-    t += draw(FONT_COMPACT, 44, ROW_MODES + 2, "CLUB CAREER", t, TITLE_PAL_TEXT);
-    t += draw(FONT_COMPACT, TEXT_CENTER, ROW_PROMPT, "PRESS START", t, TITLE_PAL_PROMPT);
-    t += draw(FONT_COMPACT, TEXT_CENTER, ROW_HINT2, "UP/DN MODE  L/R OPTION", t, TITLE_PAL_HINT);
-    t += draw(FONT_COMPACT, 4, 17, "v0.3", t, TITLE_PAL_HINT);
-    title_opt_tile = t;
-    t += 20;  // room for the longest option line ("< EXPERT  3 SETS >")
-    title_aux_tile=t;t+=16;
-    title_hint_tile = t;
-    draw_length();
-    draw_hint();
-    draw_cursor();
+    league_active=league_penalties=world_return_training=world_return_mg=0;
+    if (title_selection>3) title_selection=1;
+    set_mode();
+    banked_memcpy(pal_base_bg, menu_bg_palettes, 32, BANK(title_menu));
+    banked_memcpy(pal_base_obj, menu_obj_palettes, 16, BANK(title_menu));
+    banked_bkg_data(MENU_BG_BASE, MENU_BG_COUNT, menu_bg_tiles, BANK(title_menu));
+    banked_sprite_data_vbk1(0, 184, menu_objects, BANK(title_menu));
+    for (uint8_t row=0; row<18; row++) {
+        banked_memcpy(rowbuf, menu_bg_map+row*20, 20, BANK(title_menu));
+        set_bkg_tiles(0,row,20,1,rowbuf);
+        banked_memcpy(rowbuf, menu_bg_attr+row*20, 20, BANK(title_menu));
+        VBK_REG=1; set_bkg_tiles(0,row,20,1,rowbuf); VBK_REG=0;
+    }
+    icon_palette(); focus_map(1); pips(); gfx_flush();
+    sides(); bubble(1); gfx_sprites(1);
 }
 
 void title_update(void) BANKED {
-    if((joy&J_SELECT)&&(joy_pressed&J_B)) {
+    if ((joy&J_SELECT)&&(joy_pressed&J_B)) {
         music_enabled=!music_enabled;
-        if(music_enabled) music_scene(STATE_TITLE);
-        else music_stop();
-        return; // audition shortcut does not change the menu selection
-    }
-    title_timer++;
-    if (!(title_timer & (BLINK_MASK - 1))) prompt_ink(!(title_timer & BLINK_MASK));
-    if (joy_pressed & (J_UP | J_DOWN)) {
-        if (joy_pressed & J_DOWN) game_mode = game_mode + 1 < MODE_COUNT ? game_mode + 1 : 0;
-        else game_mode = game_mode ? game_mode - 1 : MODE_COUNT - 1;
-        sfx_play(SFX_TOUCH);
-        draw_cursor();
-        draw_length();
-        draw_hint();
+        if (music_enabled) music_scene(STATE_TITLE); else music_stop();
         return;
     }
-    if ((joy_pressed & (J_SELECT | J_LEFT | J_RIGHT)) && game_mode == MODE_FUTNET) {
-        if (joy_pressed & J_SELECT) you_ai = !you_ai;  // you or the AI play
-        else {  // Futnet: step through fn_line, wrapping
-            uint8_t k = fn_pace * 2 + (match_sets == 2);
-            k = joy_pressed & J_LEFT ? (k ? k - 1 : 5) : (k < 5 ? k + 1 : 0);
-            fn_pace = k >> 1;
-            match_sets = (k & 1) + 1;
-        }
-        sfx_play(SFX_TOUCH);
-        if (joy_pressed & J_SELECT) draw_aux();
-        else draw_length();
+    title_timer++;
+    title_tick+=8;
+    if (title_tick>=60) {
+        title_tick-=60;
+        if (++title_palette_phase==6) title_palette_phase=0;
+        banked_memcpy(pal_base_bg,menu_speed_palettes+title_palette_phase*4,8,BANK(title_menu));
+        memcpy(pal_bg,pal_base_bg,8); pal_dirty=1;
+        if (!title_motion) { title_hover=(title_hover+1)&15; bubble(1); }
     }
-    if ((joy_pressed & J_B) && game_mode == MODE_FUTNET) {  // your level, 1-8 round
-        uint8_t lv = pl_speed_lv[SIDE_YOU] < 8 ? pl_speed_lv[SIDE_YOU] + 1 : 1;
-        for (uint8_t i = 0; i < 2; i++) pl_speed_lv[i] = pl_control_lv[i] = pl_power_lv[i] = lv;
-        sfx_play(SFX_TOUCH);
-        draw_aux();
+    if (title_motion) {
+        if (joy_pressed&(J_A|J_START)) title_launch_pending=1;
+        if (++title_motion>32) {
+            title_motion=0; title_selection=title_target; title_hover=0; set_mode();
+            icon_palette(); focus_map(1); pips(); sides(); bubble(1);
+            if (title_launch_pending) launch();
+        } else motion_pose();
+        return;
     }
-    if (joy_pressed & (J_START | J_A)) {
-        // The frame START lands on seeds the match: different every time for a
-        // player, reproducible for a replay. Tests can set test_seed instead.
-        game_seed = test_seed ? test_seed : frame_count;
-        sfx_play(SFX_START);
-        state_change(game_mode == MODE_CAREER ? STATE_WORLD
-                     : game_mode == MODE_TRAINING ? STATE_TRAINING
-                     : STATE_SELECT);  // Futnet: choose your player first
+    if (joy_pressed&(J_RIGHT|J_LEFT|J_DOWN|J_UP)) {
+        title_direction=(joy_pressed&(J_RIGHT|J_DOWN)) ? 1 : -1;
+        title_target=(title_selection+title_direction+4)&3;
+        title_motion=1; title_launch_pending=0;
+        focus_map(0); bubble(0); motion_pose(); sfx_play(SFX_TOUCH);
+        return;
     }
+    if (joy_pressed&(J_START|J_A)) launch();
 }

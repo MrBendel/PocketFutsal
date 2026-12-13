@@ -121,7 +121,7 @@ export const FRAME_CYCLES = 140448;
 export const FRAME_LIMIT = FRAME_CYCLES - 9120;  // 131,328
 
 // Scene IDs, must match src/state.h.
-export const TITLE = 0, PLAY = 1, GAME_OVER = 2, TRAINING = 3, MINIGAME = 4, WORLD = 5, SELECT = 6;
+export const TITLE = 0, PLAY = 1, GAME_OVER = 2, TRAINING = 3, MINIGAME = 4, WORLD = 5, SELECT = 6, OPTIONS = 7, EXHIBITION = 8;
 // Sides, shots, strikes and phases, must match src/game.h.
 export const YOU = 0, CPU = 1, NOBODY = 0xFF;
 export const SHOT_NONE = 0, SHOT_POWER = 1, SHOT_CURVE = 2, SHOT_LOB = 3, SHOT_DROP = 4, SHOT_GOLD = 5, SHOT_POP = 6;
@@ -149,11 +149,16 @@ export function bootToTitle() {
   return settle(boot(), TITLE, 'title screen');
 }
 
-/** From the title, START a match on a fixed seed (so the CPU plays the same way): the
- * character select between (src/select.c), its first choice taken (Spiky; the CPU Cap). */
+/** Match fixture on a fixed seed, retaining explicit test tuning. Enters character
+ * selection directly; the Exhibition UI/launch path has separate integration tests. */
 export function startGame(emu = bootToTitle(), seed = 4242, chars = [0, 1]) {
   emu.writeBytes(emu.symbols.addr('test_seed'), [seed & 255, seed >> 8]);
-  settle(emu.tap('START'), SELECT, 'the character select');
+  // Match fixtures retain caller-supplied CPU stats and set rules. The actual
+  // Exhibition route and its tuning are covered independently in exhibition.test.mjs.
+  emu.idle(1);
+  emu.writeBytes(emu.symbols.addr('game_seed'), [seed & 255, seed >> 8]);
+  emu.write8(emu.symbols.addr('next_state'), SELECT);
+  settle(emu.idle(1), SELECT, 'the character select');
   emu.write8(emu.symbols.addr('sel_cursor'), chars[0]);
   emu.tap('A');
   emu.write8(emu.symbols.addr('pl_char') + 1, chars[1]);  // (the CPU's, drawn at random: fixed here)

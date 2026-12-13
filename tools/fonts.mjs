@@ -54,6 +54,11 @@ export const FONTS = [
     // The shadow: ink at low opacity on the sheet, a color of its own here.
     faint: 2,
   },
+  {
+    // Original Futnet menu lettering, independent of the inherited sheet.
+    name: 'sports', native: 'artwork/fonts/sports-menu-v1/font.json',
+    cellH: 16, gap: 0, space: 4, lowercaseAsUpper: true,
+  },
 ];
 
 const hex = (r, g, b) => [r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('');
@@ -72,6 +77,17 @@ const MAGENTA = 'ff00ff';
  *   between letters.
  */
 export function sliceFont(img, f) {
+  if (f.native) {
+    const native = JSON.parse(fs.readFileSync(path.join(ROOT, f.native), 'utf8'));
+    const chars = new Map();
+    const glyphs = native.glyphs.map((g, i) => {
+      if (g.width > 8 || g.height !== f.cellH) throw new Error(`fonts: ${f.name} '${g.ch}' exceeds renderer limits`);
+      chars.set(g.ch, i);
+      if (/^[A-Z]$/.test(g.ch)) chars.set(g.ch.toLowerCase(), i);
+      return { ch: g.ch, w: g.width, rows: g.rows.map(row => [...row].reduce((bits, v, x) => bits | (+v << (14 - 2*x)), 0)) };
+    });
+    return {chars, glyphs, gap: native.gap, variable: true, palette: native.palette};
+  }
   const { width, rgba } = img;
   const step = f.rowStep ?? f.cellH;
   const isMagenta = (x, y) => {
@@ -140,7 +156,8 @@ export function sliceFont(img, f) {
 export function buildFonts({ quiet = false } = {}) {
   fs.mkdirSync(GEN_DIR, { recursive: true });
   const out = path.join(GEN_DIR, 'fonts_data.h');
-  const newest = Math.max(fs.statSync(SHEET).mtimeMs, fs.statSync(fileURLToPath(import.meta.url)).mtimeMs);
+  const newest = Math.max(fs.statSync(SHEET).mtimeMs, fs.statSync(fileURLToPath(import.meta.url)).mtimeMs,
+    ...FONTS.filter(f => f.native).map(f => fs.statSync(path.join(ROOT, f.native)).mtimeMs));
   if (fs.existsSync(out) && fs.statSync(out).mtimeMs > newest) return;
   const img = decodePng(fs.readFileSync(SHEET));
   const lines = [
@@ -170,7 +187,9 @@ export function buildFonts({ quiet = false } = {}) {
     );
   }
   lines.push('#endif', '');
-  fs.writeFileSync(out, lines.join('\n'));
+  const content = lines.join('\n');
+  if (fs.existsSync(out) && fs.readFileSync(out, 'utf8') === content) return;
+  fs.writeFileSync(out, content);
   if (!quiet) console.log(`[fonts] artwork/fonts/font-sheet.png -> build/gen/fonts_data.h (${FONTS.map((f) => f.name).join(', ')})`);
 }
 

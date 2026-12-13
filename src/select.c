@@ -145,7 +145,7 @@ void select_update(void) BANKED {
     }
     if (joy_pressed & J_B) {
         sfx_play(SFX_TOUCH);
-        state_change(STATE_TITLE);
+        state_change(STATE_EXHIBITION);
         return;
     }
     draw_sprites();

@@ -1,0 +1,72 @@
+{
+  "width": 160,
+  "height": 144,
+  "modeCount": 4,
+  "iconSize": "40x40 content in a 48x48 aligned BG slot",
+  "sideSize": "16x24 padded to 16x32",
+  "realIconBytesEach": {
+    "story": 368,
+    "exhibition": 384,
+    "mini-games": 400,
+    "options": 384
+  },
+  "sharedSideBytes": 128,
+  "sharedProfileBytes": 384,
+  "loadedIconBytesWithTransitionProfiles": 784,
+  "transition": "Three shared pre-baked generic profiles; unscaled real mode art appears near center; bubble hides while moving",
+  "status": "Native-resolution interactive art prototype; no game routes or hardware renderer changed",
+  "layout": {
+    "iconCenters": [
+      44,
+      80,
+      116
+    ],
+    "step": 36,
+    "previousStep": 48,
+    "stageWidth": 0,
+    "previousStageWidth": 126,
+    "arrows": "10 pixels inward",
+    "visibleIcons": 3
+  },
+  "depth": "High-resolution illustrated masters reduced with tile-aware palette packing; focused art is static BG, moving states use shared silhouettes",
+  "focusIconBgPalettes": 4,
+  "bubble": {
+    "roundedRadius": 4,
+    "tail": "Unioned into the body before outlining",
+    "hoverOffsets": [
+      0,
+      -1,
+      -1,
+      -2,
+      -2,
+      -1,
+      -1,
+      0,
+      0,
+      1,
+      1,
+      2,
+      2,
+      1,
+      1,
+      0
+    ],
+    "stepMs": 125,
+    "cycleMs": 2000,
+    "amplitude": 2,
+    "uniqueTiles": 260,
+    "tileBytes": 4160,
+    "poseCount": 20
+  },
+  "background": {
+    "pattern": "One fixed 32x16 diagonal speed-line pattern",
+    "tiles": 9,
+    "tileBytes": 144,
+    "palettePhases": 6,
+    "paletteRomBytes": 48,
+    "paletteUpdateBytes": 8,
+    "phaseMs": 125,
+    "tileUploadsDuringAnimation": 0,
+    "validation": "Packed background round-trip; RGB555 colors; logo, bubble and center icon unchanged through all phases"
+  }
+}

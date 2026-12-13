@@ -88,32 +88,25 @@ test('boots to the title screen and runs one loop per frame', () => {
   assert.ok(fc >= 59 && fc <= 61, `frame_count advanced ${fc} in 60 frames`);
 });
 
-test('the title waits for START; LEFT/RIGHT step the difficulty and one set or the best of three, SELECT you or the AI', () => {
+test('the title keeps match tuning accessible through Options', () => {
   const emu = bootToTitle();
   assert.equal(emu.v('match_sets'), 1);
-  emu.tap('RIGHT');
-  assert.equal(emu.v('match_sets'), 2);
-  emu.tap('LEFT');
-  assert.equal(emu.v('match_sets'), 1);
-  assert.equal(emu.v('you_ai'), 0);
-  emu.tap('SELECT');
-  assert.equal(emu.v('you_ai'), 1);
-  assert.equal(emu.v('match_sets'), 1, 'SELECT leaves the sets alone');
-  emu.tap('SELECT');
-  assert.equal(emu.v('you_ai'), 0);
-  // Futnet's option steps the difficulty too: Casual, Normal (the default), Expert,
-  // each one set then the best of three, wrapping.
+  emu.tap('RIGHT').idle(34).tap('RIGHT').idle(34);
+  settle(emu.tap('A'), 7, 'Options');
   assert.equal(emu.v('fn_pace'), 1);
-  emu.tap('RIGHT').tap('RIGHT');
-  assert.deepEqual([emu.v('fn_pace'), emu.v('match_sets')], [2, 1]);
-  emu.tap('RIGHT').tap('RIGHT');
-  assert.deepEqual([emu.v('fn_pace'), emu.v('match_sets')], [0, 1], 'wrapped to Casual');
-  emu.tap('LEFT');
-  assert.deepEqual([emu.v('fn_pace'), emu.v('match_sets')], [2, 2]);
-  emu.tap('LEFT').tap('LEFT').tap('LEFT');
-  assert.deepEqual([emu.v('fn_pace'), emu.v('match_sets')], [1, 1]);
-  emu.hold('UP+B', 60).idle(5);
-  assert.equal(emu.v('game_state'), TITLE);
+  emu.tap('RIGHT'); assert.equal(emu.v('fn_pace'), 2);
+  emu.tap('RIGHT'); assert.equal(emu.v('fn_pace'), 0);
+  emu.tap('LEFT'); assert.equal(emu.v('fn_pace'), 2);
+  emu.tap('DOWN').tap('RIGHT'); assert.equal(emu.v('match_sets'), 2);
+  emu.tap('LEFT'); assert.equal(emu.v('match_sets'), 1);
+  emu.tap('DOWN').tap('A'); assert.equal(emu.v('you_ai'), 1);
+  emu.tap('A'); assert.equal(emu.v('you_ai'), 0);
+  emu.tap('DOWN').tap('RIGHT');
+  assert.equal(at(emu, 'pl_speed_lv', YOU), 5);
+  assert.equal(at(emu, 'pl_speed_lv', CPU), 5);
+  settle(emu.tap('B'), TITLE, 'return from Options');
+  assert.equal(emu.v('title_selection'), 3);
+  assert.equal(emu.v('match_sets'), 1);
 });
 
 test('PLAYER: AI: the AI plays your side by your buttons, serving and returning', () => {
@@ -131,7 +124,10 @@ test('PLAYER: AI: the AI plays your side by your buttons, serving and returning'
 });
 
 test('START begins a match seeded by press timing', () => {
-  const play = (wait) => settle(bootToTitle().idle(wait).tap('START'), SELECT, 'the character select');  // (SELECT: seeded at START)
+  const play = (wait) => {
+    const e=settle(bootToTitle().tap('START'),8,'Exhibition setup');
+    return settle(e.idle(wait).tap('START'),SELECT,'character select');
+  };  // seed is captured when starting the configured match
   const a = play(10), b = play(37);
   assert.notEqual(a.v('game_seed', 'u16'), b.v('game_seed', 'u16'));
   // Same timing, same seed: replays reproduce matches.
@@ -1012,7 +1008,8 @@ test('a set is first to 11 by two, 15 at most; one set is the match; START at fu
 });
 
 test('the best of three: a set won starts the next from 0-0', () => {
-  const emu = settle(bootToTitle().tap('RIGHT'), TITLE);
+  const emu = bootToTitle();
+  emu.write8(emu.symbols.addr('match_sets'), 2);  // match rule; Options UI is tested separately
   startGame(emu);
   assert.equal(emu.v('match_sets'), 2);
   emu.write8(emu.symbols.addr('score') + YOU, 10);

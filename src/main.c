@@ -47,6 +47,8 @@ static void enter_next_state(void) {
     game_state = next_state;
     switch (game_state) {
         case STATE_TITLE: title_enter(); break;
+        case STATE_OPTIONS: options_enter(); break;
+        case STATE_EXHIBITION: exhibition_enter(); break;
         case STATE_PLAY:
             if (play_mode) play_mode = cpu_idle = 0;  // a match, after a mini game on it (play_mini.c)
             play_enter();
@@ -86,6 +88,8 @@ void main(void) {
 
         switch (game_state) {
             case STATE_TITLE: title_update(); break;
+            case STATE_OPTIONS: options_update(); break;
+            case STATE_EXHIBITION: exhibition_update(); break;
             case STATE_PLAY: play_update(); break;
             case STATE_GAME_OVER: game_over_update(); break;
             case STATE_TRAINING: training_update(); break;

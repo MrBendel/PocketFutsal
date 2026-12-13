@@ -1,11 +1,11 @@
 // The character select (src/select.c) before a Futnet match, and each side playing
 // its own character's art (src/play_chars.c): Codex's complete sheets for all four.
 import { test } from 'node:test';
-import { assert, matchGolden, bootToTitle, settle, startGame, served, at, TITLE, PLAY, SELECT, YOU, CPU } from './helpers.mjs';
+import { assert, matchGolden, bootToTitle, settle, startGame, served, at, TITLE, PLAY, SELECT, EXHIBITION, YOU, CPU } from './helpers.mjs';
 import { fullTiles, CHARACTERS } from '../tools/player-art.mjs';
 import { asciiTile } from '../tools/tile-art.mjs';
 
-const toSelect = () => settle(bootToTitle().tap('START'), SELECT, 'the character select');
+const toSelect = () => { const e=settle(bootToTitle().tap('START'),EXHIBITION); return settle(e.tap('START'),SELECT); };
 const oam = (e, k) => ({ y: e.read8(0xFE00 + k * 4), x: e.read8(0xFE00 + k * 4 + 1), tile: e.read8(0xFE00 + k * 4 + 2), prop: e.read8(0xFE00 + k * 4 + 3) });
 const tileBytes = (id, from, n) => Buffer.from(fullTiles(id).slice(from, from + n).flatMap((t) => asciiTile(t)));
 
@@ -32,7 +32,7 @@ test('LEFT/RIGHT choose (round the ends); A plays it against one of the other th
   assert.notEqual(at(e, 'pl_char', CPU), 3, 'the CPU another');
   settle(e, PLAY, 'the match');
   const b = toSelect();
-  settle(b.tap('B'), TITLE, 'back to the title');
+  settle(b.tap('B'), EXHIBITION, 'back to Exhibition setup');
 });
 
 test('each side plays its own character: your art all of it, the CPU\'s over the front views and in bank 0', () => {

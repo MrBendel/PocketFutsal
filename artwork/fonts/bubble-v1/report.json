@@ -1,0 +1,26 @@
+{
+  "glyphs": 40,
+  "height": 16,
+  "tileBytes": 2592,
+  "colors": 3,
+  "transparent": true,
+  "samples": [
+    {
+      "text": "POCKET",
+      "width": 81
+    },
+    {
+      "text": "FUTSAL",
+      "width": 81
+    },
+    {
+      "text": "MATCH POINT!",
+      "width": 148
+    },
+    {
+      "text": "YOU WIN!",
+      "width": 94
+    }
+  ],
+  "status": "Native title-font study, not installed into text renderer"
+}

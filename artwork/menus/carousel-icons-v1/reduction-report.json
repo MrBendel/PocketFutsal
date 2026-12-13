@@ -1,0 +1,71 @@
+{
+  "sourceWidth": 1261,
+  "sourceHeight": 1247,
+  "sourceAlphaPreserved": true,
+  "method": "Premultiplied area sampling, binary alpha, RGB555 quantization, greedy per-tile CGB palette packing",
+  "reductions": [
+    {
+      "size": 32,
+      "canvas": "48x48, native tile-aligned focus slot",
+      "paletteLimit": "Four palettes; four colors per 8x8 tile",
+      "icons": [
+        {
+          "id": "story",
+          "tiles": 15,
+          "tileBytes": 240,
+          "palettes": 4
+        },
+        {
+          "id": "exhibition",
+          "tiles": 16,
+          "tileBytes": 256,
+          "palettes": 4
+        },
+        {
+          "id": "mini-games",
+          "tiles": 15,
+          "tileBytes": 240,
+          "palettes": 4
+        },
+        {
+          "id": "options",
+          "tiles": 17,
+          "tileBytes": 272,
+          "palettes": 4
+        }
+      ]
+    },
+    {
+      "size": 40,
+      "canvas": "48x48, native tile-aligned focus slot",
+      "paletteLimit": "Four palettes; four colors per 8x8 tile",
+      "icons": [
+        {
+          "id": "story",
+          "tiles": 23,
+          "tileBytes": 368,
+          "palettes": 4
+        },
+        {
+          "id": "exhibition",
+          "tiles": 24,
+          "tileBytes": 384,
+          "palettes": 4
+        },
+        {
+          "id": "mini-games",
+          "tiles": 25,
+          "tileBytes": 400,
+          "palettes": 4
+        },
+        {
+          "id": "options",
+          "tiles": 24,
+          "tileBytes": 384,
+          "palettes": 4
+        }
+      ]
+    }
+  ],
+  "status": "Native reduction proof; manual detail cleanup and game integration pending"
+}

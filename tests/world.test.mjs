@@ -14,9 +14,7 @@ const WUI = { WALK: 0, DIALOG: 1, TABLE: 2, TROPHIES: 3, MENU: 4, TRAVEL: 5 };
 const ROOM = { CLUBHOUSE: 0, LOCKER: 1, GYM: 2, TUNNEL: 3 };
 
 function enterClubhouse(e = bootToTitle()) {
-  // Menu text redraws can span two video frames; hold and release long enough
-  // for each edge to be sampled with the background music running too.
-  for(let i=0;i<2;i++)e.hold('DOWN',2).idle(2);
+  e.tap('LEFT').idle(34);  // Exhibition -> Story Mode
   e.tap('A');
   return settle(e, WORLD, 'clubhouse lobby');
 }
