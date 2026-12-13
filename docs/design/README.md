@@ -136,6 +136,17 @@ carried it long, or wide when aimed. It's kicked from the leap now, at least 18 
 and any fast shot (on fire, gold, the power slam) lifted over the net is slowed to keep
 its landing (futnet_core.c's fc_net_clear).
 
+## Each character's power slam (2026-12-12)
+
+Playtest: "players can earn different power moves based on their abilities". Each
+character's slam has a trick in how it's drawn; its path, landing and the timed
+counter stay the gold slam's, so the CPU and the counter work as before
+(src/play_slam.c, trick_step). Spiky: SNAKE SHOT, the ball swings side to side, the
+swing dying as it drops (true at the ground). Cap: VANISH SHOT, the ball blinks out
+after the kick and only its shadow goes on, back in sight under 20 px. Crop and
+Bandana keep the plain gold slam for now. Ideas for theirs: a ghost split (three balls,
+two fade; watch the ten-sprites-a-line limit in doubles), a dead drop, a heavy shot.
+
 ## Progression: easy, medium and hard profiles (2026-12-02)
 
 CPU tiers and human-skill bots crossed with your stat levels, measured by bot points

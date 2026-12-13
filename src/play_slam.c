@@ -9,6 +9,7 @@
 #include "play_hud.h"
 #include "play_slam.h"
 #include "play_mini.h"
+#include "play_chars.h"
 
 extern uint16_t pal_bg[PAL_COUNT * 4];  // gfx.c: on screen (uploaded in vblank with pal_dirty)
 extern volatile uint8_t pal_dirty;
@@ -75,8 +76,33 @@ static void court_colour(void) {
     pal_dirty = 1;
 }
 
+uint8_t slam_trick, trick_t;
+// Whose trick: Spiky's snake, Cap's vanish; Crop and Bandana the plain gold slam (for now).
+static const uint8_t char_trick[CHAR_COUNT] = {TRICK_SNAKE, TRICK_VANISH, TRICK_NONE, TRICK_NONE};
+// A wave a 16 frames, out of 8.
+static const int8_t wave[16] = {0, 3, 6, 7, 8, 7, 6, 3, 0, -3, -6, -7, -8, -7, -6, -3};
+
+int8_t trick_step(uint8_t bz) BANKED {
+    uint8_t t = trick_t;
+    if (t != 255) trick_t++;
+    if (slam_trick == TRICK_SNAKE) {
+        // Its swing: growing over the first frames, out to 12 px, and no more than half
+        // its height (down at the ground, it's where it is).
+        uint8_t amp = t < 12 ? t : 12;
+        if (amp > (bz >> 1)) amp = bz >> 1;
+        return (int8_t)((wave[t & 15] * (int8_t)amp) >> 3);
+    }
+    // Vanish: in sight 6 frames, flickering out over 6, gone; flickering back as it
+    // drops under 20 px, in sight under 10.
+    if (t < 6 || bz < 10) return 0;
+    if (t < 12 || bz < 20) return (t & 1) ? 0 : TRICK_HIDE;
+    return TRICK_HIDE;
+}
+
 void slam_start(uint8_t i) BANKED {
     slam_side = i;
+    slam_trick = play_mode ? TRICK_NONE : char_trick[pl_char[i] & 3];
+    trick_t = 0;
     slam_freeze = SLAM_FREEZE;
     slam_shake = 0;
     slam_count++;
@@ -93,8 +119,10 @@ void slam_tick(void) BANKED {
     if (slam_freeze == SLAM_FREEZE && !play_mode) {
         move_win(7, (SCREEN_TH - 1) << 3);
         fill_win_rect(0, 0, SCREEN_TW, 1, 0);
-        if (slam_side == SIDE_YOU) win_text(4, 0, "POWER SLAM!");
-        else win_text(2, 0, "CPU POWER SLAM!");
+        const char *name = slam_trick == TRICK_SNAKE ? "SNAKE SHOT!" : slam_trick == TRICK_VANISH ? "VANISH SHOT!" : "POWER SLAM!";
+        uint8_t x = 4;
+        if (slam_side != SIDE_YOU) win_text(2, 0, "CPU"), x = 6;
+        win_text(x, 0, name);
         SHOW_WIN;
         hud_mode = HUD_BANNER;
     }
@@ -121,6 +149,6 @@ void slam_after_draw(void) BANKED {
 }
 
 void slam_load(void) BANKED {
-    slam_freeze = slam_shake = slam_count = 0;
+    slam_freeze = slam_shake = slam_count = slam_trick = 0;
     set_sprite_data(S_STREAK, 2, streak_tile);
 }

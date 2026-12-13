@@ -23,4 +23,18 @@ void slam_start(uint8_t i) BANKED;  // the slam kicked (play.c's strike)
 void slam_tick(void) BANKED;        // a frame of the hold, before its draw
 void slam_after_draw(void) BANKED;  // after a frame's draw: the shake, the banner off
 void slam_load(void) BANKED;        // the match loading: none
+
+// Each character's power slam has its own trick (playtest 2026-12-12: "players can
+// earn different power moves based on their abilities"), in how it's drawn only: the
+// ball's path, where it lands and the timed counter are the gold slam's, so the CPU
+// reads it as before. Snake: the ball swings side to side, a wave that dies as it
+// comes down (true at the ground). Vanish: it blinks out after the kick and only its
+// shadow goes on, back in sight as it drops to meet you.
+#define TRICK_NONE 0
+#define TRICK_SNAKE 1
+#define TRICK_VANISH 2
+#define TRICK_HIDE (-128)  // trick_step: don't draw the ball
+extern uint8_t slam_trick;   // the slam in flight's trick (TRICK_*)
+extern uint8_t trick_t;      // frames it's flown since the hold let go
+int8_t trick_step(uint8_t bz) BANKED;  // a frame of it (play_draw.c): the ball's x offset, or TRICK_HIDE
 #endif

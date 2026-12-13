@@ -1295,6 +1295,48 @@ test('the power slam\'s moment: the match holds, the court grey, POWER SLAM!; th
   for (let k = 35; k < 40; k++) assert.equal(emu.read8(0xFE00 + k * 4), 0, 'the speed lines gone');
 });
 
+test('each character\'s power slam has its trick: Spiky\'s snakes side to side, Cap\'s vanishes but for its shadow; both land in, where the gold slam would', () => {
+  const fly = (ch) => {
+    const emu = quietRally();
+    emu.write8(emu.symbols.addr('pl_char') + YOU, ch);
+    placePlayer(emu, CPU, 80, 40);
+    placePlayer(emu, YOU, 80, 190);
+    ballAt(emu, 82, 120, 20, 0, 40);
+    set16(emu, 'ball_vz', 0);
+    emu.write8(emu.symbols.addr('ball_serve'), 0);
+    emu.write8(emu.symbols.addr('cpu_idle'), 1);
+    emu.write8(emu.symbols.addr('pl_power') + YOU, POWER_MAX);
+    emu.hold('A+B', 1);
+    emu.until((e) => { e.idle(1); return at(e, 'pl_shots', YOU) > 0; }, 120, 'the strike');
+    emu.until((e) => e.v('slam_freeze') === 0, 40, 'let go');
+
+    let hidden = 0, seenEnd = 0;
+    const xs = [];
+    emu.write8(emu.symbols.addr('ball_landings'), 0);
+    for (let f = 0; f < 120 && !emu.v('ball_landings') && emu.v('ball_special'); f++) {
+      emu.idle(1);
+      const bo = emu.v('ball_oam');
+      const by_ = emu.read8(0xFE00 + bo * 4), bx_ = emu.read8(0xFE00 + bo * 4 + 1);
+      const sy_ = emu.read8(0xFE00 + 9 * 4), sx_ = emu.read8(0xFE00 + 9 * 4 + 1);
+      xs.push(by_ ? bx_ : null);
+      if (by_ && sy_) seenEnd = 1;
+      if (!by_ && sy_) hidden++, seenEnd = 0;
+    }
+    return { trick: emu.v('slam_trick'), xs, hidden, seenEnd, x: px(emu.v('ball_x', 'i16')), y: px(emu.v('ball_y', 'i16')) };
+  };
+  const snake = fly(0), vanish = fly(1), plain = fly(2);
+  snake.swing = Math.max(...snake.xs.map((x, k) => x === null || plain.xs[k] == null ? 0 : Math.abs(x - plain.xs[k])));
+  const last = (r) => r.xs.slice(-2).map((x, k) => Math.abs(x - plain.xs.slice(-2)[k]));
+  assert.equal(snake.trick, 1);
+  assert.ok(snake.swing >= 6 && snake.hidden === 0, `snake: swing ${snake.swing}, hidden ${snake.hidden}`);
+  assert.equal(vanish.trick, 2);
+  assert.ok(vanish.hidden >= 8 && vanish.seenEnd, `vanish: hidden ${vanish.hidden}, seen at the end ${vanish.seenEnd}`);
+  assert.equal(plain.trick, 0);
+  assert.ok(plain.hidden === 0, 'plain: always drawn');
+  assert.ok(Math.max(...last(snake)) <= 2, `snake: true at the ground: ${last(snake)}`);
+  for (const r of [snake, vanish]) assert.ok(Math.abs(r.x - plain.x) <= 1 && Math.abs(r.y - plain.y) <= 1, `the same path: ${r.x},${r.y} vs ${plain.x},${plain.y}`);
+});
+
 test("the CPU's power slam: only a press timed to within 5 frames of it reaching you returns it; else down you go", () => {
   const comeAt = (pressAt) => {
     const emu = quietRally();
