@@ -145,8 +145,11 @@ counter stay the gold slam's, so the CPU and the counter work as before
 swing dying as it drops (true at the ground). Cap: VANISH SHOT, the ball blinks out
 after the kick and only its shadow goes on, back in sight 40 px past the net. Crop: GHOST SHOT, it splits in three, the two ghosts
 with no shadow or trail drifting 22 px apart and gone 40 px past the net (in the meet
-marker's two sprites, never shown for a slam). Bandana keeps the plain gold slam for
-now; ideas: a dead drop, a heavy shot.
+marker's two sprites, never shown for a slam). Bandana: CANNON SHOT ("heavy shot like
+a cannon would be cool"), the one that's more than drawing: an iron ball (the power
+palette recoloured in flight), and as it's met the court shakes; knocked down, you're
+down 20 frames longer, and a timed counter sends it back plain (not on fire) and shoves
+you 10 px back. Ideas for later: a dead drop.
 
 ## Progression: easy, medium and hard profiles (2026-12-02)
 

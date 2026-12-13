@@ -31,10 +31,15 @@ void slam_load(void) BANKED;        // the match loading: none
 // comes down (true at the ground). Vanish: it blinks out after the kick and only its
 // shadow goes on, back in sight well before it reaches you. Ghost: it splits in three,
 // two of them ghosts with no shadow that drift apart and fade past the net.
+// Cannon (the one that's more than drawing): an iron ball, and it lands like one. The
+// court shakes as it hits; whoever it knocks down stays down half as long again, and
+// a timed counter only just stops it: the return goes back plain, not on fire, and
+// the one who met it is shoved back.
 #define TRICK_NONE 0
 #define TRICK_SNAKE 1
 #define TRICK_VANISH 2
 #define TRICK_GHOST 3
+#define TRICK_CANNON 4
 #define TRICK_HIDE (-128)  // trick_step: don't draw the ball
 extern uint8_t slam_trick;   // the slam in flight's trick (TRICK_*)
 extern uint8_t trick_t;      // frames it's flown since the hold let go

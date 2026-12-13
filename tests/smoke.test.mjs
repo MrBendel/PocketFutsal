@@ -1295,7 +1295,7 @@ test('the power slam\'s moment: the match holds, the court grey, POWER SLAM!; th
   for (let k = 35; k < 40; k++) assert.equal(emu.read8(0xFE00 + k * 4), 0, 'the speed lines gone');
 });
 
-test('each character\'s power slam has its trick: Spiky\'s snakes side to side, Cap\'s vanishes but for its shadow, Crop\'s splits in three; all land in, where the gold slam would', () => {
+test('each character\'s power slam has its trick: Spiky\'s snakes side to side, Cap\'s vanishes but for its shadow, Crop\'s splits in three; all land in, where Bandana\'s cannon (drawn plain in flight) would', () => {
   const fly = (ch) => {
     const emu = quietRally();
     emu.write8(emu.symbols.addr('pl_char') + YOU, ch);
@@ -1327,7 +1327,7 @@ test('each character\'s power slam has its trick: Spiky\'s snakes side to side, 
     }
     return { trick: emu.v('slam_trick'), xs, hidden, seenEnd, ghosts, apart, ghostsLast, x: px(emu.v('ball_x', 'i16')), y: px(emu.v('ball_y', 'i16')) };
   };
-  const snake = fly(0), vanish = fly(1), ghost = fly(2), plain = fly(3);
+  const snake = fly(0), vanish = fly(1), ghost = fly(2), plain = fly(3);  // (the cannon: an iron ball, but where it is)
   snake.swing = Math.max(...snake.xs.map((x, k) => x === null || plain.xs[k] == null ? 0 : Math.abs(x - plain.xs[k])));
   const last = (r) => r.xs.slice(-2).map((x, k) => Math.abs(x - plain.xs.slice(-2)[k]));
   assert.equal(snake.trick, 1);
@@ -1337,10 +1337,50 @@ test('each character\'s power slam has its trick: Spiky\'s snakes side to side, 
   assert.equal(ghost.trick, 3);
   assert.ok(ghost.ghosts >= 8 && ghost.apart >= 16 && ghost.ghostsLast === 0 && ghost.hidden === 0, `ghost: ${ghost.ghosts} frames of three, ${ghost.apart} px apart, ${ghost.ghostsLast} at the end`);
   assert.equal(snake.ghosts + vanish.ghosts + plain.ghosts, 0, 'no ghosts but the ghost shot\'s');
-  assert.equal(plain.trick, 0);
+  assert.equal(plain.trick, 4);
   assert.ok(plain.hidden === 0, 'plain: always drawn');
   assert.ok(Math.max(...last(snake)) <= 2, `snake: true at the ground: ${last(snake)}`);
   for (const r of [snake, vanish, ghost]) assert.ok(Math.abs(r.x - plain.x) <= 1 && Math.abs(r.y - plain.y) <= 1, `the same path: ${r.x},${r.y} vs ${plain.x},${plain.y}`);
+});
+
+test("Bandana's cannon shot: an iron ball; as it's met the court shakes, and whoever it reached is down longer or, countered, sends it back plain and is shoved back", () => {
+  const IRON = [[112, 116, 132], [56, 58, 72], [12, 12, 20]].map(([r, g, b]) => (r >> 3) | ((g >> 3) << 5) | ((b >> 3) << 10));
+  const pal = (emu) => [1, 2, 3].map((k) => ((a) => emu.read8(a) | (emu.read8(a + 1) << 8))(emu.symbols.addr('pal_base_obj') + (6 * 4 + k) * 2));
+  const slam = (idle) => {
+    const emu = quietRally();
+    emu.write8(emu.symbols.addr('pl_char') + YOU, 3);
+    placePlayer(emu, CPU, 80, 40);
+    placePlayer(emu, YOU, 80, 190);
+    ballAt(emu, 82, 120, 20, 0, 40);
+    set16(emu, 'ball_vz', 0);
+    emu.write8(emu.symbols.addr('ball_serve'), 0);
+    emu.write8(emu.symbols.addr('pl_power') + YOU, POWER_MAX);
+    const before = pal(emu);
+    emu.hold('A+B', 1);
+    emu.until((e) => { e.idle(1); return at(e, 'pl_shots', YOU) > 0; }, 120, 'the strike');
+    emu.write8(emu.symbols.addr('cpu_idle'), idle);
+    emu.until((e) => e.v('slam_freeze') === 0, 40, 'let go');
+    emu.idle(2);
+    assert.deepEqual(pal(emu), IRON, 'iron in flight');
+    emu.until((e) => !e.v('ball_special') || e.v('goal_timer'), 120, 'it hits');
+    emu.idle(1);
+    assert.deepEqual(pal(emu), before, 'its colours back');
+    return emu;
+  };
+  // Nobody there: it wins the point, no shake (the celebration holds it).
+  const point = slam(1);
+  assert.ok(point.v('goal_timer'), 'a point');
+  assert.equal(point.v('slam_shake'), 0);
+  // The CPU at it: knocked down, longer, or a plain counter, shoved back.
+  for (let tries = 0, done = 0; !done; tries++) {
+    assert.ok(tries < 8, 'the CPU never reached it');
+    const emu = slam(0);
+    if (emu.v('goal_timer')) continue;
+    done = 1;
+    assert.ok(emu.v('slam_shake') > 10, 'the court shakes');
+    if (at(emu, 'pl_move', CPU) === MOVE_DOWN) assert.ok(at(emu, 'pl_move_timer', CPU) > 40, `down longer: ${at(emu, 'pl_move_timer', CPU)}`);
+    else assert.equal(emu.v('ball_power'), 0, 'countered: back plain');
+  }
 });
 
 test("the CPU's power slam: only a press timed to within 5 frames of it reaching you returns it; else down you go", () => {
