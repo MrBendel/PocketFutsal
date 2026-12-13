@@ -143,9 +143,10 @@ character's slam has a trick in how it's drawn; its path, landing and the timed
 counter stay the gold slam's, so the CPU and the counter work as before
 (src/play_slam.c, trick_step). Spiky: SNAKE SHOT, the ball swings side to side, the
 swing dying as it drops (true at the ground). Cap: VANISH SHOT, the ball blinks out
-after the kick and only its shadow goes on, back in sight under 20 px. Crop and
-Bandana keep the plain gold slam for now. Ideas for theirs: a ghost split (three balls,
-two fade; watch the ten-sprites-a-line limit in doubles), a dead drop, a heavy shot.
+after the kick and only its shadow goes on, back in sight 40 px past the net. Crop: GHOST SHOT, it splits in three, the two ghosts
+with no shadow or trail drifting 22 px apart and gone 40 px past the net (in the meet
+marker's two sprites, never shown for a slam). Bandana keeps the plain gold slam for
+now; ideas: a dead drop, a heavy shot.
 
 ## Progression: easy, medium and hard profiles (2026-12-02)
 

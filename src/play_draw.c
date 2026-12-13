@@ -497,6 +497,17 @@ void play_draw(void) BANKED {
         move_sprite(OAM_SLAM_R, 0, 0);
         if (zone_on) zone_off();
     }
+    // A ghost shot's two ghosts (play_slam.c), at the ball's height, no shadows: in the
+    // meet marker's two sprites (it never shows for a power slam).
+    if (ghost_on && ball_special && !hide) {
+        for (uint8_t k = 0; k < 2; k++) {
+            uint8_t n = k ? OAM_SLAM_R : OAM_SLAM;
+            set_sprite_tile(n, gfx_ball_tile());
+            set_sprite_prop(n, ball_power ? SPR_PAL_POWER : SPR_PAL_BALL);
+            place(n, sx + ghost_dx[k], sy - bz);
+            if (by < HALFWAY && !PM_FOLDED) behind_net(n, 1);
+        }
+    }
     if (play_mode == PM_MACHINE) mini_draw();
     if ((!play_mode || drill_rings) && !slam_freeze && (hoop_on[0] | hoop_on[1] | hoop_flash | hoop_fade | hoop_shown)) ring_draw();  // your ring over the net (play_rings.c)
     if (faces_up) box_clip();  // the score box's card over you (play_hud.c), last

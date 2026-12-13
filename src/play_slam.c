@@ -10,6 +10,7 @@
 #include "play_slam.h"
 #include "play_mini.h"
 #include "play_chars.h"
+#include <rand.h>
 
 extern uint16_t pal_bg[PAL_COUNT * 4];  // gfx.c: on screen (uploaded in vblank with pal_dirty)
 extern volatile uint8_t pal_dirty;
@@ -76,15 +77,33 @@ static void court_colour(void) {
     pal_dirty = 1;
 }
 
-uint8_t slam_trick, trick_t;
-// Whose trick: Spiky's snake, Cap's vanish; Crop and Bandana the plain gold slam (for now).
-static const uint8_t char_trick[CHAR_COUNT] = {TRICK_SNAKE, TRICK_VANISH, TRICK_NONE, TRICK_NONE};
+uint8_t slam_trick, trick_t, ghost_on;
+int8_t ghost_dx[2];
+static uint8_t ghost_way;  // where the ball is among the three: 0 left, 1 the middle, 2 right
+// Whose trick: Spiky's snake, Cap's vanish, Crop's ghost; Bandana the plain gold slam (for now).
+static const uint8_t char_trick[CHAR_COUNT] = {TRICK_SNAKE, TRICK_VANISH, TRICK_GHOST, TRICK_NONE};
 // A wave a 16 frames, out of 8.
 static const int8_t wave[16] = {0, 3, 6, 7, 8, 7, 6, 3, 0, -3, -6, -7, -8, -7, -6, -3};
 
 int8_t trick_step(uint8_t bz) BANKED {
     uint8_t t = trick_t;
     if (t != 255) trick_t++;
+    ghost_on = 0;
+    // How far it's come past the net (it's flown low: ~17 px up at most, so its
+    // height can't time the fades), the gold slam landing ~88 px past.
+    int16_t past = PX(ball_y) - HALFWAY;
+    if (TEAM(slam_side) == SIDE_YOU) past = -past;
+    if (slam_trick == TRICK_GHOST) {
+        // Split 3 frames after the kick; apart 2 px a frame to 22 between each; in
+        // sight to 24 px past the net, flickering out to 40, gone after.
+        if (t < 3 || past >= 40 || (past >= 24 && (t & 1))) return 0;
+        int8_t d = t < 14 ? (int8_t)((t - 3) << 1) : 22;
+        ghost_on = 1;
+        // The ball left, in the middle or right of the three, chosen as it's kicked.
+        ghost_dx[0] = ghost_way == 0 ? d : -d;
+        ghost_dx[1] = ghost_way == 2 ? -d - d : ghost_way == 0 ? d + d : d;
+        return 0;
+    }
     if (slam_trick == TRICK_SNAKE) {
         // Its swing: growing over the first frames, out to 12 px, and no more than half
         // its height (down at the ground, it's where it is).
@@ -92,17 +111,19 @@ int8_t trick_step(uint8_t bz) BANKED {
         if (amp > (bz >> 1)) amp = bz >> 1;
         return (int8_t)((wave[t & 15] * (int8_t)amp) >> 3);
     }
-    // Vanish: in sight 6 frames, flickering out over 6, gone; flickering back as it
-    // drops under 20 px, in sight under 10.
-    if (t < 6 || bz < 10) return 0;
-    if (t < 12 || bz < 20) return (t & 1) ? 0 : TRICK_HIDE;
+    // Vanish: in sight 6 frames, flickering out over 6, gone; flickering back 24 px
+    // past the net, in sight from 40 (~9 frames before it lands).
+    if (t < 6 || past >= 40) return 0;
+    if (t < 12 || past >= 24) return (t & 1) ? 0 : TRICK_HIDE;
     return TRICK_HIDE;
 }
 
 void slam_start(uint8_t i) BANKED {
     slam_side = i;
     slam_trick = play_mode ? TRICK_NONE : char_trick[pl_char[i] & 3];
-    trick_t = 0;
+    trick_t = ghost_on = 0;
+    ghost_way = (uint8_t)rand() & 3;
+    if (ghost_way == 3) ghost_way = 1;
     slam_freeze = SLAM_FREEZE;
     slam_shake = 0;
     slam_count++;
@@ -119,7 +140,7 @@ void slam_tick(void) BANKED {
     if (slam_freeze == SLAM_FREEZE && !play_mode) {
         move_win(7, (SCREEN_TH - 1) << 3);
         fill_win_rect(0, 0, SCREEN_TW, 1, 0);
-        const char *name = slam_trick == TRICK_SNAKE ? "SNAKE SHOT!" : slam_trick == TRICK_VANISH ? "VANISH SHOT!" : "POWER SLAM!";
+        const char *name = slam_trick == TRICK_SNAKE ? "SNAKE SHOT!" : slam_trick == TRICK_VANISH ? "VANISH SHOT!" : slam_trick == TRICK_GHOST ? "GHOST SHOT!" : "POWER SLAM!";
         uint8_t x = 4;
         if (slam_side != SIDE_YOU) win_text(2, 0, "CPU"), x = 6;
         win_text(x, 0, name);
@@ -149,6 +170,6 @@ void slam_after_draw(void) BANKED {
 }
 
 void slam_load(void) BANKED {
-    slam_freeze = slam_shake = slam_count = slam_trick = 0;
+    slam_freeze = slam_shake = slam_count = slam_trick = ghost_on = 0;
     set_sprite_data(S_STREAK, 2, streak_tile);
 }
