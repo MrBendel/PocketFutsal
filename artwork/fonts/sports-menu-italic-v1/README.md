@@ -26,3 +26,5 @@ Generation validates the exact 16-row shape, per-row preservation of all source 
 `tests/menu-font.test.mjs` also reconstructs the running ROM's Exhibition and Options headings from VRAM, checking every pixel against the approved italic glyphs and verifying Exhibition's dedicated palette/bank attributes.
 
 Integrated build validation: all 224 tests pass. The standalone browser playtest was rebuilt with the italic headings.
+
+After merging the current arena/doubles main branch, all 251 integration tests pass; both formats launch from the illustrated setup.

@@ -5,6 +5,69 @@ Tennis: singles, top down, a net between the halves. The ball is always loose, e
 touch is a strike, and the skill is in reading where the ball goes and charging the
 right strike early. Proposals, not decisions: change freely.
 
+## The arena (2026-12-05)
+
+The match is played in Codex's Futnet arena (arena-v21: `artwork/courts/futnet-arena-v21/`,
+its native tiles from `tools/export-futnet-arena.mjs`): a 256x256 tile map, the size of
+the hardware's, so it scrolls with no streaming. Under the roof and the far stand is the gold
+scoreboard. The court sits between two neighbouring courts, and the foreground has a sponsor
+barrier and rows of chairs. The mini games on the match (ball machine, keepy-uppy, the
+wall games) keep the old pitch.
+
+- **The court:** the same perspective formula fitted to the art (`ARENA_*` in `src/game.h`):
+  the far line on row 71, the net's foot on 126, the near line on 197, 134 px across
+  at the far line and 154 at the near (the 144 of the game's court, scaled). The game's
+  coordinates, lines, net and out-of-bounds are unchanged; only the drawing moved.
+- **The camera:** across, it pans after the ball as Mario Tennis's does (measured from
+  the ROM, `build/scratch/mt/pan.mjs`: its scroll moves half the ball's way from the
+  middle, about 3 px every 4 frames, over 76 px; up and down 0.4 of the ball's shadow's
+  way, over 67 px, never its height; every serve a cut to the same framing, no drift).
+  Ours: x 48 (the courts' middle on the screen's) plus half the ball's way out from the
+  middle, at most 24 either side (`ARENA_PAN`), 3 px every 4 frames, from where the ball
+  was drawn last frame (no multiply on a strike's frame). The sprites and effects keep
+  unpanned x and draw less `cam_dx`. Up and down it keeps both players in view
+  (playtest 2026-12-05: "in Mario Tennis you can see yourself and your opponent on
+  serve. In ours they're hidden"): the CPU's hair and your shadow centred on the
+  screen. Both serves fit (yours exactly: the hair on row 0, your shadow to 142);
+  both players a little behind their lines are a few rows more than 144, lost at the
+  ends. So it hardly moves in a rally (the court between them all but fits), a lob
+  goes off the top as in Mario Tennis. So the scoreboard over the far stand is seen
+  after each point: in its second half (the score called) the camera goes up to it,
+  centred, its new score on it, as a broadcast does. A new point cuts straight back to
+  the serve's framing (`cam_snap`, set by serve_setup). At the far end it shows the roof and scoreboard, at the near end the
+  barrier and the chair tops. The court and players (164 rows) don't fit the 144-row
+  screen, so the far player is off the top when you're back at your line.
+- **VRAM (`tools/arena.mjs`):** only the columns the camera can show (3-28) are kept:
+  190 of the 227 tiles. 128 go in VRAM bank 1's BG tiles 0-127 (free: the players'
+  sprite tiles fill bank 1's 0-247). Bank 0 has the scoreboard's four live digit tiles
+  and a cream card at 80, then 62 more in 85-127, 73-79, 136-139 (sprite tiles no
+  match uses) and 64-71, the dialogue frame's: the match draws no frame, and
+  `arena_leave` (main.c, leaving the match) loads it back. One slot is left: a wider
+  pan needs other room. Fonts, effects, gauges, slides and the players' tiles are
+  untouched.
+- **Palettes:** the arena uses all eight BG palettes. Its scoreboard palette (navy,
+  slate, gold, cream) sits in slot 6, the UI's, so the banner and the score box show
+  in it. The box's faces can't have their own BG palettes any more: they're four
+  sprites in the players' palettes (the same skin, shirt and ink) on the cream card,
+  in the trail's sprite slots, which are free before a serve.
+- **The box over the players** (playtest 2026-12-05: "the HUD shows up under the player
+  sprites"): waiting for the CPU's serve you can stand where the box is. The window's
+  cells have the CGB priority bit (BG colours 1-3 over sprites), all but the faces'
+  card. For the navy to count it's colour 1: the UI palette's navy and slate are
+  swapped (the roof's tiles, the only ones in it, swapped to match) and the font's
+  background redrawn in colour 1 as the match loads; `arena_leave` puts both back.
+- **The scoreboard** is live: each player's points in 3x5 gold digits, tens from 10,
+  redrawn (64 bytes in the vblank queue) when the HUD is.
+- **The net** no longer hides what's behind it. The old pitch drew everything round the net
+  in colour 0, so a far-half sprite behind the background showed through all but the
+  mesh. The arena's court is textured, so the far player and the ball draw in front of
+  the net.
+- **The referee (referee-v8) is left out for now.** All 40 sprites and all 8 sprite
+  palettes are in use in a match, and his colours aren't in the arena's palettes:
+  baked into the background, his face and the walkway would lose their colours. He
+  needs 8 sprites and 2 sprite palettes freed first, and the pan reaches him only at its
+  right end (he sits at x 216; the view's right edge is at 231 at most).
+
 ## Drills: learning to play (2026-12-04)
 
 Playtest: "I'd like to follow a similar pattern to Mario tennis where we teach how to
@@ -93,9 +156,25 @@ background's scroll only). The shot itself is unchanged, and the counter's timin
 starts at the release. Next, maybe: a move name per
 character, a bigger landing.
 
+## Exhibition setup (2026-12-07)
+
+The carousel's Exhibition icon opens the illustrated setup (`src/exhibition.c`) before
+character selection: 1v1 or 2v2 Futnet, best of 1/3/5 sets (`match_sets` 1/2/3 wins required),
+and a difficulty slider from 1 to 8. Up/down chooses a row, left/right changes it,
+A advances to Play Match, Start launches from any row, and B returns. Select retains
+the AI-playtest toggle. Your playtest level and audio remain in Options.
+
+Difficulty initializes the CPU team's Speed, Control and Power; the current engine's
+Hard-tier neutral power offset (`fn_pace=2`) maps the slider directly to those stat
+levels. Your stats are retained and your partner uses them. Doubles is you and a CPU
+partner against two CPUs, in Exhibition only (career stays singles): three touches per
+side, never the same player twice in a row, and the serve rotates through all four.
+The newer team AI and directional B set/partner attacks remain in use
+([the plan](2v2-futnet-plan.md)). `STATE_SETUP` aliases the new Exhibition scene.
+
 ## Character select (2026-11-29)
 
-FUTNET on the title goes to PLAYER SELECT (src/select.c): the four characters' 16x16
+The exhibition setup goes to PLAYER SELECT (src/select.c): the four characters' 16x16
 avatars (each complete sheet's avatar row) in a row, names under them, the chosen one
 bobbing with a ball under it and standing full size below in your blue. LEFT/RIGHT
 chooses, A plays: the CPU takes one of the other three ("VS CPU: CAP"), then the match.
@@ -382,7 +461,7 @@ give the serve; where they're silent, our calls are marked *(ours)*.
 | Any part of the body but the hands and arms | Feet, volleys, headers, bicycle kicks |
 | Faults: in the net, out of the court, touching the net, a third touch | Net, out, third touch (players can't reach the net) |
 | A ball off the net can't be played again | `ball_netted`: dead, the other side's point when it lands |
-| Sets to 11 by two, at most 15 (15-14); best of three sets | One set by default; LEFT/RIGHT on the title for the best of three |
+| Sets to 11 by two, at most 15 (15-14); best of three sets | One set by default; the best of three or five on the exhibition setup |
 | Serve (5.1-5.7): the last point's winner serves, from behind the baseline, any part but the arms; the ball dropped from the hands (a volley) or set on the ground; 5 seconds; off the net and in is good; no second serve | The winner serves (the other side first in the next set); a toss and a volley, A or B again to kick |
 | Singles: each half split lengthwise into two service boxes; the serve goes diagonally, from the right with the server's own score even, the left with it odd | The same (`serve_right`, `serve_box`): in, but out of the box, is FAULT! |
 | *(ours)* | Kicked at the toss's peak: on fire, NICE!, and only a full meter meets it clean (`ball_ace`). The toss left alone drops: toss again, no fault |
@@ -390,7 +469,50 @@ give the serve; where they're silent, our calls are marked *(ours)*.
 
 The two touches give the game its set-up-and-attack move: reached unready, your first
 touch **controls** the ball up in front of you (not over the net); ready a strike as
-it comes down, and with four presses your second touch is a **slam**, on fire.
+it comes down, and with two presses your second touch is a **slam**, on fire.
+
+**The set is aimed** (2026-12-06, "anything we can do to differentiate from Mario Tennis
+that is unique to futnet play": tennis has one touch a side, futnet a set and an attack).
+The d-pad held as you press B places the set, and the attack off it follows from where it
+went (`pop_aim`, `pop_finish`, play_stats.c; tests/setup.test.mjs):
+
+| Held with B | The set | One press, as it comes down | Slammed (two presses) |
+|---|---|---|---|
+| nothing | up, a little ahead (as before) | a bicycle kick | the bicycle slam, deep |
+| DOWN | up and just behind you | a bicycle kick | the bicycle slam, deep |
+| UP | forward, down 22 px from the net: run in under it | a header | a **stamp**: steep, 30-40 px past the net, down in about 18 frames (the bicycle's 28) |
+| LEFT / RIGHT | 26 px out that way (kept 12 px in from the line) | a volley | a sharp angle (Control's `fc_wide` + 4): to the far line |
+
+The slam's pose is still the bicycle kick, whichever set (fc_strike_ball). The AI on your
+side presses B with whatever it's running toward held, so its sets vary.
+
+**The CPU sets too** (2026-12-06, "shouldn't we add setting the ball to the CPU's arsenal"):
+on its first touch of a plain ball of yours (not on fire, gold, a slam, a drop shot, nor
+one of your flashing strikes, which it lobs or drops when you're caught: `cpu_pick`), 1, 1
+or 2 times in 8 by the difficulty (`cpu_set_pace`, `cpu_ready` in play_stats.c), it
+sets instead of striking, placed for the attack your place invites: you 44 px or less off
+your baseline, forward, headed short; you 28 px or more off the middle, out to the side
+for the angle (to where it aims); else up for the bicycle kick. It chases its set as a
+loose ball and strikes it at a drive's pace, its meter held under half (`pop_finish`):
+slammed, its meter full from the wait, it came on fire nearly every time, down in 14-25
+frames and met only with a full meter, standing (playtest: "the CPU shots all seem to die
+too quickly for me to respond"); the set's placement is the threat. Bot matches at level 4 (3 seeds), sets on against off: within the
+noise (Normal 48% / 48% for the average bot, 49% / 55% strong; Expert 41% / 35%, 44% / 46%).
+
+**A learning curve** (2026-12-06, at level 4: "4 is now about how hard expert should get...
+we need a bit more of a learning curve or I'll fear we'll alienate players"): every
+difficulty moved down a step (play_stats.c, `stats_apply`). Expert is what Normal was:
+the CPU at its own Power, steadier under fire (+16 calm), meeting fire with 3 less,
+readied full for your slam 2 times in 4, punishing your flashing strikes 2 in 4, a serve
+on fire 2 in 8. Normal is near what Casual was: its Power two levels down, none of those
+(punishing 1 in 4, serving on fire 1 in 8), its angles 4 px further in off the lines and 1
+in 8 more strikes straight. Casual: its Power four levels down, shaky under pressure (-32
+calm: more mishits), 2 SUB a frame slower, its angles 10 px further in and 3 in 8 more
+straight, nothing punished. Bot matches at level 4 (6 seeds, 40,000 frames; average /
+strong bot, share of points to you): Casual 71% / 76%, Normal 62% / 67%, Expert 47% / 52%
+(before: 59 / 64, 51 / 50, 43 / 52: nearly flat). The weak bot wins 10-15% on all three:
+it mostly can't reach the ball, a bot limit more than the CPU's. The league's divisions
+(Div 3 Casual, Div 2 Normal, Div 1 Expert) move down with it.
 
 A banner along the bottom says how each point ended: NET!, OUT!, 2 BOUNCES!, 3 TOUCHES!, FAULT! (a serve
 that didn't go over, or didn't come down in its box), ACE! (the serve never touched; yours
@@ -520,11 +642,41 @@ slammed (the Captain Tsubasa feel).
   own half: no reaching over the net.
 - **The meter fills only as you press** (2026-11-22, from the playtest: "repeatedly
   pressing A should fill the gauge, not holding it, and it shouldn't go down"): each
-  press of A or B adds 4, the first too, as many as you like; waiting and holding add
+  press of A or B adds 11 (`FC_YOU_TAP`), the first too; waiting and holding add
   nothing, and it never drains or gives up. SELECT calls the strike off. The CPU's
   still fills as it waits (a step every 4 frames, and up to 5 taps of 3) and gives up
-  a strike held full for 90 frames. Meeting a ball on fire cleanly takes 8 (two
-  presses; the CPU 12); less, and it pops up off you.
+  a strike held full for 90 frames. Meeting a ball on fire cleanly takes 19 (two
+  presses, 15-25 by your Control; the CPU 12); less, and it pops up off you.
+- **Three presses, and the lock in position** (2026-12-05, playtest: "In Mario tennis
+  it feels like 2 taps, and it locks as soon as you get into position. Maybe we can do
+  3 taps"): a press was 4 of 32, eight to a full meter; now it's 11: two presses flash
+  (half a meter), three fill it, the ball on fire. Powering up no longer locks you
+  where you stand: you keep the d-pad till the spot you'll meet the ball at
+  (`meet_x`, `meet_y`) is within 24 px across and 16 in depth (`LOCK_PULL_X`,
+  `LOCK_PULL_Y`), then you're run onto it and locked there, the d-pad only aiming
+  (`you_lock` in play_ai.c). The kick's swing still locks you where you are, and with
+  no spot traced (or the ball going out) powering up locks you at once; so does the
+  mini games' power-up, as before.
+- **The difficulty answers your power** (2026-12-05, playtest: "it does make the game
+  easier ... it should scale with difficulty"): with three presses to the ball on fire,
+  a bot playing as an average person took 62% of points off a Normal CPU, 45% off
+  Expert. Your fire mostly popped up off the CPU (its pressure roll, a fast ball), and
+  your slam off that pop-up needed a full meter it never had. Now, by the difficulty
+  (Casual, Normal, Expert): the CPU's calm (`cpu_calm`) is up 0, 16, 40 and the charge
+  it meets fire with down 0, 3, 8 (play_stats.c); readied for your slam, it's set with
+  a full meter 0, 2, 4 times in four (`cpu_brace`, play_ai.c); and after a strike of
+  yours struck flashing it plays where you aren't 1, 2, 3 times in four: a lob over you
+  up near the net, a drop shot with you back, else a drive to the far side from you
+  (`cpu_pick`). Measured (average and strong bots, your stats at 4): Casual 62% and 69%,
+  Normal 42% and 38%, Expert 33% and 33%. **The CPU keeps off the lines** (2026-12-05, playtest: won
+  11-4 at level 8): at Control 8 it aimed a px inside a sideline and, at Power 8, landed
+  4-14 px off, a quarter of the points its drives out. Its aim now stays at least 12 px
+  inside (`CPU_AIM_IN`; Control 1-3 aim further in already): at level 8 its outs went
+  from 21-26% of points to 2-6%, the bots' share from 62-68% to 53-56%. **And it waits for your
+  slam** (2026-12-05, playtest: "the AI always rushes the net when I use B to pop up the
+  shot"): your control touch drifts its way (`ball_vy` -2), so it read the ball as
+  coming and ran up to meet it by the net, open to the slam. Over your half, it's not
+  coming: the CPU waits back, home, and plays the slam.
 - **Aim** (2026-11-22, from the playtest: "it doesn't feel like I can control the
   ball", then "the reticle's left but the ball goes straight"): a direction from where
   you are. LEFT / RIGHT angle it as far across as a strike goes (half as far as down
@@ -563,7 +715,7 @@ slammed (the Captain Tsubasa feel).
   meter, and times the return 2 times in 8; the player AI one in two or so (it times
   its press, 0-7 frames out). Later: equippable power slams (pl_special holds which;
   fc_gold_speed already takes the speed).
-- **The AI on your side** (2026-11-23): SELECT on the title (Futnet) switches YOU PLAY / AI PLAYS.
+- **The AI on your side** (2026-11-23): SELECT on the exhibition setup (the title's, before 2026-12-07) switches YOU PLAY / AI PLAYS.
   The AI presses your buttons and nothing else (play.c ai_input): 12-27 frames after the
   CPU strikes it picks where it will meet the ball, walks there, presses A (B one time in
   four) then once or twice more, holding the d-pad away from the CPU. A fairness check:
@@ -582,7 +734,7 @@ slammed (the Captain Tsubasa feel).
 - **Slam spot** (2026-11-22, from the playtest: "you should be able to knock lobs out
   of the air"; Mario Tennis shows a flashing circle): a lob or a pop-up coming down over
   your half has a flashing marker where it drops to 26 px up. Get there (a charged slam
-  leaps up to 28 px across to it); met in the air with two presses (8; the CPU half a meter) it's a **slam**, on fire, deep; with less, a
+  leaps up to 28 px across to it); met in the air with two presses (16; the CPU half a meter) it's a **slam**, on fire, deep; with less, a
   header, still out of the air. A drop shot gets the marker too, off its bounce as well,
   and hops higher (about 11 px). The CPU taps hard against a ball on fire, so a slam can
   be met clean.
@@ -706,7 +858,7 @@ slammed (the Captain Tsubasa feel).
 - **The net smash** (2026-11-24, playtest: "when you rush the net you should be able to
   bicycle kick to knock the ball out of the air for a smash"): within NET_RUSH (30 px)
   of the net, a ball of the CPU's at NET_SMASH_Z (14 px) or higher, met with a slam's
-  charge (four presses), is a slam, leapt for as a lob is (SLAM_LEAP_X/FWD). Before,
+  charge (two presses), is a slam, leapt for as a lob is (SLAM_LEAP_X/FWD). Before,
   the same ball came back a header at 26-34 or a bicycle kick on fire at 60. The
   smash goes at your slam's 72, aimed NET_SMASH_LAND (36 px) past the net and driven
   down onto it (its own vz: fc_arc's net lift left it flat, landing 59 past), with
@@ -841,7 +993,7 @@ goals. The keepers and the sideways view went in v0.2.
 - **2-on-2 / Super Dodge Ball mode**: passing and positioning, once the strikes feel good.
 - **Match timer**, a tournament ladder against harder CPUs, **link cable** versus.
 - **Doubles and triples** (futnet has both: three touches a side, not two in a row by
-  one player).
+  one player). Doubles is planned: [2v2-futnet-plan.md](2v2-futnet-plan.md).
 - Real art: more frames (serve, run sideways, get up, a control touch), a crowd.
 - **The name**: PocketFutsal is now a futnet game.
 - **See-through overlays** (milestone, 2026-11-24): the serve box and the point banner

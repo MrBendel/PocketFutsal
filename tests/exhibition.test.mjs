@@ -8,7 +8,6 @@ test('Exhibition setup edits format, best of 1/3/5 and a clamped eight-step slid
  const e=setup();
  assert.equal(e.v('exhibition_cursor'),0);
  e.tap('RIGHT');assert.equal(e.v('exhibition_format'),1);
- e.tap('START').idle(5);assert.equal(e.v('game_state'),EXHIBITION,'2v2 cannot silently launch singles');
  e.shot('exhibition-doubles-setup');
  e.tap('LEFT').tap('DOWN');assert.equal(e.v('exhibition_cursor'),1);
  for(const expected of [1,2,0]){e.tap('RIGHT');assert.equal(e.v('exhibition_sets'),expected);}
@@ -21,6 +20,14 @@ test('Exhibition setup edits format, best of 1/3/5 and a clamped eight-step slid
  settle(e.tap('A'),EXHIBITION,'reopen setup');
  assert.equal(e.v('exhibition_difficulty'),8,'settings retained');
  assert.equal(e.v('exhibition_sets'),2);
+});
+
+test('both exhibition formats launch the current engine with two or four players',()=>{
+ for(const [format,players] of [[0,2],[1,4]]){
+  const e=setup();if(format)e.tap('RIGHT');settle(e.tap('START'),SELECT);settle(e.tap('A'),PLAY);
+  assert.equal(e.v('n_players'),players);assert.equal(e.v('match_doubles'),format);
+  if(format){assert.equal(at(e,'pl_speed_lv',3),4);assert.equal(at(e,'pl_control_lv',2),at(e,'pl_control_lv',0));}
+ }
 });
 
 test('all set choices launch singles with the correct number of sets to win',()=>{

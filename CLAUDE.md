@@ -17,8 +17,10 @@
   your side in `src/play_ai.c`: one file can't pass its 16 KB bank; the wall mini games run on
   it, `src/play_mini.c`, `play_mode`; each side's character, `src/play_chars.c`, picked on
   `src/select.c`); its state and the
-  court's measurements and perspective are in `src/game.h` (tools/tile-art.mjs draws the
-  court to match: change both together). `inspiration/` (gitignored) holds Mario Tennis
+  court's measurements and perspective are in `src/game.h`. The match is drawn on the arena
+  (`src/court_arena.c`, laid out in VRAM by `tools/arena.mjs` from
+  `artwork/courts/futnet-arena-v21/native`; its fit is `ARENA_*` in game.h); the mini games
+  on the match keep the old pitch (tools/tile-art.mjs draws it to match: change both together). `inspiration/` (gitignored) holds Mario Tennis
   sheets for proportions only: never copy from them.
 - Engine: GBDK-2020 4.5.0. Reference docs are in `docs/gbdk/` (start with `docs/gbdk/README.md`).
 - The user builds and tests with `npm run play` / `npm test` (Node 22+).
@@ -45,3 +47,10 @@
 - Frame budget: per-frame code avoids 32-bit math and division; VRAM writes go through the
   vblank queue (`gfx_strip`, `gfx_strip_attr`, `gfx_vram_copy`).
 - Never commit build output or the extracted `tools/.gbdk-*` folders.
+
+- Illustrated menu/font integration: read `artwork/menus/carousel-v6/ROM-INTEGRATION.md`,
+  `artwork/menus/exhibition-v1/README.md` and `artwork/fonts/sports-menu-italic-v1/README.md`.
+  `src/exhibition.c` replaces the old setup scene; STATE_SETUP aliases STATE_EXHIBITION.
+  Preserve main's arena and four-player engine when changing these menus. The italic
+  headings are pre-baked tiles, not widened runtime glyphs. `tools/menu-assets.mjs`
+  and `tools/exhibition-assets.mjs` run automatically during the build.

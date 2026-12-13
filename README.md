@@ -32,9 +32,8 @@ LEFT/RIGHT rotates through **Story Mode**, **Exhibition**, **Mini Games** and
 Exhibition opens a setup screen: **1v1 / 2v2**, **best of 1 / 3 / 5 sets**, and a
 **difficulty slider from 1–8**. Up/down selects a setting, left/right changes it,
 START proceeds to character selection, and B returns. Difficulty adjusts the
-CPU's Speed, Control and Power while preserving your player's stats. Only 1v1
-is playable in this checkout; the 2v2 selector is a clearly labeled setup preview
-until its engine is implemented. See [Exhibition setup](artwork/menus/exhibition-v1/README.md).
+CPU's Speed, Control and Power while preserving your player's stats. Both 1v1 and 2v2 launch the current Futnet engine; doubles adds a CPU partner
+and two CPU opponents, with three touches per side and alternating teammates. See [Exhibition setup](artwork/menus/exhibition-v1/README.md).
 
 Options retains the audio and playtest controls. Story Mode opens the club/career
 world; league matches are singles, one set each, with penalties at 10 all.

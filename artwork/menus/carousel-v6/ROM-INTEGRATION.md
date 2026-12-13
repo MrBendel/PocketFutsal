@@ -5,7 +5,7 @@ The approved v6 design is implemented by `src/title.c`, not a slideshow. The nat
 ## Controls and destinations
 
 - Left/right rotates through Story Mode, Exhibition, Mini Games and Options. Up/down are aliases. A or Start opens the focused mode.
-- Story Mode opens the existing club/career world. Exhibition opens its format/sets/difficulty setup, then character selection. Mini Games opens the training hub. Options opens match/audio settings. See `../exhibition-v1/README.md` for the setup and current 2v2 limitation.
+- Story Mode opens the existing club/career world. Exhibition opens its format/sets/difficulty setup, then character selection. Mini Games opens the training hub. Options opens match/audio settings. See `../exhibition-v1/README.md` for the setup and playable doubles route.
 - Exhibition is the initial selection to preserve quick access to matches. Returning from a scene retains the last focus.
 - The bubble hides while rotating, then bobs as one object (box, pointer and label) when settled. A/Start pressed during rotation is remembered and opens the arriving mode.
 - Options: up/down chooses a row; left/right or A changes difficulty, match length, player/AI control, player level or music. B returns. Settings persist across scene changes; no new settings save format was added.
@@ -53,3 +53,5 @@ Focus changes queue six icon rows and two pip rows, within the existing eight-st
 Measured in the headless Color emulator with music: worst sampled menu update 48,372 cycles against the 131,328-cycle frame limit. The runtime report is `build/title-menu-performance.json`. The ROM is 262,144 bytes. The build's fixed-bank and RAM headroom checks pass. Physical Game Boy Color testing is still needed for final display/flicker and timing confirmation.
 
 The title and Mini Games menu screenshot baselines intentionally changed. Two gameplay snapshots (drill-play and slalom-clear) were visually reviewed and refreshed because the new menu changes the global animation phase at entry; gameplay code was not changed.
+
+Current main integration: preserves the newer arena, playable doubles and its directional partner set attacks. Both Exhibition formats launch; the full merged suite passes 251 tests. The combined ROM is 524,288 bytes (MBC5 autobanking); the earlier 262,144-byte measurement above describes the standalone UI build.

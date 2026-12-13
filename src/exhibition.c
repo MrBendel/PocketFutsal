@@ -11,6 +11,7 @@
 #include "exhibition.h"
 #include "exhibition_art.h"
 
+uint8_t match_doubles; // shared with the current four-player engine
 uint8_t exhibition_format, exhibition_sets, exhibition_cursor;
 uint8_t exhibition_difficulty=4;
 static uint8_t repeat_button, repeat_timer;
@@ -49,8 +50,9 @@ static void actors(void) {
 void exhibition_enter(void) BANKED {
     uint8_t buf[20];
     exhibition_cursor=repeat_button=repeat_timer=0;
-    if(exhibition_format>1)exhibition_format=0;
-    if(exhibition_sets>2)exhibition_sets=0;
+    exhibition_format=match_doubles&1;
+    if(match_sets<1||match_sets>3)match_sets=1;
+    exhibition_sets=match_sets-1;
     if(exhibition_difficulty<1||exhibition_difficulty>8)exhibition_difficulty=4;
     banked_memcpy(pal_base_bg,ex_palettes,24,BANK(exhibition_art));
     banked_memcpy(pal_base_obj,ex_obj_palettes,40,BANK(exhibition_art));
@@ -68,10 +70,15 @@ void exhibition_enter(void) BANKED {
 }
 
 static void start_match(void) {
-    if(exhibition_format) { sfx_play(SFX_TOUCH); return; } // never silently launch singles for doubles
+    match_doubles=exhibition_format;
     match_sets=exhibition_sets+1; // sets required to win: 1, 2 or 3
-    pl_speed_lv[SIDE_CPU]=pl_control_lv[SIDE_CPU]=pl_power_lv[SIDE_CPU]=exhibition_difficulty;
-    fn_pace=1; // neutral power offset: all eight slider levels map directly to stats
+    for(uint8_t i=0;i<MAX_PLAYERS;i++) {
+        if(TEAM(i)==SIDE_CPU)pl_speed_lv[i]=pl_control_lv[i]=pl_power_lv[i]=exhibition_difficulty;
+        else if(i!=SIDE_YOU) {
+            pl_speed_lv[i]=pl_speed_lv[SIDE_YOU];pl_control_lv[i]=pl_control_lv[SIDE_YOU];pl_power_lv[i]=pl_power_lv[SIDE_YOU];
+        }
+    }
+    fn_pace=2; // current engine's neutral power offset (Hard): slider maps directly to CPU stats
     game_seed=test_seed ? test_seed : frame_count;
     sfx_play(SFX_START);state_change(STATE_SELECT);
 }
@@ -82,6 +89,7 @@ void exhibition_update(void) BANKED {
         if(repeat_timer)repeat_timer--;
         else { pressed|=horizontal;repeat_timer=5; }
     } else { repeat_button=horizontal;repeat_timer=18; }
+    if(pressed&J_SELECT) {you_ai=!you_ai;sfx_play(SFX_TOUCH);return;}
     if(pressed&J_B) { sfx_play(SFX_TOUCH);state_change(STATE_TITLE);return; }
     if(pressed&J_START) {start_match();return;}
     if(pressed&(J_DOWN|J_UP|J_A)) {
@@ -92,8 +100,8 @@ void exhibition_update(void) BANKED {
     }
     if(!(pressed&(J_LEFT|J_RIGHT))||exhibition_cursor==3)return;
     uint8_t left=pressed&J_LEFT;
-    if(exhibition_cursor==0) {exhibition_format^=1;widget(0);widget(3);actors();}
-    else if(exhibition_cursor==1) {exhibition_sets=(exhibition_sets+(left?2:1))%3;widget(1);}
+    if(exhibition_cursor==0) {exhibition_format^=1;match_doubles=exhibition_format;widget(0);widget(3);actors();}
+    else if(exhibition_cursor==1) {exhibition_sets=(exhibition_sets+(left?2:1))%3;match_sets=exhibition_sets+1;widget(1);}
     else {
         if(left&&exhibition_difficulty>1)exhibition_difficulty--;
         else if(!left&&exhibition_difficulty<8)exhibition_difficulty++;

@@ -42,7 +42,7 @@ export function buildExhibitionAssets({quiet=false}={}){
  text(base,'VS',75,55,3); text(base,'B BACK',8,133,1);
  const baseMap=pack(base),formatMaps=[],setMaps=[],difficultyMaps=[],buttonMaps=[];
  for(let k=0;k<2;k++){
-  const s=canvas(144,24);if(k)text(s,'2V2 IN DEVELOPMENT',29,0,1);
+  const s=canvas(144,24);if(k)text(s,'YOU + PARTNER VS CPU',27,0,1);
   rounded(s,0,8,144,16,1,0);text(s,'FORMAT',8,13);
   for(let i=0;i<2;i++){rounded(s,68+i*36,10,30,12,i===k?3:1,i===k?3:0);text(s,i?'2V2':'1V1',77+i*36,13,i===k?0:2);}
   formatMaps.push(...pack(s));
@@ -58,7 +58,7 @@ export function buildExhibitionAssets({quiet=false}={}){
   difficultyMaps.push(...pack(s));
  }
  for(let k=0;k<2;k++){
-  const s=canvas(104,16);rounded(s,0,0,104,16,1,0);text(s,k?'COMING SOON':'PLAY MATCH',k?29:32,5,k?1:3);buttonMaps.push(...pack(s));
+  const s=canvas(104,16);rounded(s,0,0,104,16,1,0);text(s,'PLAY MATCH',32,5,3);buttonMaps.push(...pack(s));
  }
  const heads=JSON.parse(fs.readFileSync(path.join(ROOT,'artwork/players/mugshots/v4/mugshots-16.json'))).characters;
  const objectRows=[];

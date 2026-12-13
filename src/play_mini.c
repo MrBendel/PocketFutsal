@@ -61,7 +61,7 @@ uint8_t ring_hit;         // ... in the ring
 #define DRILL_RINGS 5
 #define DRILL_SLAM 6
 #define DRILL_DEFEND 7
-extern uint8_t sp_try[2];  // play.c: your one try at a power slam
+extern uint8_t sp_try[MAX_PLAYERS];  // play.c: your one try at a power slam
 uint8_t drill_serve, drill_rings;
 uint8_t drill_move;       // your last strike's MOVE_*
 uint8_t drill_nice;       // ... a NICE! serve

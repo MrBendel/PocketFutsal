@@ -66,7 +66,7 @@ void options_update(void) BANKED {
         case 3: {
             uint8_t lv=pl_speed_lv[SIDE_YOU];
             lv=backward ? (lv>1 ? lv-1 : 8) : (lv<8 ? lv+1 : 1);
-            for(uint8_t k=0;k<2;k++) pl_speed_lv[k]=pl_control_lv[k]=pl_power_lv[k]=lv;
+            for(uint8_t k=0;k<MAX_PLAYERS;k++) pl_speed_lv[k]=pl_control_lv[k]=pl_power_lv[k]=lv;
             break;
         }
         case 4: music_enabled=!music_enabled; if(music_enabled) music_scene(STATE_OPTIONS); else music_stop(); break;

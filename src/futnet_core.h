@@ -16,8 +16,9 @@
 #define FC_GRIP 1
 #define FC_BRAKE 4
 #define FC_SKID_FRAMES 9
-#define FC_YOU_TAP 4
-#define FC_SLAM_CHARGE 16  // your charge for a slam: four presses, mashed as it comes down
+#define FC_YOU_TAP 11      // each press (the first too): two flash, three a full meter, the ball on fire
+                           // (playtest 2026-12-05: Mario Tennis's feel like 2 taps; was 4, eight presses)
+#define FC_SLAM_CHARGE 16  // your charge for a slam: two presses, mashed as it comes down
 #define FC_COMBO_FRAMES 24
 // The ball's speeds (SUB a frame, |vx| + |vy|), in steps you can see: a lob floats
 // (about 20), a drive about 50 (ARC_FLAT's pace, deep), a full meter on fire 60,
@@ -43,13 +44,13 @@
     (((aim) & 3) | ((scuff) ? FC_F_SCUFF : 0) | ((slam) ? FC_F_SLAM : 0) | ((serve) ? FC_F_SERVE : 0))
 
 // Shared state (defined in play.c, read/written by futnet_core.c & callers).
-extern int8_t pl_top[2];
-extern uint8_t pl_accel[2], pl_grip[2];
-extern uint8_t pl_skid[2];
-extern uint8_t pl_side[2];
-extern uint8_t pl_combo[2];
-extern uint8_t pl_flash[2];
-extern uint8_t meet_slam[2];
+extern int8_t pl_top[MAX_PLAYERS];
+extern uint8_t pl_accel[MAX_PLAYERS], pl_grip[MAX_PLAYERS];
+extern uint8_t pl_skid[MAX_PLAYERS];
+extern uint8_t pl_side[MAX_PLAYERS];
+extern uint8_t pl_combo[MAX_PLAYERS];
+extern uint8_t pl_flash[MAX_PLAYERS];
+extern uint8_t meet_slam[MAX_PLAYERS];
 extern uint8_t ball_gold;
 extern int8_t fc_heat;  // a drive's pace up (or down) by this many 64ths (rally heat + Power), set round a strike
 extern uint8_t fc_gold_speed;

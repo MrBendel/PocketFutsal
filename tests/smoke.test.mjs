@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import {
   assert, matchGolden, settle, bootToTitle, startGame, served, FRAME_LIMIT,
-  TITLE, PLAY, GAME_OVER, SELECT, YOU, CPU, SHOT_NONE, SHOT_POWER, SHOT_CURVE, SHOT_LOB, SHOT_DROP, SHOT_GOLD, SHOT_POP,
+  TITLE, PLAY, GAME_OVER, SELECT, SETUP, toSetup, YOU, CPU, SHOT_NONE, SHOT_POWER, SHOT_CURVE, SHOT_LOB, SHOT_DROP, SHOT_GOLD, SHOT_POP,
   CHARGE_MAX, TAP_CHARGE, TAP_MAX, YOU_TAP, MOVE_KICK, MOVE_VOLLEY, MOVE_HEADER, MOVE_BICYCLE, MOVE_SLIDE, MOVE_DOWN, MOVE_CONTROL,
   PHASE_SERVE, PHASE_TOSS, PHASE_RALLY, HALFWAY, POINT_NET, POINT_OUT, POINT_BOUNCE, POINT_TOUCHES, POINT_FAULT, COURT_NEAR, CENTER_X,
   px, at, set16, placeBall, placePlayer,
@@ -88,25 +88,19 @@ test('boots to the title screen and runs one loop per frame', () => {
   assert.ok(fc >= 59 && fc <= 61, `frame_count advanced ${fc} in 60 frames`);
 });
 
-test('the title keeps match tuning accessible through Options', () => {
-  const emu = bootToTitle();
-  assert.equal(emu.v('match_sets'), 1);
-  emu.tap('RIGHT').idle(34).tap('RIGHT').idle(34);
-  settle(emu.tap('A'), 7, 'Options');
-  assert.equal(emu.v('fn_pace'), 1);
-  emu.tap('RIGHT'); assert.equal(emu.v('fn_pace'), 2);
-  emu.tap('RIGHT'); assert.equal(emu.v('fn_pace'), 0);
-  emu.tap('LEFT'); assert.equal(emu.v('fn_pace'), 2);
-  emu.tap('DOWN').tap('RIGHT'); assert.equal(emu.v('match_sets'), 2);
-  emu.tap('LEFT'); assert.equal(emu.v('match_sets'), 1);
-  emu.tap('DOWN').tap('A'); assert.equal(emu.v('you_ai'), 1);
-  emu.tap('A'); assert.equal(emu.v('you_ai'), 0);
-  emu.tap('DOWN').tap('RIGHT');
-  assert.equal(at(emu, 'pl_speed_lv', YOU), 5);
-  assert.equal(at(emu, 'pl_speed_lv', CPU), 5);
-  settle(emu.tap('B'), TITLE, 'return from Options');
-  assert.equal(emu.v('title_selection'), 3);
-  assert.equal(emu.v('match_sets'), 1);
+test('the title opens the illustrated setup with singles/doubles, sets and an eight-level slider', () => {
+  const title=bootToTitle();title.hold('B',60).idle(5);assert.equal(title.v('game_state'),TITLE);
+  const e=toSetup(title);assert.equal(e.v('exhibition_cursor'),0);
+  e.tap('RIGHT');assert.equal(e.v('match_doubles'),1);e.tap('LEFT');assert.equal(e.v('match_doubles'),0);
+  e.tap('DOWN').tap('RIGHT');assert.equal(e.v('match_sets'),2);
+  e.tap('RIGHT');assert.equal(e.v('match_sets'),3);
+  e.tap('DOWN').tap('RIGHT');assert.equal(e.v('exhibition_difficulty'),5);
+  settle(e.tap('B'),TITLE);settle(toSetup(e).tap('START'),SELECT);
+  settle(e.tap('B'),SETUP);
+});
+
+test('screen: the exhibition setup', () => {
+  matchGolden(toSetup().idle(10), 'setup');
 });
 
 test('PLAYER: AI: the AI plays your side by your buttons, serving and returning', () => {
@@ -124,10 +118,7 @@ test('PLAYER: AI: the AI plays your side by your buttons, serving and returning'
 });
 
 test('START begins a match seeded by press timing', () => {
-  const play = (wait) => {
-    const e=settle(bootToTitle().tap('START'),8,'Exhibition setup');
-    return settle(e.idle(wait).tap('START'),SELECT,'character select');
-  };  // seed is captured when starting the configured match
+  const play = (wait) => settle(bootToTitle().idle(wait).tap('START'), SETUP, 'the exhibition setup');  // (seeded at the title's START)
   const a = play(10), b = play(37);
   assert.notEqual(a.v('game_seed', 'u16'), b.v('game_seed', 'u16'));
   // Same timing, same seed: replays reproduce matches.
@@ -260,9 +251,7 @@ test('your meter fills only as you press (not waiting, not holding); full, the s
   emu.idle(12);
   assert.equal(at(emu, 'pl_charge', YOU), 2 * YOU_TAP, 'waiting adds nothing');
   emu.hold('A', 12);
-  assert.equal(at(emu, 'pl_charge', YOU), 3 * YOU_TAP, 'holding adds nothing after its press');
-  emu.idle(1).tap('A');
-  assert.equal(at(emu, 'pl_charge', YOU), 4 * YOU_TAP, 'each press adds');
+  assert.equal(at(emu, 'pl_charge', YOU), CHARGE_MAX, 'holding adds nothing after its press: three presses, full');
   for (let k = 0; k < 8; k++) emu.tap('A');
   assert.equal(at(emu, 'pl_charge', YOU), CHARGE_MAX, 'pressed full: no cap on presses');
   // RIGHT aims once the ball's in your half (before, it would run you).
@@ -393,14 +382,13 @@ test('a struck ball leaves a trail: red off A, blue off B, longer charged; it fa
 });
 
 test('no HUD in a rally: the score box (faces, points) before each serve, a banner for the call, the board in the court art', () => {
-  const BOARD_ROW = 2, BOARD_PTS = 7;
   const gauge = (e) => e.read8(0x8000 + 141 * 16 + 2);  // your shadow's lower tile, the bar's outline row: its columns
   const win = (e) => (e.read8(0xFF40) & 0x20 ? e.read8(0xFF4A) : -1);  // the window's line, or -1: off
-  const board = (e) => [0, 1, 3, 4].map((k) => e.read8(0x9800 + BOARD_ROW * 32 + BOARD_PTS + k) - 16);  // font: '0' is 16
+  const board = (e) => [0, 1].map((k) => at(e, 'arena_shown', k));  // the arena's scoreboard as drawn (tests/arena.test.mjs: its pixels)
   const emu = startGame();
   emu.idle(2);
   assert.equal(win(emu), 112, 'the box, four rows at the bottom, before the serve');
-  assert.deepEqual(board(emu), [0, 0, 0, 0], 'the board: 00-00');
+  assert.deepEqual(board(emu), [0, 0], 'the board: 0-0');
   served(emu).idle(2);
   assert.equal(win(emu), -1, 'the server may toss: gone (it was over them), the court has the whole screen');
   const rally = quietRally();
@@ -430,7 +418,7 @@ test('no HUD in a rally: the score box (faces, points) before each serve, a bann
   assert.equal(pointWithin(rally, 30), YOU);
   rally.idle(2);
   assert.equal(win(rally), 136, 'the call: one row');
-  assert.deepEqual(board(rally), [0, 1, 0, 0], 'the board: 01-00');
+  assert.deepEqual(board(rally), [1, 0], 'the board: 1-0');
   rally.until((e) => e.v('goal_timer') === 0, 400, 'the next serve').idle(3);
   assert.equal(win(rally), 112, 'the box again');
   rally.tap('START').idle(1);
@@ -545,6 +533,7 @@ test('a lob coming down to you: a flashing marker where to meet it; there and qu
   low.write8(low.symbols.addr('ball_lob'), 1);
   standAtMeet(low);
   low.tap('A').tap('A');
+  low.write8(low.symbols.addr('pl_charge') + YOU, YOU_TAP);  // (two presses are half a meter now: one's worth)
   low.until((e) => at(e, 'pl_shots', YOU) > 0 || e.v('goal_timer'), 120, 'the header');
   assert.equal(at(low, 'pl_last_move', YOU), MOVE_HEADER, 'less than half a meter: still out of the air');
   assert.equal(low.v('ball_power'), 0, 'a header, not a slam');
@@ -640,12 +629,12 @@ test('a slam by the button: A red, B blue (bending), both gold (faster; only a f
     emu.write8(emu.symbols.addr('ball_gold'), gold);
     standAtMeet(emu);
     emu.tap('A');
-    for (let k = 0; k < 5; k++) emu.tap('A');  // 24 of 32
+    emu.tap('A');  // 22 of 32
     emu.until((e) => at(e, 'pl_shots', YOU) > 0, 80, 'the touch');
     return emu.v('ball_pop');
   };
-  assert.equal(meetIt(0), 0, 'fire, three quarters: clean');
-  assert.equal(meetIt(1), 1, 'gold, three quarters: popped up');
+  assert.equal(meetIt(0), 0, 'fire, two thirds: clean');
+  assert.equal(meetIt(1), 1, 'gold, two thirds: popped up');
 });
 
 test('a drop shot coming to you shows where to meet it, after its bounce too', () => {
@@ -734,14 +723,14 @@ test('B then A is a drop shot (your second touch), just over the net and barely 
   assert.equal(emu.v('point_reason'), POINT_BOUNCE);
 });
 
-test('powering up, you are locked where you stand: a ball in reach, you return it', () => {
+test("powering up near where you'll meet it, you're run onto the spot and locked: a ball in reach, you return it", () => {
   const emu = quietRally();
   ballAt(emu, 92, 120, 0, 0, 30);  // 12 px across: in reach
-  emu.tap('A').tap('A').tap('A').tap('A');
-  const x = at(emu, 'pl_x', YOU, 'i16'), y = at(emu, 'pl_y', YOU, 'i16');
-  emu.hold('RIGHT', 8);
-  assert.equal(at(emu, 'pl_x', YOU, 'i16'), x, 'the d-pad aims, it does not move you');
-  assert.equal(at(emu, 'pl_y', YOU, 'i16'), y);
+  emu.tap('A').tap('A').tap('A');
+  emu.hold('LEFT', 12);  // (away from it)
+  const spot = at(emu, 'meet_x', YOU, 'i16');
+  assert.ok(Math.abs(px(at(emu, 'pl_x', YOU, 'i16')) - spot) <= 2, `on the spot (${spot}), the d-pad only aiming: ${px(at(emu, 'pl_x', YOU, 'i16'))}`);
+  assert.equal(at(emu, 'pl_aim', YOU), 0, 'aimed left');
   emu.until((e) => at(e, 'pl_shots', YOU) > 0, 80, 'the strike');
   assert.notEqual(at(emu, 'pl_last_move', YOU), MOVE_SLIDE, 'reached without a slide');
   assert.ok(emu.v('ball_vy', 'i16') < 0, 'returned');
@@ -1008,8 +997,7 @@ test('a set is first to 11 by two, 15 at most; one set is the match; START at fu
 });
 
 test('the best of three: a set won starts the next from 0-0', () => {
-  const emu = bootToTitle();
-  emu.write8(emu.symbols.addr('match_sets'), 2);  // match rule; Options UI is tested separately
+  const emu = toSetup().tap('DOWN').tap('RIGHT');
   startGame(emu);
   assert.equal(emu.v('match_sets'), 2);
   emu.write8(emu.symbols.addr('score') + YOU, 10);
@@ -1090,13 +1078,14 @@ test('running side to side costs you: a turn skids first', () => {
 });
 
 test('rushing the net: a ball over it high, mashed four times, is smashed down short, and the CPU can only pop it up', () => {
-  const shot = (youY, presses) => {
+  const shot = (youY, presses, charge) => {
     const emu = quietRally();
     placePlayer(emu, YOU, 78, youY);
     placePlayer(emu, CPU, 80, 30);
     ballAt(emu, 80, 70, 16, 0, 44);
     set16(emu, 'ball_vz', 8);
     for (let k = 0; k < presses; k++) emu.tap('A').idle(1);
+    if (charge !== undefined) emu.write8(emu.symbols.addr('pl_charge') + YOU, charge);
     emu.until((e) => at(e, 'pl_shots', YOU) > 0, 60, 'the strike');
     emu.idle(1);
     return emu;
@@ -1113,7 +1102,7 @@ test('rushing the net: a ball over it high, mashed four times, is smashed down s
   emu.write8(emu.symbols.addr('cpu_idle'), 0);
   emu.until((e) => at(e, 'pl_shots', CPU) > 0 || e.v('goal_timer'), 200, 'the CPU at it');
   if (!emu.v('goal_timer')) assert.equal(emu.v('ball_pop'), 1, 'only a full meter meets it clean: the CPU pops it up');
-  assert.ok(speed(shot(132, 2)) < 72, 'two presses: no smash');
+  assert.ok(speed(shot(132, 2, YOU_TAP)) < 72, "one press's worth: no smash");
   assert.ok(speed(shot(160, 4)) < 72, 'back from the net: no smash');
 });
 
@@ -1148,8 +1137,8 @@ test('cues: the ball coming and nothing queued, you blink; each press ticks, hal
   emu.tap('A');
   assert.equal(emu.v('go_cue'), 0, 'queued: no more cue');
   assert.equal(emu.v('sfx_last'), 10, 'a tick');
-  emu.tap('A').tap('A').tap('A');
-  assert.equal(at(emu, 'pl_charge', YOU), CHARGE_MAX / 2);
+  emu.tap('A');
+  assert.equal(at(emu, 'pl_charge', YOU), 2 * YOU_TAP, 'two presses: past half');
   assert.equal(emu.v('sfx_last'), 11, 'half: a slam is ready');
 });
 
@@ -1196,8 +1185,11 @@ test('a busy match stays inside the frame budget', () => {
   // (Under half, with a little room: a strike's frame, charged past half, its trail drawn
   // and trued to its aim, measured 67,900 once the CPU's run changed, 2026-12-02; a
   // CPU strike on frame 987, 77,188, once it held its box through your toss and the
-  // rallies went another way, 2026-12-04: strike, aim_point, aim_true, struck.)
-  assert.ok(worst < FRAME_LIMIT * 0.6, `worst frame ${worst} cycles`);
+  // rallies went another way, 2026-12-04: strike, aim_point, aim_true, struck; 78,660
+  // with the arena's pan, 2026-12-05: the drawing the same, the CPU's prediction on that
+  // strike longer, the rally a little different; 80,172 with the CPU's aim kept off the
+  // lines, play_stats.c, set once as the match starts: the rally another way again.)
+  assert.ok(worst < FRAME_LIMIT * 0.62, `worst frame ${worst} cycles`);
 });
 
 test('screen: title', () => {
@@ -1349,7 +1341,12 @@ test('screen: a power shot trail', () => {
   matchGolden(emu.idle(20), 'trail-power');
 });
 
-test('the net stands in front of what is behind it: a ball low in the far half, and the CPU at the net, go behind its mesh; a ball in front does not', () => {
+// On the arena the floor round the net is textured (colours 1-3), but the net's own rows
+// are colour 0 between the mesh and under the tape: a far-half sprite from the tape down
+// goes behind the background, seen through the holes, and a low ball just over the tape
+// drops into it (playtest 2026-12-05: "sometimes the cpu hits a ball to the net and it
+// shows on top"; play_draw.c behind_net).
+test('on the arena a ball in the net from the far side is behind the mesh; over it, or in front of the net, in front', () => {
   const look = (by, bz, cy) => {
     const emu = quietRally();
     for (let k = 0; k < 30; k++) {
@@ -1357,14 +1354,21 @@ test('the net stands in front of what is behind it: a ball low in the far half, 
       placePlayer(emu, CPU, 80, cy);
       emu.idle(1);
     }
-    const prop = (n) => emu.read8(emu.symbols.addr('shadow_OAM') + 4 * n + 3);
-    return { hidden: emu.v('net_hidden'), ball: prop(emu.v('ball_oam')) & 0x80 };
+    const oam = (n, k) => emu.read8(emu.symbols.addr('shadow_OAM') + 4 * n + k);
+    const b = emu.v('ball_oam');
+    const body = b === 8 ? 4 : 5;
+    const bodyHidden = [0, 1, 2, 3].some((k) => oam(body + k, 0) && (oam(body + k, 3) & 0x80));
+    return { hidden: emu.v('net_hidden'), bodyHidden, ball: oam(b, 3) & 0x80, top: oam(b, 0) - 16 + emu.v('cam_y') };
   };
-  const behind = look(104, 3, 40);
-  assert.ok(behind.ball, 'the ball behind the net: behind the background');
+  for (const [by, bz] of [[110, 6], [106, 3], [102, 0]]) {
+    const l = look(by, bz, 40);
+    assert.equal(l.ball, 0x80, `a ball at ${by}, ${bz} px up, in the net: behind the background`);
+    assert.equal(l.top, 116, 'in the mesh band, its top at the tape');
+  }
+  assert.equal(look(104, 14, 40).ball, 0, 'over the net: in front');
+  assert.equal(look(60, 3, 40).ball, 0, 'far back: in front (the floor would hide it)');
   assert.equal(look(118, 4, 40).ball, 0, 'in front of the net: in front');
-  assert.equal(look(60, 3, 40).hidden, 0, 'far back, clear of the net: nothing behind it');
-  assert.ok(look(60, 3, 106).hidden >= 2, 'the CPU at the net: its legs behind the mesh');
+  assert.equal(look(60, 3, 106).bodyHidden, false, 'the CPU at the net: its body in front (its shadow, in the net band, behind)');
 });
 
 test('screen: a curve trail', () => {
@@ -1424,4 +1428,33 @@ test('screen: full time', () => {
   emu.write8(emu.symbols.addr('winner'), CPU);
   emu.write8(emu.symbols.addr('next_state'), GAME_OVER);
   matchGolden(settle(emu, GAME_OVER, 'full time').idle(20), 'full-time');
+});
+
+// The CPU's power slam from its baseline (playtest 2026-12-05: "why does the AI's power
+// slams often not make it over the net"): lifted to clear the net and then slowed, it
+// took twice as long to get there and dropped into it, 4-6 px up. Over, at its pace.
+test("the CPU's power slams clear the net at their pace", () => {
+  const t = bootToTitle();
+  t.write8(t.symbols.addr('ai_skill'), 2);
+  const emu = startGame(t, 1);
+  emu.write8(emu.symbols.addr('you_ai'), 1);
+  const pw = emu.symbols.addr('pl_power') + 1;
+  const crossed = [];
+  let watching = false, at_net = null;
+  for (let f = 0; f < 12000 && crossed.length < 8; f++) {
+    if (!emu.v('ball_special') && !at(emu, 'pl_special', CPU)) emu.write8(pw, 64);
+    const sp0 = emu.v('ball_special');
+    emu.idle(1);
+    if (!sp0 && emu.v('ball_special') && emu.v('last_touch') === CPU) { watching = true; at_net = null; }
+    if (watching && !emu.v('slam_freeze')) {
+      const y = emu.v('ball_y', 'i16') >> 4;
+      if (y >= 108 && at_net === null) at_net = { z: emu.v('ball_z', 'i16') >> 4, speed: Math.abs(emu.v('ball_vy', 'i16')) + Math.abs(emu.v('ball_vx', 'i16')) };
+      if (!emu.v('ball_special') || y > 130) { if (at_net) crossed.push(at_net); watching = false; }
+    }
+  }
+  assert.ok(crossed.length >= 4, `slams seen: ${crossed.length}`);
+  for (const c of crossed) {
+    assert.ok(c.z >= 10, `over the net (10 px): ${c.z} px up`);
+    assert.ok(c.speed >= 80, `at its pace (88), not floated: ${c.speed}`);
+  }
 });

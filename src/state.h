@@ -18,6 +18,7 @@
 #define STATE_SELECT    6  // the character select, before a Futnet match (select.c)
 #define STATE_OPTIONS   7  // match tuning and music (options.c)
 #define STATE_EXHIBITION 8 // format, sets and CPU difficulty (exhibition.c)
+#define STATE_SETUP STATE_EXHIBITION // compatibility name for the existing setup route
 #define STATE_NONE      0xFF  // before the first scene
 
 // Watchable: the state currently running, and the one requested for next frame.

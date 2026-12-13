@@ -16,6 +16,7 @@
 #include "gfx.h"
 #include "game.h"
 #include "play_mini.h"
+#include "court_arena.h"
 
 uint8_t game_state = STATE_NONE;
 uint8_t next_state = STATE_TITLE;
@@ -44,6 +45,7 @@ static void enter_next_state(void) {
     if (game_state != STATE_NONE) fade_out();
     DISPLAY_OFF;
     gfx_clear();
+    if (arena_on) arena_leave();  // (a match again: play_enter loads it again)
     game_state = next_state;
     switch (game_state) {
         case STATE_TITLE: title_enter(); break;

@@ -5,6 +5,7 @@
 // replaces it. Banked: it costs play.c's bank nothing but the calls.
 #include <gb/gb.h>
 #include "gfx.h"
+#include "game.h"
 #define VFX_TABLES
 #include "vfx.h"
 
@@ -13,6 +14,7 @@ uint8_t vfx_frame, vfx_hold;
 int16_t vfx_hx, vfx_wy;   // its top-left corner: hardware x, hardware y plus the camera
 static const uint8_t *vfx_cell;  // this frame's cells
 static int16_t vfx_cam;          // the camera it was last placed for
+static int16_t vfx_camx;         // and the pan (cam_dx: vfx_hx is the unpanned x)
 static uint8_t vfx_rows;         // rows still to place (bit r)
 static uint8_t vfx_row;          // the row placed last
 static uint8_t vfx_wait;         // started this frame: drawn from the next
@@ -41,7 +43,7 @@ void vfx_start(uint8_t kind, int16_t hx, int16_t wy) BANKED {
     vfx_cell = vfx_cells + e[0];
     vfx_rows = 3;
     vfx_wait = 1;  // not on a strike's frame, the busiest
-    vfx_hx = hx - (e[2] << 2);  // half its width: columns * 4
+    vfx_hx = hx - (e[2] << 2);  // half its width: columns * 4 (hx unpanned: hardware x + cam_dx)
     vfx_wy = wy - (e[3] << 3);  // half its height: rows * 8
 }
 
@@ -57,8 +59,9 @@ void vfx_draw(int16_t cam_y) BANKED {
     }
     const uint8_t *e = vfx_fx[vfx_kind];
     uint8_t cols = e[2], rows = e[3];
-    if (cam_y != vfx_cam) {
+    if (cam_y != vfx_cam || cam_dx != vfx_camx) {
         vfx_cam = cam_y;
+        vfx_camx = cam_dx;
         vfx_rows = 3;
     }
     if (rows == 1) vfx_rows &= 1;
@@ -79,7 +82,7 @@ void vfx_draw(int16_t cam_y) BANKED {
         }
         uint8_t n = 0;
         uint8_t pal = e[5], yok = (uint16_t)y <= 160, yy = (uint8_t)y;
-        int16_t x = vfx_hx;
+        int16_t x = vfx_hx - cam_dx;
         for (uint8_t c = cols; c; c--, x += 8) {
             uint8_t t = *cell++;
             if (t == 0xFF) continue;  // empty: no sprite

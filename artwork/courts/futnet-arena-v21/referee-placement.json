@@ -1,0 +1,8 @@
+{
+  "source": "artwork/characters/referee-v8/referee.json",
+  "x": 216,
+  "y": 94,
+  "flipX": false,
+  "pose": "straight",
+  "note": "Native two-palette preview overlay, not baked into background tiles or installed in game"
+}

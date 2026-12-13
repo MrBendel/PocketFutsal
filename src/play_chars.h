@@ -3,6 +3,7 @@
 #ifndef PLAY_CHARS_H
 #define PLAY_CHARS_H
 #include <gb/gb.h>
+#include "teams.h"
 #include <stdint.h>
 
 #define CHAR_SPIKY 0     // tools/player-art.mjs CHARACTERS order
@@ -10,7 +11,7 @@
 #define CHAR_CROP 2
 #define CHAR_BANDANA 3
 #define CHAR_COUNT 4
-extern uint8_t pl_char[2];  // by side: yours, the CPU's
+extern uint8_t pl_char[MAX_PLAYERS];  // by side: yours, the CPU's
 
 // The CPU's side-run poses and lying, its own character's, in VRAM bank 0's tiles
 // free in a match (yours are in bank 1 with the rest: 224, 160, 216).
