@@ -151,6 +151,11 @@ palette recoloured in flight), and as it's met the court shakes; knocked down, y
 down 20 frames longer, and a timed counter sends it back plain (not on fire) and shoves
 you 10 px back. Ideas for later: a dead drop.
 
+Earned in the career (2026-12-13, "what about the OG slam?"): in a league match your
+slam is the plain gold POWER SLAM! till you've won a division (your first promotion,
+announced "NEW POWER: ..." in the clubhouse); then your character's. Rivals throw
+theirs from Division 2 up. Exhibition (singles and doubles) has every one open.
+
 ## Progression: easy, medium and hard profiles (2026-12-02)
 
 CPU tiers and human-skill bots crossed with your stat levels, measured by bot points

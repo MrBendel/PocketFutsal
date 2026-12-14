@@ -1343,6 +1343,25 @@ test('each character\'s power slam has its trick: Spiky\'s snakes side to side, 
   for (const r of [snake, vanish, ghost]) assert.ok(Math.abs(r.x - plain.x) <= 1 && Math.abs(r.y - plain.y) <= 1, `the same path: ${r.x},${r.y} vs ${plain.x},${plain.y}`);
 });
 
+test('in the career your power slam is the plain gold one till you\'ve won a division; then your character\'s', () => {
+  const trick = (trophies) => {
+    const emu = quietRally();
+    emu.write8(emu.symbols.addr('league_active'), 1);
+    emu.write8(emu.symbols.addr('league') + 14, trophies);  // LeagueState.trophies
+    placePlayer(emu, CPU, 80, 40);
+    ballAt(emu, 82, 120, 20, 0, 40);
+    set16(emu, 'ball_vz', 0);
+    emu.write8(emu.symbols.addr('ball_serve'), 0);
+    emu.write8(emu.symbols.addr('pl_power') + YOU, POWER_MAX);
+    emu.hold('A+B', 1);
+    emu.until((e) => { e.idle(1); return at(e, 'pl_shots', YOU) > 0; }, 120, 'the strike');
+    assert.equal(emu.v('slam_count'), 1);
+    return emu.v('slam_trick');
+  };
+  assert.equal(trick(0), 0, 'not yet earned: the gold slam');
+  assert.equal(trick(1), 1, 'Div 3 won: Spiky\'s snake shot');
+});
+
 test("Bandana's cannon shot: an iron ball; as it's met the court shakes, and whoever it reached is down longer or, countered, sends it back plain and is shoved back", () => {
   const IRON = [[112, 116, 132], [56, 58, 72], [12, 12, 20]].map(([r, g, b]) => (r >> 3) | ((g >> 3) << 5) | ((b >> 3) << 10));
   const pal = (emu) => [1, 2, 3].map((k) => ((a) => emu.read8(a) | (emu.read8(a + 1) << 8))(emu.symbols.addr('pal_base_obj') + (6 * 4 + k) * 2));

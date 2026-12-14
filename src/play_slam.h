@@ -45,5 +45,10 @@ extern uint8_t slam_trick;   // the slam in flight's trick (TRICK_*)
 extern uint8_t trick_t;      // frames it's flown since the hold let go
 extern uint8_t ghost_on;     // the ghosts drawn this frame
 extern int8_t ghost_dx[2];   // their x off the ball's, as drawn
+// In the career they're earned (playtest 2026-12-13): the gold slam till you've won a
+// division (your first promotion), then your character's; your rivals throw theirs
+// from Division 2 up. Everywhere else (exhibition, doubles) every one's open.
+uint8_t power_earned(uint8_t i) BANKED;
+void power_name(uint8_t ch, char *out) BANKED;  // a character's, as the banner names it
 int8_t trick_step(uint8_t bz) BANKED;  // a frame of it (play_draw.c): the ball's x offset, or TRICK_HIDE
 #endif

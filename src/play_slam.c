@@ -10,6 +10,7 @@
 #include "play_slam.h"
 #include "play_mini.h"
 #include "play_chars.h"
+#include "league.h"
 #include <rand.h>
 
 extern uint16_t pal_bg[PAL_COUNT * 4];  // gfx.c: on screen (uploaded in vblank with pal_dirty)
@@ -112,6 +113,18 @@ static const uint8_t char_trick[CHAR_COUNT] = {TRICK_SNAKE, TRICK_VANISH, TRICK_
 // A wave a 16 frames, out of 8.
 static const int8_t wave[16] = {0, 3, 6, 7, 8, 7, 6, 3, 0, -3, -6, -7, -8, -7, -6, -3};
 
+static const char *const trick_name[5] = {"POWER SLAM!", "SNAKE SHOT!", "VANISH SHOT!", "GHOST SHOT!", "CANNON SHOT!"};
+
+uint8_t power_earned(uint8_t i) BANKED {
+    if (!league_active) return 1;
+    return TEAM(i) == SIDE_YOU ? league.trophies != 0 : league.division >= DIV_2;
+}
+
+void power_name(uint8_t ch, char *out) BANKED {
+    const char *s = trick_name[char_trick[ch & 3]];
+    while ((*out++ = *s++)) {}
+}
+
 int8_t trick_step(uint8_t bz) BANKED {
     uint8_t t = trick_t;
     if (t != 255) trick_t++;
@@ -148,7 +161,7 @@ int8_t trick_step(uint8_t bz) BANKED {
 
 void slam_start(uint8_t i) BANKED {
     slam_side = i;
-    slam_trick = play_mode ? TRICK_NONE : char_trick[pl_char[i] & 3];
+    slam_trick = play_mode || !power_earned(i) ? TRICK_NONE : char_trick[pl_char[i] & 3];
     trick_t = ghost_on = 0;
     ghost_way = (uint8_t)rand() & 3;
     if (ghost_way == 3) ghost_way = 1;
@@ -168,7 +181,7 @@ void slam_tick(void) BANKED {
     if (slam_freeze == SLAM_FREEZE && !play_mode) {
         move_win(7, (SCREEN_TH - 1) << 3);
         fill_win_rect(0, 0, SCREEN_TW, 1, 0);
-        const char *name = slam_trick == TRICK_SNAKE ? "SNAKE SHOT!" : slam_trick == TRICK_VANISH ? "VANISH SHOT!" : slam_trick == TRICK_GHOST ? "GHOST SHOT!" : slam_trick == TRICK_CANNON ? "CANNON SHOT!" : "POWER SLAM!";
+        const char *name = trick_name[slam_trick];
         uint8_t x = 4;
         if (slam_side != SIDE_YOU) win_text(2, 0, "CPU"), x = 6;
         win_text(x, 0, name);
