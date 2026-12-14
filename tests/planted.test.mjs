@@ -1,5 +1,5 @@
 // Readying a strike plants you only once the ball's coming: a tap is a kick, and you run on
-// to meet it; powering up locks you once you're near where you'll meet it, run onto the spot
+// to meet it; powering up locks you, the d-pad only aiming, run onto the spot if you're near it
 // (play.c, you_planted; play_ai.c, you_lock).
 import { test } from 'node:test';
 import { assert, startGame, served, YOU, CPU, PHASE_RALLY, at, set16, placeBall, placePlayer } from './helpers.mjs';
@@ -18,7 +18,7 @@ function afterYourKick() {
   return emu;
 }
 
-test("queued while your own shot is going over, you still run; powering up with the ball coming, far from the spot you still steer, near it you're run onto it and locked", () => {
+test("queued while your own shot is going over, you still run; powering up with the ball coming, the d-pad only aims: far from the spot you stay, near it you're run onto it", () => {
   const emu = afterYourKick();
   emu.tap('A').tap('A');  // two presses: a power-up (one is a kick, at the air)
   assert.ok(at(emu, 'pl_shot', YOU), 'queued');
@@ -42,10 +42,15 @@ test("queued while your own shot is going over, you still run; powering up with 
   assert.ok(at(emu, 'pl_charge', YOU) >= 16, 'three presses: half a meter or more, flashing');
   assert.ok(100 - spot > 30, `the spot (${spot}) well across`);
   x0 = at(emu, 'pl_x', YOU, 'i16');
+  const y0 = at(emu, 'pl_y', YOU, 'i16');
   emu.hold('LEFT', 10);
-  assert.ok(x0 - at(emu, 'pl_x', YOU, 'i16') > 16 * 6, 'far from it, the d-pad still runs you, powering up');
-  emu.until((e) => { e.hold('LEFT', 1); return Math.abs((at(e, 'pl_x', YOU, 'i16') >> 4) - spot) <= 24; }, 60, 'near the spot');
+  assert.ok(Math.abs(x0 - at(emu, 'pl_x', YOU, 'i16')) <= 16, 'far from it, powering up: the d-pad no longer runs you');
+  assert.equal(at(emu, 'pl_aim', YOU), 0, 'it aims left');
+  emu.hold('UP', 6);
+  assert.ok(Math.abs(y0 - at(emu, 'pl_y', YOU, 'i16')) <= 16, 'nor up');
+  assert.equal(at(emu, 'pl_depth', YOU), 2, 'it aims deep');
   // Near it: run onto it and locked there, RIGHT (back the way you came) only aiming.
+  placePlayer(emu, YOU, spot + 20, at(emu, 'meet_y', YOU, 'i16'));
   emu.hold('RIGHT', 4);
   assert.equal(at(emu, 'pl_aim', YOU), 2, 'aimed right');
   emu.hold('RIGHT', 12);
