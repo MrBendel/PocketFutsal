@@ -650,7 +650,7 @@ slammed (the Captain Tsubasa feel).
   playtest: "while I'm charging I should be able to hold a direction pad to aim without
   moving the character"; from 2026-12-05 you'd steered on till near the spot): with the
   ball coming you're locked at once, run onto the spot if it's within 24 x 16 px
-  (), else left where you are. The bot on your side runs there first.
+  (`you_lock`), else left where you are. The bot on your side runs there first.
   **A missed slide is beaten** (2026-11-26,
   playtest: "if the CPU slides to save and misses, they shouldn't be able to get back
   up and save it again"): either side, up again, doesn't play that ball till the other
