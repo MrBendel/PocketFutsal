@@ -1,0 +1,56 @@
+{
+  "source": "../aerial-duel-title-v1/master-v4.png",
+  "sourceSize": [
+    1385,
+    1136
+  ],
+  "sourceBounds": {
+    "left": 33,
+    "top": 160,
+    "right": 1346,
+    "bottom": 1040
+  },
+  "ballMask": {
+    "cx": 660,
+    "cy": 254,
+    "rx": 101,
+    "ry": 96
+  },
+  "verifiedSourcePixels": 448629,
+  "nativeSize": [
+    160,
+    144
+  ],
+  "origin": {
+    "x": 4,
+    "y": 38
+  },
+  "scale": 0.1156773211567732,
+  "posterUniqueTiles": 139,
+  "posterTileBytes": 2224,
+  "posterMapBytes": 720,
+  "residentUniqueTiles": 147,
+  "residentTileBytes": 2352,
+  "ballObjects": 6,
+  "ballTileBytes": 192,
+  "bank1Tiles": 147,
+  "bank0Overflow": 0,
+  "posterFitsAlongsideCurrentMenu": true,
+  "introPaletteCount": 3,
+  "finalPosterPaletteCount": 1,
+  "colorsRepresentableInRGB555": true,
+  "animation": {
+    "fps": 30,
+    "frames": 180,
+    "contact": 42,
+    "monoFade": [
+      60,
+      84
+    ],
+    "menuReveal": [
+      86,
+      98
+    ]
+  },
+  "status": "Art prototype; ROM integration documented in docs/TITLE_INTRO.md"
+}

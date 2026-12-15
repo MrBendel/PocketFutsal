@@ -26,6 +26,11 @@ and impact for monster slams.
 
 ## Main menu
 
+At boot, Spiky and Cap slide into an aerial-kick title scene, then fade into
+the carousel's monochrome background. A or Start skips to the menu. The intro
+plays once per boot; returning from another mode goes straight to the menu.
+See [title intro artwork, hardware layout and validation](docs/TITLE_INTRO.md).
+
 LEFT/RIGHT rotates through **Story Mode**, **Exhibition**, **Mini Games** and
 **Options**; START/A opens the focused icon. Up/down are navigation aliases.
 

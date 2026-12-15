@@ -1,6 +1,6 @@
 # ROM menu integration
 
-The approved v6 design is implemented by `src/title.c`, not a slideshow. The native ROM uses resident background tiles, hardware sprites and background palette cycling. `src/options.c` keeps the old match tuning controls accessible.
+The approved v6 design is implemented by `src/title.c`. The native ROM uses resident background tiles and hardware sprites. The aerial-duel intro now fades into a static monochrome background instead of cycling the speed-line palette. See [title intro integration](../../../docs/TITLE_INTRO.md) for its additional assets and hardware allocation. `src/options.c` keeps the match tuning controls accessible.
 
 ## Controls and destinations
 
@@ -38,20 +38,20 @@ The build automatically runs `tools/menu-assets.mjs` and writes `build/gen/title
 | Idle sprites | 20 bubble + 8 silhouettes = 28 |
 | Rotating sprites | Bubble hidden, 12 silhouette sprites |
 | Scanline maximum | 10; no room for extra overlapping sprites on bubble scanlines |
-| BG palettes | 0 cycling speed lines; 1 logo; 2 controls/pips; 3 blank; 4–7 focused icon |
+| BG palettes | 0 monochrome poster; 1 logo; 2 controls/pips; 3 blank; 4–7 focused icon |
 | OBJ palettes | 0 bubble, 1 silhouettes |
 | ROM asset data | 6,864 bytes including tile data, maps, palettes and movement tables |
 
 All four icons and all bubble labels are loaded with the display off when entering the title. The 260-tile pre-baked BG bubble dictionary from the artwork prototype is **not** loaded: only each label's resting pose is used, in OAM. The hardware sprite positions provide its +/-2 pixel hover. There are zero tile-data uploads while hovering or rotating.
 
-Focus changes queue six icon rows and two pip rows, within the existing eight-strip queue. Background colors advance at eight ticks/second; a 16-phase bubble loop takes about two seconds. Rotation uses 16 smoothstep poses over 32 frames. The normal scene fades and music/SFX handling remain in use.
+Focus changes queue six icon rows and two pip rows, within the existing eight-strip queue. The illustration is restored under a departing icon. A 16-phase bubble loop takes about two seconds. Rotation uses 16 smoothstep poses over 32 frames. The normal scene fades and music/SFX handling remain in use.
 
 ## Verification
 
-`tests/title.test.mjs` checks all routes, wrapping and return focus, input during rotation, music settings, five bob positions, six background phases, unchanged tile data across a full rotation, sprite scanline limits and frame timing. Existing title navigation tests were moved to the new controls; match/music tests set their match rules independently of menu navigation.
+`tests/title.test.mjs` checks boot animation, skipping, all routes, wrapping and return focus, input during rotation, music settings, five bob positions, a stable poster palette, unchanged tile data across a full rotation, sprite scanline limits and frame timing. Match/music tests set their match rules independently of menu navigation.
 
-Measured in the headless Color emulator with music: worst sampled menu update 48,372 cycles against the 131,328-cycle frame limit. The runtime report is `build/title-menu-performance.json`. The ROM is 262,144 bytes. The build's fixed-bank and RAM headroom checks pass. Physical Game Boy Color testing is still needed for final display/flicker and timing confirmation.
+Measured in the headless Color emulator with music: worst sampled menu update 47,636 cycles, intro update 76,444 cycles, against the 131,328-cycle frame limit. Runtime reports are `build/title-menu-performance.json` and `build/title-intro-performance.json`. The combined ROM is 524,288 bytes. The build's fixed-bank and RAM headroom checks pass. Physical Game Boy Color testing is still needed for final display/flicker and timing confirmation.
 
 The title and Mini Games menu screenshot baselines intentionally changed. Two gameplay snapshots (drill-play and slalom-clear) were visually reviewed and refreshed because the new menu changes the global animation phase at entry; gameplay code was not changed.
 
-Current main integration: preserves the newer arena, playable doubles and its directional partner set attacks. Both Exhibition formats launch; the full merged suite passes 251 tests. The combined ROM is 524,288 bytes (MBC5 autobanking); the earlier 262,144-byte measurement above describes the standalone UI build.
+Current integration preserves the newer arena, playable doubles and its directional partner set attacks. Both Exhibition formats launch. The intro updates only the title and Mini Games menu screenshot baselines; existing gameplay snapshots remain unchanged.

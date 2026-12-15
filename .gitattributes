@@ -1,3 +1,7 @@
 # Keep verified upstream bytes identical on Windows and Linux checkouts.
 third_party/hugedriver/hUGEDriver.* -text
 music/exports/*.uge -text
+artwork/menus/aerial-title-animation-v1/**/*.bin binary
+artwork/menus/aerial-title-animation-v1/*.bin binary
+artwork/menus/aerial-title-animation-v1/**/*.2bpp binary
+artwork/menus/aerial-title-animation-v1/*.2bpp binary

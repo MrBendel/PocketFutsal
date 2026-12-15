@@ -1,0 +1,62 @@
+{
+  "width": 24,
+  "height": 32,
+  "objects": [
+    {
+      "x": 65,
+      "y": 38,
+      "tile": 0
+    },
+    {
+      "x": 65,
+      "y": 54,
+      "tile": 2
+    },
+    {
+      "x": 73,
+      "y": 38,
+      "tile": 4
+    },
+    {
+      "x": 73,
+      "y": 54,
+      "tile": 6
+    },
+    {
+      "x": 81,
+      "y": 38,
+      "tile": 8
+    },
+    {
+      "x": 81,
+      "y": 54,
+      "tile": 10
+    }
+  ],
+  "palette": [
+    [
+      16,
+      24,
+      40
+    ],
+    [
+      248,
+      240,
+      208
+    ],
+    [
+      112,
+      144,
+      168
+    ],
+    [
+      32,
+      40,
+      64
+    ]
+  ],
+  "tileOrder": "column-major 8x16 pairs",
+  "suggestedOamFirst": 32,
+  "suggestedVramBank": 0,
+  "suggestedTileFirst": 0
+}

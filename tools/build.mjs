@@ -20,6 +20,7 @@ import { buildFonts } from './fonts.mjs';
 import { prepareMusic } from './music.mjs';
 import { buildArena } from './arena.mjs';
 import { buildMenuAssets } from './menu-assets.mjs';
+import { buildTitleIntroAssets } from './title-intro-assets.mjs';
 import { buildExhibitionAssets } from './exhibition-assets.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -152,7 +153,7 @@ export function build({ clean = false, quiet = false } = {}) {
 
   // Generated sources (artwork -> tiles, fonts) live in build/gen/ and are never committed.
   buildFonts({ quiet });  // a header, included by src/text.c
-  const genSources = [...buildAssets({ quiet }), ...buildArena({ quiet }), ...buildMenuAssets({ quiet }), ...buildExhibitionAssets({ quiet })];
+  const genSources = [...buildAssets({ quiet }), ...buildArena({ quiet }), ...buildMenuAssets({ quiet }), ...buildTitleIntroAssets({ quiet }), ...buildExhibitionAssets({ quiet })];
   const music = prepareMusic();
   const sources = [...walk(srcDir, ['.c', '.s']), ...genSources, ...music.sources];
   if (!sources.length) throw new Error('no sources in src/');

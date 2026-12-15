@@ -146,7 +146,13 @@ export function settle(emu, state, what = `state ${state}`) {
 }
 
 export function bootToTitle() {
-  return settle(boot(), TITLE, 'title screen');
+  const e=settle(boot(), TITLE, 'title screen');
+  // Exercise the real skip path. Preserve the old fixture clock: gameplay AI
+  // intentionally uses frame_count's low bits, independent of a boot cinematic.
+  const clock=e.v('frame_count','u16');
+  e.tap('A').until(x=>!x.v('title_intro_active'),12,'skipped title intro').idle(1);
+  e.writeBytes(e.symbols.addr('frame_count'),[clock&255,clock>>8]);
+  return e;
 }
 
 /** From the title, START: the exhibition setup (src/setup.c). */

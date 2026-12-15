@@ -12,6 +12,7 @@
 #include "league.h"
 #include "progress.h"
 #include "title_menu.h"
+#include "title_intro_art.h"
 
 uint8_t game_mode; // legacy IDs: exhibition=0, mini games=1, story=2, options=3
 uint8_t title_selection = 1; // Story, Exhibition (initial focus), Mini Games, Options
@@ -19,8 +20,67 @@ uint8_t title_timer, title_hover, title_palette_phase;
 uint8_t title_motion; // 0 settled; 1..32 (16 poses, two frames each)
 int8_t title_direction;
 static uint8_t title_tick, title_target, title_launch_pending;
+// Boot-only intro; returning from gameplay or Options keeps the static poster.
+uint8_t title_intro_active, title_intro_seen, title_intro_frame;
 extern uint16_t pal_bg[PAL_COUNT * 4];
+extern uint16_t pal_obj[PAL_COUNT * 4];
 extern volatile uint8_t pal_dirty;
+
+static void poster_row(uint8_t row, uint8_t queued) {
+    uint8_t buf[20], *t;
+    if (queued) {
+        t=gfx_strip_attr(0,row,0,20);
+        banked_memcpy(t,intro_menu_map+row*20,20,BANK(title_intro_art));
+        banked_memcpy(t+STRIP_MAX_LEN,intro_menu_attr+row*20,20,BANK(title_intro_art));
+    } else {
+        banked_memcpy(buf,intro_menu_map+row*20,20,BANK(title_intro_art));
+        set_bkg_tiles(0,row,20,1,buf);
+        banked_memcpy(buf,intro_menu_attr+row*20,20,BANK(title_intro_art));
+        VBK_REG=1; set_bkg_tiles(0,row,20,1,buf); VBK_REG=0;
+    }
+}
+
+static void intro_palette(const uint16_t *colors) {
+    banked_memcpy(pal_base_bg,colors,16,BANK(title_intro_art));
+    banked_memcpy(pal_base_obj+8,colors+8,8,BANK(title_intro_art));
+    if (!in_transition) {
+        memcpy(pal_bg,pal_base_bg,16); memcpy(pal_obj+8,pal_base_obj+8,8); pal_dirty=1;
+    }
+}
+
+static void menu_palette(void) {
+    banked_memcpy(pal_base_bg,menu_bg_palettes,32,BANK(title_menu));
+    banked_memcpy(pal_base_bg,intro_mono,8,BANK(title_intro_art));
+    if (!in_transition) { memcpy(pal_bg,pal_base_bg,32); pal_dirty=1; }
+}
+
+static void intro_pose(uint8_t frame) {
+    uint8_t p[4], ball[18];
+    banked_memcpy(p,intro_motion+(uint16_t)frame*4,4,BANK(title_intro_art));
+    scroll_x=p[0]; move_win(p[1],0);
+    banked_memcpy(ball,intro_ball_xy,18,BANK(title_intro_art));
+    for (uint8_t i=0;i<6;i++) {
+        int16_t y=(int16_t)ball[i*3+1]-p[3];
+        set_sprite_tile(32+i,ball[i*3+2]); set_sprite_prop(32+i,2);
+        move_sprite(32+i,ball[i*3]+p[2]+8,y<=-16 ? 0 : y+16);
+    }
+}
+
+static void intro_enter(void) {
+    uint8_t buf[20];
+    title_intro_seen=title_intro_active=1; title_intro_frame=0;
+    fill_bkg_rect(0,0,32,32,0); fill_win_rect(0,0,32,32,0);
+    VBK_REG=1;
+    fill_bkg_rect(0,0,32,32,8); fill_win_rect(0,0,32,32,9);
+    VBK_REG=0;
+    for (uint8_t row=0;row<18;row++) {
+        banked_memcpy(buf,intro_left_map+row*20,20,BANK(title_intro_art));
+        set_bkg_tiles(0,row,20,1,buf);
+        banked_memcpy(buf,intro_right_map+row*10,10,BANK(title_intro_art));
+        set_win_tiles(0,row,10,1,buf);
+    }
+    intro_palette(intro_palettes); intro_pose(0); SHOW_WIN;
+}
 
 static void set_mode(void) {
     game_mode = title_selection == 0 ? 2 : title_selection == 1 ? 0 : title_selection == 2 ? 1 : 3;
@@ -34,8 +94,8 @@ static void focus_map(uint8_t show) {
             banked_memcpy(t, menu_icon_maps+offset+row*6, 6, BANK(title_menu));
             banked_memcpy(t+STRIP_MAX_LEN, menu_icon_attrs+offset+row*6, 6, BANK(title_menu));
         } else {
-            memset(t, MENU_BLANK, 6);
-            memset(t+STRIP_MAX_LEN, 3, 6);
+            banked_memcpy(t,intro_menu_map+(9+row)*20+7,6,BANK(title_intro_art));
+            banked_memcpy(t+STRIP_MAX_LEN,intro_menu_attr+(9+row)*20+7,6,BANK(title_intro_art));
         }
     }
 }
@@ -98,7 +158,6 @@ static void launch(void) {
 }
 
 void title_enter(void) BANKED {
-    uint8_t rowbuf[20];
     title_timer=title_hover=title_palette_phase=title_motion=title_tick=title_launch_pending=0;
     progress_load();
     league_active=league_penalties=world_return_training=world_return_mg=0;
@@ -108,17 +167,44 @@ void title_enter(void) BANKED {
     banked_memcpy(pal_base_obj, menu_obj_palettes, 16, BANK(title_menu));
     banked_bkg_data(MENU_BG_BASE, MENU_BG_COUNT, menu_bg_tiles, BANK(title_menu));
     banked_sprite_data_vbk1(0, 184, menu_objects, BANK(title_menu));
-    for (uint8_t row=0; row<18; row++) {
-        banked_memcpy(rowbuf, menu_bg_map+row*20, 20, BANK(title_menu));
-        set_bkg_tiles(0,row,20,1,rowbuf);
-        banked_memcpy(rowbuf, menu_bg_attr+row*20, 20, BANK(title_menu));
-        VBK_REG=1; set_bkg_tiles(0,row,20,1,rowbuf); VBK_REG=0;
-    }
+    // Signed BG IDs 128..183 alias the menu's OBJ tiles: leave that hole alone.
+    VBK_REG=1;
+    banked_bkg_data(0,128,intro_tiles,BANK(title_intro_art));
+    banked_bkg_data(184,19,intro_tiles+2048,BANK(title_intro_art));
+    VBK_REG=0;
+    banked_sprite_data(0,12,intro_ball_tiles,BANK(title_intro_art));
+    if (!title_intro_seen) { intro_enter(); gfx_sprites(1); return; }
+    title_intro_active=0;
+    for (uint8_t row=0;row<18;row++) poster_row(row,0);
+    menu_palette();
     icon_palette(); focus_map(1); pips(); gfx_flush();
     sides(); bubble(1); gfx_sprites(1);
 }
 
 void title_update(void) BANKED {
+    if (title_intro_active) {
+        uint8_t f=title_intro_frame;
+        // A/Start skips into the menu, consuming the press rather than launching.
+        if ((joy_pressed&(J_A|J_START)) && f<168) f=title_intro_frame=168;
+        if (f<168) {
+            intro_pose(f<84 ? f : 84);
+            if (f==84) intro_palette(intro_flash);
+            if (f==90) intro_palette(intro_palettes);
+            if (f>=120 && (f-120)%3==0)
+                intro_palette(intro_fade+(uint16_t)((f-120)/3)*12);
+        } else if (f<171) {
+            // Six queued rows per vblank; no live tile streaming or LCD reset.
+            if (f==168) { intro_pose(84); intro_palette(intro_fade+16*12); }
+            for (uint8_t row=(f-168)*6;row<(f-167)*6;row++) poster_row(row,1);
+        } else {
+            HIDE_WIN; scroll_x=0;
+            for (uint8_t i=32;i<38;i++) move_sprite(i,0,0);
+            menu_palette(); icon_palette(); focus_map(1); pips(); sides(); bubble(1);
+            title_intro_active=0;
+        }
+        title_intro_frame++;
+        return;
+    }
     if ((joy&J_SELECT)&&(joy_pressed&J_B)) {
         music_enabled=!music_enabled;
         if (music_enabled) music_scene(STATE_TITLE); else music_stop();
@@ -128,9 +214,6 @@ void title_update(void) BANKED {
     title_tick+=8;
     if (title_tick>=60) {
         title_tick-=60;
-        if (++title_palette_phase==6) title_palette_phase=0;
-        banked_memcpy(pal_base_bg,menu_speed_palettes+title_palette_phase*4,8,BANK(title_menu));
-        memcpy(pal_bg,pal_base_bg,8); pal_dirty=1;
         if (!title_motion) { title_hover=(title_hover+1)&15; bubble(1); }
     }
     if (title_motion) {
