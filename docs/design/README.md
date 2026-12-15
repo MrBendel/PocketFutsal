@@ -136,6 +136,26 @@ carried it long, or wide when aimed. It's kicked from the leap now, at least 18 
 and any fast shot (on fire, gold, the power slam) lifted over the net is slowed to keep
 its landing (futnet_core.c's fc_net_clear).
 
+## Each character's power slam (2026-12-12)
+
+Playtest: "players can earn different power moves based on their abilities". Each
+character's slam has a trick in how it's drawn; its path, landing and the timed
+counter stay the gold slam's, so the CPU and the counter work as before
+(src/play_slam.c, trick_step). Spiky: SNAKE SHOT, the ball swings side to side, the
+swing dying as it drops (true at the ground). Cap: VANISH SHOT, the ball blinks out
+after the kick and only its shadow goes on, back in sight 40 px past the net. Crop: GHOST SHOT, it splits in three, the two ghosts
+with no shadow or trail drifting 22 px apart and gone 40 px past the net (in the meet
+marker's two sprites, never shown for a slam). Bandana: CANNON SHOT ("heavy shot like
+a cannon would be cool"), the one that's more than drawing: an iron ball (the power
+palette recoloured in flight), and as it's met the court shakes; knocked down, you're
+down 20 frames longer, and a timed counter sends it back plain (not on fire) and shoves
+you 10 px back. Ideas for later: a dead drop.
+
+Earned in the career (2026-12-13, "what about the OG slam?"): in a league match your
+slam is the plain gold POWER SLAM! till you've won a division (your first promotion,
+announced "NEW POWER: ..." in the clubhouse); then your character's. Rivals throw
+theirs from Division 2 up. Exhibition (singles and doubles) has every one open.
+
 ## Progression: easy, medium and hard profiles (2026-12-02)
 
 CPU tiers and human-skill bots crossed with your stat levels, measured by bot points
@@ -626,7 +646,12 @@ slammed (the Captain Tsubasa feel).
   once (the kick pose, planted, 12 frames, `you_swing`), and a ball in reach meanwhile
   is struck; too early, a whiff, the strike gone. A second press within those 12 frames
   (the same button, or the other for a lob or a drop shot) calls the kick off for a
-  power-up, queued till the ball comes. **A missed slide is beaten** (2026-11-26,
+  power-up, queued till the ball comes. **Powering up, the d-pad only aims** (2026-12-13,
+  playtest: "while I'm charging I should be able to hold a direction pad to aim without
+  moving the character"; from 2026-12-05 you'd steered on till near the spot): with the
+  ball coming you're locked at once, run onto the spot if it's within 24 x 16 px
+  (`you_lock`), else left where you are. The bot on your side runs there first.
+  **A missed slide is beaten** (2026-11-26,
   playtest: "if the CPU slides to save and misses, they shouldn't be able to get back
   up and save it again"): either side, up again, doesn't play that ball till the other
   side has struck it (`pl_beaten`). **Powering up near the slam zone runs you to its

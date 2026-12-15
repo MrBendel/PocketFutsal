@@ -438,9 +438,13 @@ void play_draw(void) BANKED {
     // The ball, up at its height, and its shadow on the court.
     int16_t sx = proj_x(PX(ball_x), by) + 4;
     int16_t sy = (int16_t)proj_y[PROJ_I(by)] - cam_y + 10;
+    // A power slam's trick (play_slam.c): the ball drawn swinging, or not at all.
+    int8_t tdx = ball_special && slam_trick && !slam_freeze ? trick_step(bz > 255 ? 255 : (uint8_t)bz) : 0;
+    uint8_t hide = tdx == TRICK_HIDE;
+    if (hide) tdx = 0, trail_len = 0;
     set_sprite_tile(OAM_BALL, gfx_ball_tile());
     set_sprite_prop(OAM_BALL, ball_power ? SPR_PAL_POWER : SPR_PAL_BALL);
-    place(OAM_BALL, sx, sy - bz);
+    place(OAM_BALL, sx + tdx, sy - bz);
     ball_hx = sx + 4 + cam_dx;
     ball_hwy = sy - bz + 4 + cam_y;
     if (flight_frame != (uint8_t)frame_count && n_players == 2) vfx_draw(cam_y);  // (not a strike's busy frame: a slam's burst shows a frame on)
@@ -467,7 +471,8 @@ void play_draw(void) BANKED {
         behind_net(OAM_SLIDE_X + 2, 2);
         behind_net(OAM_PLAYER_SHADOW + 2, 2);
     }
-    if (flight_frame != (uint8_t)frame_count && n_players == 2) draw_trail(sx, sy + cam_y - bz);  // (a new flight's starts empty: not on its busy first frame)
+    if (hide) move_sprite(OAM_BALL, 0, 0);
+    if (flight_frame != (uint8_t)frame_count && n_players == 2) draw_trail(sx + tdx, sy + cam_y - bz);  // (a new flight's starts empty: not on its busy first frame)
     // A lob or a pop-up coming down to you, or a drop shot: a flashing marker where
     // to meet it (the slam spot; off a drop shot's bounce).
     if (meet_flight[SIDE_YOU] == ball_flight && !goal_timer && coming(SIDE_YOU) &&
@@ -491,6 +496,17 @@ void play_draw(void) BANKED {
         move_sprite(OAM_SLAM, 0, 0);
         move_sprite(OAM_SLAM_R, 0, 0);
         if (zone_on) zone_off();
+    }
+    // A ghost shot's two ghosts (play_slam.c), at the ball's height, no shadows: in the
+    // meet marker's two sprites (it never shows for a power slam).
+    if (ghost_on && ball_special && !hide) {
+        for (uint8_t k = 0; k < 2; k++) {
+            uint8_t n = k ? OAM_SLAM_R : OAM_SLAM;
+            set_sprite_tile(n, gfx_ball_tile());
+            set_sprite_prop(n, ball_power ? SPR_PAL_POWER : SPR_PAL_BALL);
+            place(n, sx + ghost_dx[k], sy - bz);
+            if (by < HALFWAY && !PM_FOLDED) behind_net(n, 1);
+        }
     }
     if (play_mode == PM_MACHINE) mini_draw();
     if ((!play_mode || drill_rings) && !slam_freeze && (hoop_on[0] | hoop_on[1] | hoop_flash | hoop_fade | hoop_shown)) ring_draw();  // your ring over the net (play_rings.c)

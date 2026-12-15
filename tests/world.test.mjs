@@ -128,7 +128,7 @@ test('League Table Board shows the Futnet league and Trophy Case displays its 4 
   assert.equal(e.v('world_ui'), WUI.WALK);
 });
 
-test('winning 3 league matches promotes Div 3 -> Div 2, awards trophy & XP, and persists in SRAM', () => {
+test('winning 3 league matches promotes Div 3 -> Div 2, awards trophy, XP and your power slam, and persists in SRAM', () => {
   const e = enterClubhouse();
   const xpBefore = e.v('stat_xp', 'u16');
 
@@ -149,6 +149,7 @@ test('winning 3 league matches promotes Div 3 -> Div 2, awards trophy & XP, and 
     settle(e, WORLD, 'return to clubhouse after match');
 
     assert.equal(e.v('world_ui'), WUI.DIALOG, 'post-match dialog opens on return');
+    if (md === 2) matchGolden(e.idle(20), 'promoted-new-power');  // the first division won: your power slam, earned
     e.tap('A');
     assert.equal(e.v('world_ui'), WUI.TABLE);
     e.tap('B');

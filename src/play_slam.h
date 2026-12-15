@@ -23,4 +23,32 @@ void slam_start(uint8_t i) BANKED;  // the slam kicked (play.c's strike)
 void slam_tick(void) BANKED;        // a frame of the hold, before its draw
 void slam_after_draw(void) BANKED;  // after a frame's draw: the shake, the banner off
 void slam_load(void) BANKED;        // the match loading: none
+
+// Each character's power slam has its own trick (playtest 2026-12-12: "players can
+// earn different power moves based on their abilities"), in how it's drawn only: the
+// ball's path, where it lands and the timed counter are the gold slam's, so the CPU
+// reads it as before. Snake: the ball swings side to side, a wave that dies as it
+// comes down (true at the ground). Vanish: it blinks out after the kick and only its
+// shadow goes on, back in sight well before it reaches you. Ghost: it splits in three,
+// two of them ghosts with no shadow that drift apart and fade past the net.
+// Cannon (the one that's more than drawing): an iron ball, and it lands like one. The
+// court shakes as it hits; whoever it knocks down stays down half as long again, and
+// a timed counter only just stops it: the return goes back plain, not on fire, and
+// the one who met it is shoved back.
+#define TRICK_NONE 0
+#define TRICK_SNAKE 1
+#define TRICK_VANISH 2
+#define TRICK_GHOST 3
+#define TRICK_CANNON 4
+#define TRICK_HIDE (-128)  // trick_step: don't draw the ball
+extern uint8_t slam_trick;   // the slam in flight's trick (TRICK_*)
+extern uint8_t trick_t;      // frames it's flown since the hold let go
+extern uint8_t ghost_on;     // the ghosts drawn this frame
+extern int8_t ghost_dx[2];   // their x off the ball's, as drawn
+// In the career they're earned (playtest 2026-12-13): the gold slam till you've won a
+// division (your first promotion), then your character's; your rivals throw theirs
+// from Division 2 up. Everywhere else (exhibition, doubles) every one's open.
+uint8_t power_earned(uint8_t i) BANKED;
+void power_name(uint8_t ch, char *out) BANKED;  // a character's, as the banner names it
+int8_t trick_step(uint8_t bz) BANKED;  // a frame of it (play_draw.c): the ball's x offset, or TRICK_HIDE
 #endif

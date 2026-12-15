@@ -10,6 +10,9 @@
 #include <string.h>
 #include "world.h"
 #include "league.h"
+#include "game.h"
+#include "play_chars.h"
+#include "play_slam.h"
 #include "minigame.h"
 #include "progress.h"
 #include "state.h"
@@ -610,7 +613,11 @@ static void show_post_match_event(void) {
     league_last_event = LE_NONE;
     char l0[20], divn[16];
     league_div_name(league.division, divn);
-    if (ev == LE_PROMOTED) {
+    if (ev == LE_PROMOTED && league.trophies == 1) {
+        // Your first division won: your character's power slam, earned (play_slam.c).
+        power_name(pl_char[SIDE_YOU], l0);
+        open_dialog(CHAR_CAP, "PROMOTED!", "NEW POWER:", l0, "A+B WHEN FULL", ACT_OPEN_TABLE);
+    } else if (ev == LE_PROMOTED) {
         put_s(l0, 0, divn);
         open_dialog(CHAR_CAP, "PROMOTED!", "1ST PLACE!", "WELCOME TO", l0, ACT_OPEN_TABLE);
     } else if (ev == LE_CHAMPION) {

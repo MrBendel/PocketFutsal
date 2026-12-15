@@ -9,6 +9,9 @@
 #include "play_hud.h"
 #include "play_slam.h"
 #include "play_mini.h"
+#include "play_chars.h"
+#include "league.h"
+#include <rand.h>
 
 extern uint16_t pal_bg[PAL_COUNT * 4];  // gfx.c: on screen (uploaded in vblank with pal_dirty)
 extern volatile uint8_t pal_dirty;
@@ -75,8 +78,93 @@ static void court_colour(void) {
     pal_dirty = 1;
 }
 
+uint8_t slam_trick, trick_t, ghost_on;
+int8_t ghost_dx[2];
+extern uint8_t ball_gold;  // play.c
+static uint8_t cannon_on;  // a cannon shot in flight: the power palette iron
+static uint16_t cannon_saved[3];
+static const uint16_t iron[3] = {RGB8(112, 116, 132), RGB8(56, 58, 72), RGB8(12, 12, 20)};
+static void power_colors(const uint16_t *c) {
+    for (uint8_t k = 0; k < 3; k++) gfx_obj_color(SPR_PAL_POWER, k + 1, c[k]);
+}
+#define CANNON_SHAKE 20
+#define CANNON_SHOVE 10  // px back, met timed
+#define DOWN_MORE 20     // frames more down (play.c's DOWN_FRAMES: 40)
+// It's hit: met (the ball's no longer the slam), or the point won.
+static void cannon_hit(void) {
+    cannon_on = 0;
+    power_colors(cannon_saved);
+    if (!goal_timer) slam_shake = CANNON_SHAKE;  // (a point won: the celebration holds this, so no shake)
+    sfx_play(SFX_SLAM_CRASH);
+    uint8_t t = TEAM(slam_side);
+    for (uint8_t i = 0; i < n_players; i++) {
+        if (TEAM(i) == t) continue;
+        if (pl_move[i] == MOVE_DOWN) pl_move_timer[i] += DOWN_MORE;
+        else if (last_hitter == i && last_touch != t) {
+            // Countered: back plain, and it pushed them back.
+            ball_power = ball_gold = 0;
+            pl_y[i] += t == SIDE_YOU ? -TO_SUB(CANNON_SHOVE) : TO_SUB(CANNON_SHOVE);
+        }
+    }
+}
+static uint8_t ghost_way;  // where the ball is among the three: 0 left, 1 the middle, 2 right
+// Whose trick: Spiky's snake, Cap's vanish, Crop's ghost, Bandana's cannon.
+static const uint8_t char_trick[CHAR_COUNT] = {TRICK_SNAKE, TRICK_VANISH, TRICK_GHOST, TRICK_CANNON};
+// A wave a 16 frames, out of 8.
+static const int8_t wave[16] = {0, 3, 6, 7, 8, 7, 6, 3, 0, -3, -6, -7, -8, -7, -6, -3};
+
+static const char *const trick_name[5] = {"POWER SLAM!", "SNAKE SHOT!", "VANISH SHOT!", "GHOST SHOT!", "CANNON SHOT!"};
+
+uint8_t power_earned(uint8_t i) BANKED {
+    if (!league_active) return 1;
+    return TEAM(i) == SIDE_YOU ? league.trophies != 0 : league.division >= DIV_2;
+}
+
+void power_name(uint8_t ch, char *out) BANKED {
+    const char *s = trick_name[char_trick[ch & 3]];
+    while ((*out++ = *s++)) {}
+}
+
+int8_t trick_step(uint8_t bz) BANKED {
+    uint8_t t = trick_t;
+    if (t != 255) trick_t++;
+    ghost_on = 0;
+    // How far it's come past the net (it's flown low: ~17 px up at most, so its
+    // height can't time the fades), the gold slam landing ~88 px past.
+    int16_t past = PX(ball_y) - HALFWAY;
+    if (TEAM(slam_side) == SIDE_YOU) past = -past;
+    if (slam_trick == TRICK_GHOST) {
+        // Split 3 frames after the kick; apart 2 px a frame to 22 between each; in
+        // sight to 24 px past the net, flickering out to 40, gone after.
+        if (t < 3 || past >= 40 || (past >= 24 && (t & 1))) return 0;
+        int8_t d = t < 14 ? (int8_t)((t - 3) << 1) : 22;
+        ghost_on = 1;
+        // The ball left, in the middle or right of the three, chosen as it's kicked.
+        ghost_dx[0] = ghost_way == 0 ? d : -d;
+        ghost_dx[1] = ghost_way == 2 ? -d - d : ghost_way == 0 ? d + d : d;
+        return 0;
+    }
+    if (slam_trick == TRICK_SNAKE) {
+        // Its swing: growing over the first frames, out to 12 px, and no more than half
+        // its height (down at the ground, it's where it is).
+        uint8_t amp = t < 12 ? t : 12;
+        if (amp > (bz >> 1)) amp = bz >> 1;
+        return (int8_t)((wave[t & 15] * (int8_t)amp) >> 3);
+    }
+    if (slam_trick != TRICK_VANISH) return 0;
+    // Vanish: in sight 6 frames, flickering out over 6, gone; flickering back 24 px
+    // past the net, in sight from 40 (~9 frames before it lands).
+    if (t < 6 || past >= 40) return 0;
+    if (t < 12 || past >= 24) return (t & 1) ? 0 : TRICK_HIDE;
+    return TRICK_HIDE;
+}
+
 void slam_start(uint8_t i) BANKED {
     slam_side = i;
+    slam_trick = play_mode || !power_earned(i) ? TRICK_NONE : char_trick[pl_char[i] & 3];
+    trick_t = ghost_on = 0;
+    ghost_way = (uint8_t)rand() & 3;
+    if (ghost_way == 3) ghost_way = 1;
     slam_freeze = SLAM_FREEZE;
     slam_shake = 0;
     slam_count++;
@@ -93,8 +181,10 @@ void slam_tick(void) BANKED {
     if (slam_freeze == SLAM_FREEZE && !play_mode) {
         move_win(7, (SCREEN_TH - 1) << 3);
         fill_win_rect(0, 0, SCREEN_TW, 1, 0);
-        if (slam_side == SIDE_YOU) win_text(4, 0, "POWER SLAM!");
-        else win_text(2, 0, "CPU POWER SLAM!");
+        const char *name = trick_name[slam_trick];
+        uint8_t x = 4;
+        if (slam_side != SIDE_YOU) win_text(2, 0, "CPU"), x = 6;
+        win_text(x, 0, name);
         SHOW_WIN;
         hud_mode = HUD_BANNER;
     }
@@ -106,11 +196,17 @@ void slam_tick(void) BANKED {
     gfx_obj_color(pal, 3, outline);
     if (slam_side == SIDE_YOU) glow_level = 0xFF;
     slam_shake = SLAM_SHAKE;
+    if (slam_trick == TRICK_CANNON && !cannon_on) {
+        for (uint8_t k = 0; k < 3; k++) cannon_saved[k] = pal_base_obj[(SPR_PAL_POWER << 2) + 1 + k];
+        power_colors(iron);
+        cannon_on = 1;
+    }
     sfx_play(SFX_SLAM_HIT);
     sfx_play(SFX_SLAM_CRASH);
 }
 
 void slam_after_draw(void) BANKED {
+    if (cannon_on && (!ball_special || goal_timer)) cannon_hit();
     if (slam_freeze) {
         streaks();
         return;
@@ -121,6 +217,7 @@ void slam_after_draw(void) BANKED {
 }
 
 void slam_load(void) BANKED {
-    slam_freeze = slam_shake = slam_count = 0;
+    if (cannon_on) power_colors(cannon_saved), cannon_on = 0;
+    slam_freeze = slam_shake = slam_count = slam_trick = ghost_on = 0;
     set_sprite_data(S_STREAK, 2, streak_tile);
 }

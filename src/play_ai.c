@@ -96,7 +96,11 @@ void ai_input(void) BANKED {
                 if (dx > 3) pad = J_RIGHT; else if (dx < -3) pad = J_LEFT;
                 if (dy > 3) pad |= J_DOWN; else if (dy < -3) pad |= J_UP;
                 // (The power slam coming, it saves its press for the timing, above.)
-                if (!ball_special && ((abs16(dx) <= 4 && abs16(dy) <= 6) || abs16(PX(ball_y) - PX(pl_y[SIDE_YOU])) < 40)) {
+                // Powering up locks you (you_lock): there first, or near enough to be run onto
+                // the spot, or the ball nearly on you (a last kick).
+                int16_t near = abs16(PX(ball_y) - PX(pl_y[SIDE_YOU]));
+                if (!ball_special && ((abs16(dx) <= 4 && abs16(dy) <= 6) || near < 20 ||
+                                      (near < 40 && abs16(dx) <= LOCK_PULL_X && abs16(dy) <= LOCK_PULL_Y))) {
                     pad = 0;
                     press = pl_power[SIDE_YOU] == POWER_MAX ? J_A | J_B : ai_btn;  // full: the power slam
                     ai_presses = skill_presses[ai_skill & 3] + (ai_skill == 3 && (rand() & 1));
@@ -112,10 +116,11 @@ void ai_input(void) BANKED {
 
 
 // Your lock, powering up (play.c's player_update, in this bank: play.c's is full).
-// Mario Tennis's way (playtest 2026-12-05: "it locks as soon as you get into
-// position"): from the second press you keep the d-pad till the spot you'll meet the
-// ball at (meet_x, meet_y: trace.c) is near, then you're run onto it and locked
-// there, the d-pad only aiming. Your kick's swing locks you where you are; with no
+// Mario Tennis's way: powering up with the ball coming, you're locked, the d-pad only
+// aiming (playtest 2026-12-13: "while I'm charging I should be able to hold a direction
+// pad to aim without moving the character"; from 2026-12-05 you'd steered on till near
+// the spot). Near the spot you'll meet the ball at (meet_x, meet_y: trace.c), you're
+// run onto it; further, you stay where you are (get there first, then power up). Your kick's swing locks you where you are; with no
 // spot traced yet (or the ball going out), so does powering up; in the mini games,
 // powering up locks you at once, as before. 1: locked.
 extern uint8_t you_planted, you_swing, pl_auto[MAX_PLAYERS];
@@ -125,7 +130,7 @@ uint8_t you_lock(void) BANKED {
     if (!you_planted || play_mode) return you_planted;  // (the mini games: locked from the press, as they were)
     if (meet_flight[SIDE_YOU] != ball_flight || meet_out[SIDE_YOU] || !coming(SIDE_YOU)) return 1;
     int16_t dx = meet_x[SIDE_YOU] - PX(pl_x[SIDE_YOU]), dy = meet_y[SIDE_YOU] - PX(pl_y[SIDE_YOU]);
-    if (abs16(dx) > LOCK_PULL_X || abs16(dy) > LOCK_PULL_Y) return 0;  // not there yet: run on
+    if (abs16(dx) > LOCK_PULL_X || abs16(dy) > LOCK_PULL_Y) return 1;  // too far for the pull: locked where you are
     if (dx || dy) {
         int8_t sp = pl_top[SIDE_YOU];
         pl_wx[SIDE_YOU] = (int8_t)clamp16(dx << 2, -sp, sp);  // a quarter of the way (SUB) a frame, near

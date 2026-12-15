@@ -37,7 +37,7 @@
   "shootout-goal": "08a27ad8",
   "select": "ea63fc47",
   "ring-over-net": "4d32a06d",
-  "power-slam-moment": "a3502f58",
+  "power-slam-moment": "f56d99dc",
   "slalom-hit": "fcf86e2e",
   "slalom-vs-live": "4b72cfb2",
   "slalom-clear": "69233ebf",
@@ -49,5 +49,6 @@
   "arena-scoreboard": "78ba7a20",
   "arena-panned-right": "b8f15c17",
   "setup": "1af08f8d",
-  "doubles-serve": "a545ce09"
+  "doubles-serve": "a545ce09",
+  "promoted-new-power": "7668dc92"
 }
