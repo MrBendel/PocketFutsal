@@ -1445,17 +1445,13 @@ void play_update(void) BANKED {
     }
     if (serve_timer) serve_timer--;
     if (you_ai) ai_input();  // the AI's buttons in place of yours
+    if (slam_skip()) return;  // the slam in slow motion (play_slam.c); your counter try
 
     // You: the d-pad runs; A and B ready a strike (and combine, and tap); SELECT
     // calls it off.
     if (joy_pressed & J_SELECT && phase == PHASE_RALLY) unready(SIDE_YOU);
     if (you_roll) you_roll--;
     if (you_swing && !--you_swing) unready(SIDE_YOU);  // the kick over, nothing met: a whiff
-    if (sp_age[SIDE_YOU] != 255) sp_age[SIDE_YOU]++;
-    if ((joy_pressed & (J_A | J_B)) && ball_special && last_touch == SIDE_CPU && !sp_try[SIDE_YOU]) {
-        sp_try[SIDE_YOU] = 1;  // your one try at timing the power slam
-        sp_age[SIDE_YOU] = 0;
-    }
     // The power meter full, A and B together (one pressed, the other held): the power
     // slam, armed for your next clean strike.
     if ((joy_pressed & (J_A | J_B)) && (joy & J_A) && (joy & J_B) && pl_power[SIDE_YOU] == POWER_MAX &&

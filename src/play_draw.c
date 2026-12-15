@@ -503,7 +503,7 @@ void play_draw(void) BANKED {
         for (uint8_t k = 0; k < 2; k++) {
             uint8_t n = k ? OAM_SLAM_R : OAM_SLAM;
             set_sprite_tile(n, gfx_ball_tile());
-            set_sprite_prop(n, ball_power ? SPR_PAL_POWER : SPR_PAL_BALL);
+            set_sprite_prop(n, SPR_PAL_TRAIL_CURVE);  // the ghosts' see-through colours (play_slam.c)
             place(n, sx + ghost_dx[k], sy - bz);
             if (by < HALFWAY && !PM_FOLDED) behind_net(n, 1);
         }

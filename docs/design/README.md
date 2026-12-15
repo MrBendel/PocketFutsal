@@ -156,6 +156,17 @@ slam is the plain gold POWER SLAM! till you've won a division (your first promot
 announced "NEW POWER: ..." in the clubhouse); then your character's. Rivals throw
 theirs from Division 2 up. Exhibition (singles and doubles) has every one open.
 
+Slow motion (2026-12-14, "the animations are happening so fast ... I just couldn't
+really see what was going on"): a slam crossed in ~17 frames, its trick in sight for
+~8. From the let-go till the ball's 40 px past the net the whole match runs every
+other frame (play_slam.c's slam_skip, called from play_update; the match's
+frame_count holds on the held frames so the trail and flickers still alternate, and a
+press on one carries to the next): ~47 frames instead of ~17. The last stretch is full
+speed, so the counter's timed as before. The ghost shot's ghosts are see-through
+("more transparent than the main ball"): no alpha on the Game Boy, so their own
+palette (the curve trail's, borrowed), the fire's colours mixed half and half with a
+pale cyan. Mixing with the court's teal read muddy green.
+
 ## Progression: easy, medium and hard profiles (2026-12-02)
 
 CPU tiers and human-skill bots crossed with your stat levels, measured by bot points

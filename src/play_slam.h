@@ -24,13 +24,23 @@ void slam_tick(void) BANKED;        // a frame of the hold, before its draw
 void slam_after_draw(void) BANKED;  // after a frame's draw: the shake, the banner off
 void slam_load(void) BANKED;        // the match loading: none
 
+// Slow motion (playtest 2026-12-14: "the animations are happening so fast ... I just
+// couldn't really see what was going on"): a slam crossed in ~17 frames, its trick in
+// sight for ~8. From the let-go till it's SLOW_PAST px past the net, the match runs
+// every other frame (all of it: players, ball, trick, all at half speed), then full
+// speed for the last stretch, so the counter's timed as before.
+#define SLOW_PAST 40
+extern uint8_t slam_slow;  // frames of it so far (0: off)
+uint8_t slam_skip(void) BANKED;  // play_update, each rally frame: 1 to hold this one
+
 // Each character's power slam has its own trick (playtest 2026-12-12: "players can
 // earn different power moves based on their abilities"), in how it's drawn only: the
 // ball's path, where it lands and the timed counter are the gold slam's, so the CPU
 // reads it as before. Snake: the ball swings side to side, a wave that dies as it
 // comes down (true at the ground). Vanish: it blinks out after the kick and only its
 // shadow goes on, back in sight well before it reaches you. Ghost: it splits in three,
-// two of them ghosts with no shadow that drift apart and fade past the net.
+// two of them ghosts with no shadow, see-through (paler: half their colour, half a pale cyan),
+// that drift apart and fade past the net.
 // Cannon (the one that's more than drawing): an iron ball, and it lands like one. The
 // court shakes as it hits; whoever it knocks down stays down half as long again, and
 // a timed counter only just stops it: the return goes back plain, not on fire, and

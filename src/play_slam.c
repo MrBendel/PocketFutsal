@@ -11,6 +11,7 @@
 #include "play_mini.h"
 #include "play_chars.h"
 #include "league.h"
+#include "input.h"
 #include <rand.h>
 
 extern uint16_t pal_bg[PAL_COUNT * 4];  // gfx.c: on screen (uploaded in vblank with pal_dirty)
@@ -86,6 +87,26 @@ static uint16_t cannon_saved[3];
 static const uint16_t iron[3] = {RGB8(112, 116, 132), RGB8(56, 58, 72), RGB8(12, 12, 20)};
 static void power_colors(const uint16_t *c) {
     for (uint8_t k = 0; k < 3; k++) gfx_obj_color(SPR_PAL_POWER, k + 1, c[k]);
+}
+// The ghosts see-through (playtest 2026-12-14: "the ones on the side would be more
+// transparent than the main ball"): no alpha on the Game Boy, so their own colours,
+// the fire's mixed half and half with a pale cyan, in the curve trail's palette
+// (borrowed: a slam's trail is gold, and no zone shows for one), given back after.
+#define GHOST_PAL SPR_PAL_TRAIL_CURVE
+#define COURT_RGB RGB8(168, 224, 232)  // the court's light, not its teal: half fire, half that reads pale, not muddy
+static uint8_t ghost_pal;
+static uint16_t ghost_saved[3];
+static void ghost_colors(void) {
+    uint16_t *b = &pal_base_obj[GHOST_PAL << 2], *f = &pal_base_obj[SPR_PAL_POWER << 2];
+    for (uint8_t k = 1; k < 4; k++) {
+        ghost_saved[k - 1] = b[k];
+        gfx_obj_color(GHOST_PAL, k, ((f[k] & 0x7BDE) >> 1) + ((COURT_RGB & 0x7BDE) >> 1));  // each 5-bit channel halved, summed
+    }
+    ghost_pal = 1;
+}
+static void ghost_colors_off(void) {
+    for (uint8_t k = 0; k < 3; k++) gfx_obj_color(GHOST_PAL, k + 1, ghost_saved[k]);
+    ghost_pal = 0;
 }
 #define CANNON_SHAKE 20
 #define CANNON_SHOVE 10  // px back, met timed
@@ -201,12 +222,14 @@ void slam_tick(void) BANKED {
         power_colors(iron);
         cannon_on = 1;
     }
+    if (slam_trick == TRICK_GHOST && !ghost_pal) ghost_colors();
     sfx_play(SFX_SLAM_HIT);
     sfx_play(SFX_SLAM_CRASH);
 }
 
 void slam_after_draw(void) BANKED {
     if (cannon_on && (!ball_special || goal_timer)) cannon_hit();
+    if (ghost_pal && (!ball_special || goal_timer)) ghost_colors_off();
     if (slam_freeze) {
         streaks();
         return;
@@ -216,8 +239,32 @@ void slam_after_draw(void) BANKED {
     if (!slam_shake) hud_draw();          // the banner off
 }
 
+// The slow motion (play_slam.h). Presses on a held frame carry to the next run one.
+uint8_t slam_slow;
+static uint8_t slow_pressed;
+extern uint8_t sp_try[MAX_PLAYERS], sp_age[MAX_PLAYERS];  // play.c's
+uint8_t slam_skip(void) BANKED {
+    joy_pressed |= slow_pressed;
+    slow_pressed = 0;
+    // Your one try at timing a slam struck at you (was play.c's, out of room there).
+    if (sp_age[SIDE_YOU] != 255) sp_age[SIDE_YOU]++;
+    if ((joy_pressed & (J_A | J_B)) && ball_special && last_touch == SIDE_CPU && !sp_try[SIDE_YOU]) {
+        sp_try[SIDE_YOU] = 1;
+        sp_age[SIDE_YOU] = 0;
+    }
+    if (!ball_special || play_mode) return slam_slow = 0;
+    int16_t past = PX(ball_y) - HALFWAY;  // past the net, the way it's going
+    if (ball_vy < 0) past = -past;
+    if (past >= SLOW_PAST) return slam_slow = 0;
+    if (++slam_slow & 1) return 0;  // a frame run, a frame held
+    slow_pressed = joy_pressed;
+    frame_count--;  // the match's clock holds too: its draws stay odd, even, odd (the trail, the flickers)
+    return 1;
+}
+
 void slam_load(void) BANKED {
     if (cannon_on) power_colors(cannon_saved), cannon_on = 0;
-    slam_freeze = slam_shake = slam_count = slam_trick = ghost_on = 0;
+    if (ghost_pal) ghost_colors_off();
+    slam_freeze = slam_shake = slam_count = slam_trick = ghost_on = slam_slow = slow_pressed = 0;
     set_sprite_data(S_STREAK, 2, streak_tile);
 }
